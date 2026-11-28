@@ -125,8 +125,8 @@ captures, and remembers your choice.
 
 **Examples → USD Museum** has searchable wings and exhibits with the
 museum's published previews. The full tour and wing tours open on their
-authored cameras. The Rigging wing displays the authored scene. Live OpenExec
-evaluation requires a native OpenUSD build with OpenExec enabled.
+authored cameras. The viewer evaluates connected transform operations with
+OpenExec, including the FK controller outputs in the Rigging wing.
 [USD Museum](https://github.com/beersandrew/usd-museum)
 
 The animation collection includes a rolling cube, heartbeat, lighthouse day/night
@@ -146,6 +146,10 @@ view-dependent Gaussian splats. Each example has a short exercise in the guide.
 **Examples → Needle → USD Concepts** includes [short exercises](usd-wasm/tests/fixtures/coverage/usd-lessons/README.md)
 for opinion strength, payloads, relocates, animation blocks, and other USD rules.
 Open **Code** for the USDA behind each exercise.
+
+**Examples → Needle → OpenExec** includes a signal rail, tide dial, and desk
+lamp with connected transforms. The Beacon scene uses the same evaluation to
+drive a light. Scrub the timeline to see the computed motion and lighting.
 
 Generate fixture reference captures with local OpenUSD/Storm using
 `usd-wasm/scripts/render-coverage-thumbnails.py` and

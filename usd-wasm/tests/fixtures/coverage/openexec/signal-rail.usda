@@ -1,0 +1,97 @@
+#usda 1.0
+# Scrub to frame 24. The mint carriage moves from the brass stop to the coral stop. Follow its translate connection through Relay to Signal.
+(
+    defaultPrim = "World"
+    upAxis = "Y"
+    metersPerUnit = 1
+    startTimeCode = 0
+    endTimeCode = 48
+    timeCodesPerSecond = 24
+)
+
+def Xform "World"
+{
+    def Scope "Controls"
+    {
+        custom double3 Signal = (-1.8, 0, 0)
+        custom double3 Signal.timeSamples = { 0: (-1.8, 0, 0), 24: (1.8, 0, 0), 48: (-1.8, 0, 0) }
+        custom double3 Relay.connect = </World/Controls.Signal>
+    }
+
+    def Xform "Mount"
+    {
+        double3 xformOp:translate = (0.15, -0.2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Bed" {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.033, 0.085, 0.12)]
+            double3 xformOp:translate = (0, 0, -0.3)
+            float3 xformOp:scale = (5.4, 0.9, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Rail" {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+            double3 xformOp:translate = (0, 0, -0.13)
+            float3 xformOp:scale = (4.65, 0.07, 0.09)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "BrassStop" {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.98, 0.62, 0.09)]
+            double3 xformOp:translate = (-2.31, 0, -0.04)
+            float3 xformOp:scale = (0.19, 0.19, 0.18)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "CoralStop" {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(1, 0.25, 0.11)]
+            double3 xformOp:translate = (2.31, 0, -0.04)
+            float3 xformOp:scale = (0.19, 0.19, 0.18)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "Carriage"
+        {
+            double3 xformOp:translate = (-1.8, 0, 0)
+            double3 xformOp:translate.connect = </World/Controls.Relay>
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Shoe" {
+                double size = 1
+                color3f[] primvars:displayColor = [(0.035, 0.51, 0.52)]
+                double3 xformOp:translate = (0, 0, 0.12)
+                float3 xformOp:scale = (0.58, 1.1, 0.22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cylinder "Pin" {
+                double radius = 1
+                double height = 1
+                uniform token axis = "Z"
+                color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+                double3 xformOp:translate = (0, 0, 0.27)
+                float3 xformOp:scale = (0.14, 0.14, 0.13)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+    }
+
+    def Camera "Front"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 69
+        float verticalAperture = 49
+        float2 clippingRange = (0.1, 50)
+        double3 xformOp:translate = (0, 0, 9)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

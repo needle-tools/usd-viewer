@@ -1959,6 +1959,84 @@
       ],
       "image": "thumbnails/lesson-project-variants.png",
       "sha256": "bfb1eb70958ee1b4854c4b0d46720da70b2974e08c77c692051a64235188de4b"
+    },
+    {
+      "id": "openexec-signal-rail",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-signal-rail.png",
+      "sha256": "e60626908db703dbecd2bf743dc00c0d15e13f8b0da0af3d34b42b1b293486e2"
+    },
+    {
+      "id": "openexec-tide-dial",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-tide-dial.png",
+      "sha256": "cd2e7d450bfa50ad5c8f821dc58e9efd79a67683577f7bdf7c9e5cb0922a0fd9"
+    },
+    {
+      "id": "openexec-desk-lamp",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-desk-lamp.png",
+      "sha256": "b8e009ca7e9157ea624fb080b6a8162f039b3d3a6a66e1779b5647ce4425b0c2"
+    },
+    {
+      "id": "openexec-beacon",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-beacon.png",
+      "sha256": "33bd78c9daec83eb770f450bc5cc663c90b47978e2be7d5f3a5c3e000337c8be"
+    },
+    {
+      "id": "openexec-magnetic-transfer",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-magnetic-transfer.png",
+      "sha256": "1ed72b82a80ffb518fea0d1d5d569ee079d9f5de8ad6b386d2a5af2f728f1373"
+    },
+    {
+      "id": "openexec-balance",
+      "renderer": "Storm",
+      "camera": "/Scale/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/openexec-balance.png",
+      "sha256": "854ffb3925ca6c1deec8ea03855e2fb781f21163b1e786570cd3a04dd61d706d"
     }
   ]
 }

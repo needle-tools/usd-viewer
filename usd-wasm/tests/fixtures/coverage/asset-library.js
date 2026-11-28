@@ -3210,6 +3210,123 @@ export const coverageAssetLibrary = [
     "thumbnail": "thumbnails/materialx-explicit-version.png"
   },
   {
+    "id": "openexec-signal-rail",
+    "label": "Signal Rail",
+    "group": "OpenExec",
+    "root": "coverage/openexec/signal-rail.usda",
+    "files": [
+      "coverage/openexec/signal-rail.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "attribute connections",
+      "time samples"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24. The mint carriage moves from the brass stop to the coral stop. Follow its translate connection through Relay to Signal."
+    },
+    "initialCamera": "/World/Front",
+    "thumbnail": "thumbnails/openexec-signal-rail.png"
+  },
+  {
+    "id": "openexec-tide-dial",
+    "label": "Tide Dial",
+    "group": "OpenExec",
+    "root": "coverage/openexec/tide-dial.usda",
+    "files": [
+      "coverage/openexec/tide-dial.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "IrFkController",
+      "computed output space"
+    ],
+    "expected": {
+      "needle": "Play the tide cycle. One keyed rotation on Drive sweeps the ivory hand across the ticks. The hand has no authored rotation samples."
+    },
+    "initialCamera": "/World/Front",
+    "thumbnail": "thumbnails/openexec-tide-dial.png"
+  },
+  {
+    "id": "openexec-desk-lamp",
+    "label": "Desk Lamp",
+    "group": "OpenExec",
+    "root": "coverage/openexec/desk-lamp.usda",
+    "files": [
+      "coverage/openexec/desk-lamp.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "forward kinematics",
+      "parent space",
+      "default space"
+    ],
+    "expected": {
+      "needle": "Play the lamp fold. The gold forearm follows the teal arm while the elbow bends independently. Compare the two parentIn connections on Elbow."
+    },
+    "initialCamera": "/World/Front",
+    "thumbnail": "thumbnails/openexec-desk-lamp.png"
+  },
+  {
+    "id": "openexec-beacon",
+    "label": "Beacon",
+    "group": "OpenExec",
+    "root": "coverage/openexec/beacon.usda",
+    "files": [
+      "coverage/openexec/beacon.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "light inputs",
+      "computed color and intensity"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24. The console raises the power and changes the light from amber to cyan."
+    },
+    "initialCamera": "/World/Front",
+    "thumbnail": "thumbnails/openexec-beacon.png"
+  },
+  {
+    "id": "openexec-magnetic-transfer",
+    "label": "Magnetic Transfer",
+    "group": "OpenExec",
+    "root": "coverage/openexec/magnetic-transfer.usda",
+    "files": [
+      "coverage/openexec/magnetic-transfer.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "IrSwitchController",
+      "rig switching",
+      "inverse computation"
+    ],
+    "expected": {
+      "needle": "Play the loop. Both carriers meet at the middle dock. The coral capsule leaves with the mint carrier, then returns with the amber one."
+    },
+    "initialCamera": "/World/Front",
+    "thumbnail": "thumbnails/openexec-magnetic-transfer.png"
+  },
+  {
+    "id": "openexec-balance",
+    "label": "Balance Scale",
+    "group": "OpenExec",
+    "root": "coverage/openexec/balance.usda",
+    "files": [
+      "coverage/openexec/balance.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "applied API schema",
+      "custom C++ computation",
+      "attribute expressions"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24 to lower the copper weight, then to frame 72 to lift it. The beam reads its rotation from the computed torque."
+    },
+    "initialCamera": "/Scale/Front",
+    "thumbnail": "thumbnails/openexec-balance.png"
+  },
+  {
     "id": "production-shot",
     "label": "Workshop Shot",
     "group": "Production",

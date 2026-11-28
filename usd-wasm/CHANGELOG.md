@@ -2,6 +2,10 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## Unreleased
+
+- Use `USD.ExecUsdSystem` to evaluate OpenExec computations from a stage, batch results, and preview temporary overrides. Hydra follows connected transforms, posed rig spaces, and connected light inputs during playback and editing.
+
 ## [2.2.0] - 2026-11-24
 
 ### Added

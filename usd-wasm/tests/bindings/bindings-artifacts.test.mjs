@@ -203,6 +203,7 @@ describe("OpenUSD wasm binding artifacts", () => {
         assertPortableBuildInfo(buildInfo);
         assert.equal(buildInfo.openusd.version, "0.26.11");
         assert.equal(typeof buildInfo.openusd.gitDirty, "boolean");
+        assert.equal(buildInfo.modules.openExec, true);
         assert.equal(buildInfo.modules.usdImaging, true);
         assert.equal(buildInfo.modules.hydraBridge, true);
         assert.equal(buildInfo.modules.materialX, true);

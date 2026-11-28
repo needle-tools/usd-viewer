@@ -49,8 +49,8 @@ validation separately.
 | Geometry and materials | **Geometry**, **Primvars**, **Subdivision**, **NURBS**, and **UsdShade** fixtures | A per-rule teaching example for subset family validity, value color-space inheritance, and UDIM tile addressing |
 | Cameras, lights and physics | [Camera and lighting studies](../cinematography/README.md), the exposure and clipping lessons above, and **Lights** and **Physics** | Aperture offsets, authored clipping planes, render passes, and physics material effects |
 
-OpenExec is disabled in the browser runtime. A teaching example for live
-computed values needs an executable OpenExec path. Render products, spatial
+The [OpenExec lessons](../openexec/README.md) cover computed attribute values
+and forward kinematics. Render products, spatial
 audio, and lens properties also need feature-specific verification before a
 stage can teach what they do in this viewer.
 

@@ -1,0 +1,23 @@
+{
+    "Plugins": [{
+        "Name": "openexecBalance",
+        "Type": "resource",
+        "Root": ".",
+        "ResourcePath": ".",
+        "Info": {
+            "Types": {
+                "ExampleBalanceAPI": {
+                    "bases": ["UsdAPISchemaBase"],
+                    "alias": {"UsdSchemaBase": "BalanceAPI"},
+                    "schemaIdentifier": "BalanceAPI",
+                    "schemaKind": "singleApplyAPI"
+                }
+            },
+            "Exec": {
+                "Schemas": {
+                    "ExampleBalanceAPI": {"allowsPluginComputations": true}
+                }
+            }
+        }
+    }]
+}

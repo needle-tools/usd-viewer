@@ -1,0 +1,123 @@
+#usda 1.0
+# Play the tide cycle. One keyed rotation on Drive sweeps the ivory hand across the ticks. The hand has no authored rotation samples.
+(
+    defaultPrim = "World"
+    upAxis = "Y"
+    metersPerUnit = 1
+    startTimeCode = 0
+    endTimeCode = 48
+    timeCodesPerSecond = 24
+)
+
+def Xform "World"
+{
+    def Cylinder "Housing" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.035, 0.51, 0.52)]
+        double3 xformOp:translate = (0, 0, -0.3)
+        float3 xformOp:scale = (1.95, 1.95, 0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Dial" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.033, 0.085, 0.12)]
+        double3 xformOp:translate = (0, 0, -0.1)
+        float3 xformOp:scale = (1.72, 1.72, 0.15)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Tick0" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+        double3 xformOp:translate = (-1.39, 0.5, 0.03)
+        float3 xformOp:scale = (0.095, 0.095, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Tick1" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+        double3 xformOp:translate = (-0.82, 1.21, 0.03)
+        float3 xformOp:scale = (0.095, 0.095, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Tick2" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.98, 0.62, 0.09)]
+        double3 xformOp:translate = (0, 1.5, 0.03)
+        float3 xformOp:scale = (0.095, 0.095, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Tick3" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+        double3 xformOp:translate = (0.82, 1.21, 0.03)
+        float3 xformOp:scale = (0.095, 0.095, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Tick4" {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+        double3 xformOp:translate = (1.39, 0.5, 0.03)
+        float3 xformOp:scale = (0.095, 0.095, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def IrFkController "Drive"
+    {
+        double in:rz.timeSamples = { 0: 0, 12: 65, 24: 0, 36: -65, 48: 0 }
+    }
+
+    def Xform "Hand"
+    {
+        matrix4d xformOp:transform = ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+        matrix4d xformOp:transform.connect = </World/Drive.out:space>
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+
+        def Cube "Needle" {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.93, 0.84, 0.62)]
+            double3 xformOp:translate = (0, 0.67, 0.23)
+            float3 xformOp:scale = (0.11, 1.34, 0.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "Hub" {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(1, 0.25, 0.11)]
+            double3 xformOp:translate = (0, 0, 0.37)
+            float3 xformOp:scale = (0.23, 0.23, 0.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Camera "Front"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 69
+        float verticalAperture = 49
+        float2 clippingRange = (0.1, 50)
+        double3 xformOp:translate = (0, 0, 9)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

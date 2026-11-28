@@ -36,7 +36,29 @@ declare type UsdSchemaConstructor<T> = {
     Get(stage: USDStage, path: string): T,
 }
 
+/** A string selects an attribute's computeValue. Prim keys require a computation name. */
+export type ExecUsdValueKey = string | { path: string, computation?: string };
+export type ExecUsdValueOverride = { path: string, computation?: string, type: string, value: unknown };
+
+export interface ExecUsdRequest {
+    IsValid(): boolean;
+    Prepare(): Promise<void>;
+    /** Results follow key order. An unavailable value is undefined. */
+    Compute(): Promise<unknown[]>;
+    ComputeWithOverrides(overrides: readonly ExecUsdValueOverride[]): Promise<unknown[]>;
+    delete(): void;
+}
+
+export interface ExecUsdSystem {
+    /** NaN selects USD default time. */
+    ChangeTime(timeCode: number): void;
+    BuildRequest(keys: readonly ExecUsdValueKey[]): ExecUsdRequest;
+    delete(): void;
+}
+
 declare type USD = {
+    GetExecBuiltinComputations(): Readonly<Record<'computeTime' | 'computeValue' | 'computeResolvedValue' | 'computePath', string>>,
+    ExecUsdSystem: new(stage: USDStage) => ExecUsdSystem,
     FS_createDataFile: (parent: string, filepath: string, data: Uint8Array, canRead: boolean, canWrite: boolean, canOwn?: boolean) => FSNode,
     FS_createPath: (parent: string, path: string, canRead: boolean, canWrite: boolean) => FSNode,
     FS_unlink: (path: string) => void,
@@ -101,6 +123,7 @@ export type OpenUsdBuildInfo = {
         asyncRuntime?: 'ASYNCIFY' | 'JSPI',
     },
     modules: {
+        openExec: boolean,
         usdImaging: boolean,
         hydraBridge: boolean,
         materialX: boolean,

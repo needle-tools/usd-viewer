@@ -24,7 +24,7 @@ The Ceramic Finish Menu uses a list operation on `variantSets`. It adds a named 
 
 ## Evaluation and reference previews
 
-Signal Box uses USD composition-time variable expressions. Polar Relay uses USD time-sample interpolation, and Enamel uses USDShade parameter connections. OpenExec's general computation libraries are disabled in the viewer's OpenUSD WASM builds.
+Signal Box uses USD composition-time variable expressions. Polar Relay uses USD time-sample interpolation, and Enamel uses USDShade parameter connections. For runtime computations, see the [OpenExec lessons](../openexec/README.md).
 
 The splat cards use native Storm renders of ellipsoids derived from the authored covariance and DC color. Open the scenes to see Gaussian density and directional color.
 

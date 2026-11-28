@@ -247,6 +247,41 @@ Precompute Brotli compression for production Wasm delivery and serve it with
 belongs to the host's build/server configuration; the npm package contains the
 original runtimes without compressed duplicates.
 
+### Evaluating OpenExec
+
+A stage can evaluate registered OpenExec computations in Node or the browser.
+Create one system per stage and batch the values you need into a request.
+Attribute paths select `computeValue`, which follows connections. A key with a
+`computation` name can select a prim or attribute computation explicitly. Use `USD.GetExecBuiltinComputations()` for the native names
+of the built-in computations. The stage time key uses path `/` and returns
+`{ timeCode, splineFlags }`. Controller result maps use their output names as
+object keys.
+
+```js
+const system = new USD.ExecUsdSystem(stage);
+const request = system.BuildRequest([
+  '/World/Beacon.inputs:intensity',
+  { path: '/World', computation: 'computeLocalToWorldTransform' },
+]);
+try {
+  system.ChangeTime(24);
+  const [intensity, worldMatrix] = await request.Compute();
+  // Inspect a different power setting for this evaluation only.
+  const preview = await request.ComputeWithOverrides([
+    { path: '/World/Console.power', type: 'float', value: 40 },
+  ]);
+} finally {
+  request.delete();
+  system.delete();
+}
+```
+
+Reuse the request when time or authored values change. Rebuild it if
+`request.IsValid()` becomes false after a structural edit. The viewer consumes
+connected transform ops, rig world spaces and light inputs. Other results can
+be requested directly. Custom native computations must be linked into the Wasm
+build with their schema resources. The [balance scale example](https://github.com/needle-tools/usd-viewer/tree/main/usd-wasm/examples/openexec-balance) uses the same C++ computation in native OpenUSD and both Wasm runtimes.
+
 For inspection, use `inspectStage` or `inspectPrim` from `/scene` inside
 `handle.readStage()`. Both return a Promise.
 

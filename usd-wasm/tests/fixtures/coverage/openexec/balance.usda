@@ -1,0 +1,80 @@
+#usda 1.0
+(
+    defaultPrim = "Scale"
+    metersPerUnit = 1
+    kilogramsPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 0
+    endTimeCode = 96
+    timeCodesPerSecond = 24
+)
+
+def Xform "Scale" (
+    prepend apiSchemas = ["BalanceAPI"]
+)
+{
+    double balance:leftMass = 1
+    double balance:rightMass = 1
+    double balance:rightMass.timeSamples = {0: 1, 24: 2, 48: 1, 72: 0.5, 96: 1}
+
+    def Cylinder "Plinth"
+    {
+        token axis = "Y"
+        double height = 0.12
+        double radius = 0.55
+        color3f[] primvars:displayColor = [(0.035, 0.11, 0.14)]
+    }
+    def Cone "Fulcrum"
+    {
+        token axis = "Y"
+        double height = 0.74
+        double radius = 0.30
+        color3f[] primvars:displayColor = [(0.08, 0.32, 0.34)]
+        double3 xformOp:translate = (0, 0.43, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Beam"
+    {
+        double3 xformOp:translate = (0, 0.80, 0)
+        double xformOp:rotateZ = 0
+        double xformOp:rotateZ.connect = </Scale.balance:angle>
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+
+        def Cube "Bar"
+        {
+            double size = 1
+            float3 xformOp:scale = (2.5, 0.08, 0.15)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.78, 0.49, 0.16)]
+        }
+        def Cylinder "LeftWeight"
+        {
+            token axis = "Y"
+            double height = 0.26
+            double radius = 0.18
+            double3 xformOp:translate = (-1, 0.17, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            color3f[] primvars:displayColor = [(0.18, 0.68, 0.55)]
+        }
+        def Cylinder "RightWeight"
+        {
+            token axis = "Y"
+            double height = 0.26
+            double radius = 0.18
+            double3 xformOp:translate = (1, 0.17, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            color3f[] primvars:displayColor = [(0.83, 0.31, 0.16)]
+        }
+    }
+
+    def Camera "Front"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        double3 xformOp:translate = (0, 1.65, 6)
+        float xformOp:rotateX = -10
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateX"]
+    }
+}

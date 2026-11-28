@@ -1,0 +1,9 @@
+#usda 1.0
+
+class "BalanceAPI"
+{
+    double balance:leftMass = 1
+    double balance:rightMass = 1
+    double balance:torque
+    double balance:angle
+}

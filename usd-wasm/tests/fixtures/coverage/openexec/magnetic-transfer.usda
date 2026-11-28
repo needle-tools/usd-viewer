@@ -1,0 +1,234 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    upAxis = "Y"
+    metersPerUnit = 1
+    startTimeCode = 0
+    endTimeCode = 48
+    timeCodesPerSecond = 24
+)
+
+def Xform "World"
+{
+    # The carriers meet at frames 12 and 36. Only the selected rig drives the capsule.
+    def IrFkController "AmberDrive"
+    {
+        double in:tx = -2
+        double in:tx.timeSamples = {0: -2, 12: 0, 24: -2, 36: 0, 48: -2}
+    }
+    def IrFkController "MintDrive"
+    {
+        double in:tx = 2
+        double in:tx.timeSamples = {0: 2, 12: 0, 24: 2, 36: 0, 48: 2}
+    }
+    def IrSwitchController "Selector"
+    {
+        token switch = "rig1"
+        token switch.timeSamples = {0: "rig1", 12: "rig2", 36: "rig1"}
+        matrix4d rig1:space.connect = </World/AmberDrive.out:space>
+        matrix4d rig2:space.connect = </World/MintDrive.out:space>
+    }
+    def Cube "EnamelBack"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.025, 0.09, 0.13)]
+        double3 xformOp:translate = (0, 0, -0.27)
+        float3 xformOp:scale = (5.8, 2.7, 0.28)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cube "AmberRail"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(1, 0.43, 0.065)]
+        double3 xformOp:translate = (0, 0.82, -0.08)
+        float3 xformOp:scale = (5.15, 0.08, 0.16)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cube "MintRail"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.12, 0.82, 0.59)]
+        double3 xformOp:translate = (0, -0.82, -0.08)
+        float3 xformOp:scale = (5.15, 0.08, 0.16)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "WestDock"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+        double3 xformOp:translate = (-2, 0, -0.08)
+        float3 xformOp:scale = (0.29, 0.29, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "WestSocket"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.025, 0.09, 0.13)]
+        double3 xformOp:translate = (-2, 0, 0)
+        float3 xformOp:scale = (0.2, 0.2, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "ExchangeDock"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+        double3 xformOp:translate = (0, 0, -0.08)
+        float3 xformOp:scale = (0.29, 0.29, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "ExchangeSocket"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.025, 0.09, 0.13)]
+        double3 xformOp:translate = (0, 0, 0)
+        float3 xformOp:scale = (0.2, 0.2, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "EastDock"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+        double3 xformOp:translate = (2, 0, -0.08)
+        float3 xformOp:scale = (0.29, 0.29, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+    def Cylinder "EastSocket"
+    {
+        double radius = 1
+        double height = 1
+        uniform token axis = "Z"
+        color3f[] primvars:displayColor = [(0.025, 0.09, 0.13)]
+        double3 xformOp:translate = (2, 0, 0)
+        float3 xformOp:scale = (0.2, 0.2, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "AmberCarriage"
+    {
+        matrix4d xformOp:transform = ((1,0,0,0), (0,1,0,0), (0,0,1,0), (-2,0,0,1))
+        matrix4d xformOp:transform.connect = </World/AmberDrive.out:space>
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+        def Cube "Truck"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(1, 0.43, 0.065)]
+            double3 xformOp:translate = (0, 0.82, 0.08)
+            float3 xformOp:scale = (0.85, 0.27, 0.19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cube "Arm"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(1, 0.43, 0.065)]
+            double3 xformOp:translate = (0, 0.5084, 0.1)
+            float3 xformOp:scale = (0.17, 0.56, 0.13)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cylinder "LeftPin"
+        {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+            double3 xformOp:translate = (-0.26, 0.82, 0.2)
+            float3 xformOp:scale = (0.066, 0.066, 0.07)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cylinder "RightPin"
+        {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+            double3 xformOp:translate = (0.26, 0.82, 0.2)
+            float3 xformOp:scale = (0.066, 0.066, 0.07)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "MintCarriage"
+    {
+        matrix4d xformOp:transform = ((1,0,0,0), (0,1,0,0), (0,0,1,0), (2,0,0,1))
+        matrix4d xformOp:transform.connect = </World/MintDrive.out:space>
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+        def Cube "Truck"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.12, 0.82, 0.59)]
+            double3 xformOp:translate = (0, -0.82, 0.08)
+            float3 xformOp:scale = (0.85, 0.27, 0.19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cube "Arm"
+        {
+            double size = 1
+            color3f[] primvars:displayColor = [(0.12, 0.82, 0.59)]
+            double3 xformOp:translate = (0, -0.5084, 0.1)
+            float3 xformOp:scale = (0.17, 0.56, 0.13)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cylinder "LeftPin"
+        {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+            double3 xformOp:translate = (-0.26, -0.82, 0.2)
+            float3 xformOp:scale = (0.066, 0.066, 0.07)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cylinder "RightPin"
+        {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+            double3 xformOp:translate = (0.26, -0.82, 0.2)
+            float3 xformOp:scale = (0.066, 0.066, 0.07)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Payload"
+    {
+        matrix4d xformOp:transform = ((1,0,0,0), (0,1,0,0), (0,0,1,0), (-2,0,0,1))
+        matrix4d xformOp:transform.connect = </World/Selector.out:space>
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+        def Sphere "Capsule"
+        {
+            double radius = 1
+            color3f[] primvars:displayColor = [(0.92, 0.13, 0.1)]
+            double3 xformOp:translate = (0, 0, 0.23)
+            float3 xformOp:scale = (0.26, 0.25, 0.23)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        def Cylinder "Seal"
+        {
+            double radius = 1
+            double height = 1
+            uniform token axis = "Z"
+            color3f[] primvars:displayColor = [(0.96, 0.88, 0.63)]
+            double3 xformOp:translate = (0, 0, 0.42)
+            float3 xformOp:scale = (0.105, 0.105, 0.055)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+    def Camera "Front"
+    {
+        token projection = "orthographic"
+        float horizontalAperture = 65
+        float verticalAperture = 42
+        double3 xformOp:translate = (0, 0, 8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

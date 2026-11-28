@@ -1,0 +1,137 @@
+[
+  {
+    "id": "openexec-signal-rail",
+    "label": "Signal Rail",
+    "group": "OpenExec",
+    "root": "coverage/openexec/signal-rail.usda",
+    "files": [
+      "coverage/openexec/signal-rail.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "attribute connections",
+      "time samples"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24. The mint carriage moves from the brass stop to the coral stop. Follow its translate connection through Relay to Signal."
+    },
+    "assertions": [
+      "The carriage reads a two-hop connection",
+      "The unconnected mount transform offsets the whole rail"
+    ],
+    "initialCamera": "/World/Front"
+  },
+  {
+    "id": "openexec-tide-dial",
+    "label": "Tide Dial",
+    "group": "OpenExec",
+    "root": "coverage/openexec/tide-dial.usda",
+    "files": [
+      "coverage/openexec/tide-dial.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "IrFkController",
+      "computed output space"
+    ],
+    "expected": {
+      "needle": "Play the tide cycle. One keyed rotation on Drive sweeps the ivory hand across the ticks. The hand has no authored rotation samples."
+    },
+    "assertions": [
+      "The hand gets its matrix from Drive.out:space",
+      "Rewinding restores the starting orientation"
+    ],
+    "initialCamera": "/World/Front"
+  },
+  {
+    "id": "openexec-desk-lamp",
+    "label": "Desk Lamp",
+    "group": "OpenExec",
+    "root": "coverage/openexec/desk-lamp.usda",
+    "files": [
+      "coverage/openexec/desk-lamp.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "forward kinematics",
+      "parent space",
+      "default space"
+    ],
+    "expected": {
+      "needle": "Play the lamp fold. The gold forearm follows the teal arm while the elbow bends independently. Compare the two parentIn connections on Elbow."
+    },
+    "assertions": [
+      "The elbow inherits the shoulder motion",
+      "The shade stays attached as both controls rotate"
+    ],
+    "initialCamera": "/World/Front"
+  },
+  {
+    "id": "openexec-beacon",
+    "label": "Beacon",
+    "group": "OpenExec",
+    "root": "coverage/openexec/beacon.usda",
+    "files": [
+      "coverage/openexec/beacon.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "light inputs",
+      "computed color and intensity"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24. The console raises the power and changes the light from amber to cyan."
+    },
+    "assertions": [
+      "The light reads both animating controls",
+      "Rewinding restores the amber light"
+    ],
+    "initialCamera": "/World/Front"
+  },
+  {
+    "id": "openexec-magnetic-transfer",
+    "label": "Magnetic Transfer",
+    "group": "OpenExec",
+    "root": "coverage/openexec/magnetic-transfer.usda",
+    "files": [
+      "coverage/openexec/magnetic-transfer.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "IrSwitchController",
+      "rig switching",
+      "inverse computation"
+    ],
+    "expected": {
+      "needle": "Play the loop. Both carriers meet at the middle dock. The coral capsule leaves with the mint carrier, then returns with the amber one."
+    },
+    "assertions": [
+      "The selector changes carrier at each meeting",
+      "A requested output pose can be solved back to an input without editing the stage"
+    ],
+    "initialCamera": "/World/Front"
+  },
+  {
+    "id": "openexec-balance",
+    "label": "Balance Scale",
+    "group": "OpenExec",
+    "root": "coverage/openexec/balance.usda",
+    "files": [
+      "coverage/openexec/balance.usda"
+    ],
+    "features": [
+      "OpenExec",
+      "applied API schema",
+      "custom C++ computation",
+      "attribute expressions"
+    ],
+    "expected": {
+      "needle": "Scrub to frame 24 to lower the copper weight, then to frame 72 to lift it. The beam reads its rotation from the computed torque."
+    },
+    "assertions": [
+      "The connected beam rotates as the right mass changes",
+      "Editing a mass at the current frame updates the original computation request"
+    ],
+    "initialCamera": "/Scale/Front"
+  }
+]
