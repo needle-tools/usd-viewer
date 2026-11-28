@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DataTexture, Group, Matrix4, MeshPhysicalMaterial } from 'three';
+import { BackSide, DataTexture, FrontSide, Group, Matrix4, MeshPhysicalMaterial } from 'three';
 import { ThreeRenderDelegateInterface } from '../../src/hydra/ThreeJsRenderDelegate.js';
 
 function setup() {
@@ -197,6 +197,33 @@ test('displayColor arriving after material assignment only changes fallback for 
     mesh.setDisplayColor([0.5, 0.25, 0], 'constant');
     assert.deepEqual(mesh._ownedMaterial.color.toArray(), [0.5, 0.25, 0]);
     assert.equal(mesh._ownedMaterial.vertexColors, false);
+    delegate.dispose();
+});
+
+test('meshes sharing a USD material retain their cull sides across edits and rebinding', async () => {
+    const {delegate, mesh} = setup();
+    const next = delegate.createRPrim('mesh', '/Next');
+    const surface = await preview(delegate, '/Surface', [1, 0, 0]);
+    mesh.setCullStyle(false, 'back');
+    next.setCullStyle(false, 'back');
+    mesh.setMaterial('/Surface');
+    next.setMaterial('/Surface');
+    assert.equal(mesh._mesh.material, next._mesh.material);
+
+    next.setCullStyle(false, 'front');
+    assert.equal(mesh._mesh.material.side, FrontSide);
+    assert.equal(next._mesh.material.side, BackSide);
+    assert.notEqual(mesh._mesh.material, next._mesh.material);
+    mesh.setCullStyle(false, 'front');
+    assert.equal(mesh._mesh.material, next._mesh.material);
+    assert.equal(mesh._mesh.material.side, BackSide);
+
+    next.setCullStyle(false, 'back');
+    await preview(delegate, '/Other', [0, 1, 0]);
+    next.setMaterial('/Other');
+    assert.equal(mesh._mesh.material, surface._material);
+    assert.equal(mesh._mesh.material.side, BackSide);
+    assert.equal(next._mesh.material.side, FrontSide);
     delegate.dispose();
 });
 

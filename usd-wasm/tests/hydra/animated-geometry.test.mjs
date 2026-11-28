@@ -24,8 +24,46 @@ test('deforming mesh keeps static attributes while wire overlays follow the new 
   assert.ok(mesh._wireObject.geometry.getAttribute('position').array.some((v,i)=>i%3===2 && v===1));
   assert.equal(released,true);
   // A genuine topology change must remap those attributes.
+  let releasedUV;
+  mesh._geometry.addEventListener('dispose', () => { releasedUV = mesh._geometry.getAttribute('uv'); });
   mesh.updateIndices([0,2,3]);
+  assert.equal(releasedUV, uv);
   assert.notEqual(mesh._geometry.getAttribute('uv'),uv);
   assert.equal(mesh._geometry.getAttribute('uv').count,3);
+  delegate.dispose();
+});
+
+test('animating normals uploads new values without invalidating the material', () => {
+  const delegate = new ThreeRenderDelegateInterface({usdRoot: new Group()});
+  const mesh = delegate.createRPrim('mesh', '/Deforming');
+  mesh.updatePoints([0, 0, 0, 1, 0, 0, 1, 1, 0]);
+  mesh.updateIndices([0, 1, 2]);
+  mesh.updateNormals([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  const normal = mesh._geometry.getAttribute('normal');
+  const material = mesh._mesh.material;
+  const version = material.version;
+
+  mesh.updateNormals([0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.equal(mesh._geometry.getAttribute('normal'), normal);
+  assert.deepEqual([...normal.array], [0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.equal(material.version, version);
+
+  mesh.updateNormals([0, 0, 1]);
+  assert.equal(mesh._geometry.getAttribute('normal'), undefined);
+  assert.ok(material.version > version);
+  delegate.dispose();
+});
+
+test('a corrected face-varying UV sample makes the mesh drawable on its next commit', () => {
+  const delegate = new ThreeRenderDelegateInterface({usdRoot: new Group()});
+  const mesh = delegate.createRPrim('mesh', '/AnimatedUV');
+  mesh.setVisibilityState(true);
+  mesh.updateGeometry([0,0,0, 1,0,0, 0,1,0], [0,1,2]);
+  mesh.updatePrimvar('st', [0,0, 1,0], 2, 'facevarying');
+  delegate.CommitResources();
+  assert.equal(mesh._mesh.visible, false);
+  mesh.updatePrimvar('st', [0,0, 1,0, 0,1], 2, 'facevarying');
+  delegate.CommitResources();
+  assert.equal(mesh._mesh.visible, true);
   delegate.dispose();
 });

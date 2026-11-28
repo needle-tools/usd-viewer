@@ -458,7 +458,11 @@ async function createScopedThreeHydra(config, lifetime) {
     };
     let drawPromise = Promise.resolve();
     let activeDrawPromise = Promise.resolve();
+    let playbackDraw = false;
+    let pendingPlayback = false;
     const waitForDrawCompletion = async () => {
+        // An explicit seek, edit or read takes priority over a queued animation sample.
+        playbackDraw = pendingPlayback = false;
         await drawPromise;
         // A timeout warning or a completed native draw does not finish the
         // asynchronous shadow reads that still own stage/attribute wrappers.
@@ -532,7 +536,7 @@ async function createScopedThreeHydra(config, lifetime) {
     };
 
     const stage = await waitMaybeAsync(driver.GetStage());
-    shadows = lifetime.shadows = new UsdSceneShadows(stage, renderInterface);
+    shadows = lifetime.shadows = new UsdSceneShadows(stage, renderInterface, config.rasterShadows);
     const requireStageMethod = (name) => {
         if (!stage || typeof stage[name] !== "function") {
             throw new Error(`OpenUSD stage API is missing ${name}; cannot read stage metadata`);
@@ -605,6 +609,22 @@ async function createScopedThreeHydra(config, lifetime) {
 
     const stageDuration = () => stageEndTimeCode - stageStartTimeCode;
 
+    function drawPlaybackSample() {
+        const elapsedTimeCodes = (time * stageTimeCodesPerSecond) % stageDuration();
+        currentTimeCode = stageStartTimeCode + elapsedTimeCodes;
+        time = elapsedTimeCodes / stageTimeCodesPerSecond;
+        driver.SetTime(currentTimeCode);
+        playbackDraw = true;
+        draw();
+        activeDrawPromise.then(() => {
+            playbackDraw = false;
+            if (pendingPlayback) {
+                pendingPlayback = false;
+                if (playing && !disposed && !editInFlight) drawPlaybackSample();
+            }
+        }, () => { playbackDraw = pendingPlayback = false; });
+    }
+
     const clampStageTimeCode = (timeCode) => {
         if (!Number.isFinite(timeCode)) return stageStartTimeCode;
         const duration = stageDuration();
@@ -672,22 +692,19 @@ async function createScopedThreeHydra(config, lifetime) {
                 }
                 return;
             }
-            if (drawInFlight || editInFlight) {
-                return;
-            }
-            if (!playing || stageDuration() <= 0) {
-                return;
-            }
-            time += dt;
-            const startTimeCode = stageStartTimeCode;
             const duration = stageDuration();
-            let timecode = startTimeCode + time * stageTimeCodesPerSecond;
-            if (duration > 0) {
-                timecode = startTimeCode + ((timecode - startTimeCode) % duration);
-                currentTimeCode = timecode;
-                driver.SetTime(timecode);
+            if (!playing || duration <= 0 || !Number.isFinite(dt) || dt <= 0) {
+                return;
             }
-            draw();
+            // Skip stale samples while a draw is busy, but keep playback on the host clock.
+            time += dt;
+            if (drawInFlight || editInFlight) {
+                // Submit only the latest requested time when the worker becomes
+                // free. Waiting for another display tick halves playback near 60 Hz.
+                if (playbackDraw) pendingPlayback = true;
+                return;
+            }
+            drawPlaybackSample();
         },
         setTime: async (timeCode) => {
             await stageEditQueue;
@@ -702,6 +719,10 @@ async function createScopedThreeHydra(config, lifetime) {
         },
         getTime: () => currentTimeCode,
         setPlaying: (value) => {
+            if (!value) pendingPlayback = false;
+            if (playing && !value) {
+                time = (currentTimeCode - stageStartTimeCode) / stageTimeCodesPerSecond;
+            }
             playing = Boolean(value);
         },
         isPlaying: () => playing,
@@ -709,6 +730,7 @@ async function createScopedThreeHydra(config, lifetime) {
         get isUpdating() { return sceneUpdates > 0; },
         get helpers() { return renderInterface.helpers; },
         get includedPurposes() { return [...renderInterface.includedRenderTags].map(tag => tag === 'geometry' ? 'default' : tag); },
+        setRasterShadows: enabled => shadows.setEnabled(enabled),
         setHelpers: settings => renderInterface.setHelpers(settings),
         setHelperSelection: paths => renderInterface.setHelperSelection(paths),
         isHelperSelected: path => renderInterface.isHelperSelected(path),

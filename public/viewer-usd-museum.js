@@ -14,6 +14,7 @@ function makeCard({path, title, thumbnail}, meta, initialCamera) {
     source: source + encodedPath,
     url: raw + encodedPath,
     initialCamera,
+    ...(initialCamera ? {lighting: 'usdview'} : {}),
     ...(thumbnail ? {thumbnail: raw + encodePath(thumbnail)} : {icon: 'mesh'}),
   };
 }

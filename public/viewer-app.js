@@ -15,7 +15,6 @@ import {
   Color,
   AmbientLight,
   Group,
-  PointLight,
   WebGLRenderer,
   SRGBColorSpace,
   AgXToneMapping,
@@ -60,6 +59,8 @@ function setViewerPhysics(physics) {
   window.usdWorkbench?.setPhysics(physics);
 }
 let viewerLighting = null;
+let usdShadowMapsDirty = false;
+let usdShadowCameraLayers;
 
 const SHOW_OPENUSD_TEST_ASSETS = false;
 const DEFAULT_ENVIRONMENT = "neutral";
@@ -575,9 +576,10 @@ onDomReady(function() {
     try {
       // Drawing buffers are cleared after presentation unless preservation is
       // enabled. Draw through the active presentation before copying its frame.
+      suiteControls?.updateCamera();
       if (window.needleEngineContext) window.needleEngineContext.renderNow();
       else if (window.renderUsdFrame) window.renderUsdFrame();
-      else window.renderer.render(window.scene,window.usdRenderCamera || window.camera);
+      else window.renderer.render(window.scene,window.usdViewportCamera || window.usdRenderCamera || window.camera);
       frame.getContext('2d').drawImage(source,0,0);
     }
     catch { frame.width=frame.height=0; return; }
@@ -730,6 +732,7 @@ let startRenderMode;
 const pathTracingTextureSources = createPathTracingTextureSources();
 let suiteControls;
 let reloadView;
+let awaitingShotCamera;
 try {
   const saved = JSON.parse(sessionStorage.getItem('usd-viewer-reload-view'));
   sessionStorage.removeItem('usd-viewer-reload-view');
@@ -778,6 +781,15 @@ function navigateWithView(url) {
   window.location.href = url.href;
 }
 let activeCatalogAsset = catalogAssetForUrlPath(filename.split('?')[0]);
+let lightingPreference = readRenderSettings().lighting || 'auto';
+const useCameraLight = () => lightingPreference === 'usdview' || lightingPreference === 'auto' && activeCatalogAsset?.lighting === 'usdview';
+
+function updateViewportLighting() {
+  const enabled = useCameraLight();
+  currentHydraHandle?.setRasterShadows(!enabled);
+  viewerLighting?.setCameraLight(enabled);
+}
+
 let apiExampleAbort = null;
 let ensureViewerRepl;
 const initialNavigation = filename && activeCatalogAsset
@@ -1092,6 +1104,7 @@ async function applyStageLighting(handle, context, stage, generation) {
     loadEnvironment: () => loadHostEnvironment(context?.renderer || window.renderer),
     isCurrent: () => generation === loadGeneration && currentHydraHandle === handle,
   });
+  updateViewportLighting();
   await viewerLighting.apply({ root: handle.scene, stage,
     suppressEnvironment: activeCatalogAsset?.environment === 'none' || selectedEnvironment.type === 'none',
     explicitEnvironment: hasEnvironmentUrlParam,
@@ -1895,6 +1908,7 @@ async function ensureNeedleEngineLoader() {
       complexity: complexity ?? activeCatalogAsset?.complexity ?? DEFAULT_DETAIL,
       autoPlay: true,
       getFiles: () => needleLoaderFiles,
+      getRasterShadows: () => !useCameraLight(),
       getScenePrimitiveLightIntensityScale: () => activeCatalogAsset?.scenePrimitiveLightIntensityScale ?? 1,
       ktx2TranscoderPath: "/three/examples/jsm/libs/basis/",
       onAssetFetchProgress: updateUsdAssetFetchProgress,
@@ -2276,6 +2290,10 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
 
   let handle = null;
   let needleContext = null;
+  const initialCamera = reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera;
+  // Upload only what the opening shot sees. Rendering the free camera while Hydra
+  // composes a tour can allocate textures for every gallery before the first frame.
+  if (initialCamera && viewerMode === VIEWER_MODE_THREE) awaitingShotCamera = generation;
   try {
     if (viewerMode === VIEWER_MODE_NEEDLE_LOADER) {
       const result = await loadNeedleEngineFile(filename, path, filesForHydra, generation);
@@ -2295,8 +2313,10 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
         buffer,
         files: filesForHydra,
         autoPlay: true,
+        requestRender: () => { usdShadowMapsDirty = true; },
         waitForMaterials,
         complexity: complexity ?? activeCatalogAsset?.complexity ?? DEFAULT_DETAIL,
+        rasterShadows: !useCameraLight(),
         scenePrimitiveLightIntensityScale: activeCatalogAsset?.scenePrimitiveLightIntensityScale ?? 1,
         ktx2TranscoderPath: "/three/examples/jsm/libs/basis/",
         onAssetFetchProgress: updateUsdAssetFetchProgress,
@@ -2381,8 +2401,10 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       usd: USD, getFiles:createSourceFiles({files:filesForHydra,asset:activeCatalogAsset,handle,usd:USD}),getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
       sourceUrl: directory === undefined ? path : undefined,
       containers: window.usdWorkbench?.containers,
+      viewport: window.usdWorkbench?.viewport || window.renderer.domElement.parentElement,
       stateKey: 'needle-usd-stage:' + (path || filename),
-      initialCamera: reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera,
+      onCameraFrame: camera => viewerLighting?.updateCamera(camera),
+      initialCamera,
       onSelect: (selected, items) => { viewportInteraction?.select(items || selected); if(!followingSource)window.usdWorkbench?.selectPrim(selected); },
       onHover: path => viewportInteraction?.hover(path),
       onPickModeChange: mode => viewportInteraction?.setPickMode(mode),
@@ -2396,12 +2418,19 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       syncViewportHelpers(window.usdWorkbench?.containers.helpers);
     }, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     if (generation !== loadGeneration) { suiteControls?.dispose(); return; }
+    awaitingShotCamera = undefined;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
     window.usdWorkbench?.code.show({ stage, usd: USD, handle, edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles: createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD}), isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     viewportInteraction?.select(suiteControls.selection);
     await lightingReady;
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
+    if (viewerMode === VIEWER_MODE_THREE && metadata?.endTimeCode > metadata?.startTimeCode) {
+      // Present the opening pose before starting its clock. Initial GPU uploads
+      // and shader compilation can otherwise skip the first seconds of a shot.
+      render();
+      lastAnimationTimeSeconds = performance.now() / 1000;
+    }
     ready = true;
     await startRenderMode?.();
     if (window.setViewerLoading) window.setViewerLoading(false);
@@ -2452,6 +2481,8 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     trackError('usd_load', err, { type: extOf(filename), name: safeName(filename), status: info?.status });
     // Keep telemetry for the failed request, but never cover its replacement.
     if (info && generation === loadGeneration && window.showLoadError) window.showLoadError(info.message);
+  } finally {
+    if (awaitingShotCamera === generation) awaitingShotCamera = undefined;
   }
 }
 
@@ -2723,7 +2754,26 @@ async function init() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.2;
   controls.update(0);
-  if (window.usdWorkbench?.containers.settings) mountDisplayControl(window.usdWorkbench.containers.settings, renderer, () => window.needleEngineContext?.renderer);
+  const settings = window.usdWorkbench?.containers.settings;
+  if (settings) {
+    mountDisplayControl(settings, renderer, () => window.needleEngineContext?.renderer);
+    const label = document.createElement('label');
+    label.className = 'usd-settings-row';
+    label.append('Lighting');
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Lighting');
+    for (const [value, title] of [['auto', 'Auto'], ['stage', 'Stage'], ['usdview', 'usdview preview']]) {
+      select.add(new Option(title, value));
+    }
+    select.value = lightingPreference;
+    select.onchange = () => {
+      lightingPreference = select.value;
+      saveRenderSettings({lighting: lightingPreference});
+      updateViewportLighting();
+    };
+    label.append(select);
+    settings.append(label);
+  }
 
   if (viewerMode === VIEWER_MODE_THREE) {
     const { mountRenderModes } = await import('./viewer-render-modes.js');
@@ -2732,7 +2782,7 @@ async function init() {
     window.usdRenderModes = renderModes;
     window.renderUsdFrame = () => {
       updateBackdrop(renderer);
-      renderModes.render(window.usdRenderCamera || window.camera);
+      renderModes.render(window.usdViewportCamera || window.usdRenderCamera || window.camera);
     };
   } else if (window.usdWorkbench?.containers.settings) {
     const label = document.createElement('label'); label.className = 'usd-settings-row'; label.textContent = 'Exposure';
@@ -2757,7 +2807,7 @@ async function init() {
     getState: () => currentHydraHandle ? {
       handle: currentHydraHandle, stage: window.usdStage,
       scene: window.needleEngineContext?.scene || window.scene,
-      camera: window.needleEngineContext?.mainCamera || window.usdRenderCamera || window.camera,
+      camera: window.needleEngineContext?.mainCamera || window.usdViewportCamera || window.usdRenderCamera || window.camera,
       useFreeCamera: () => suiteControls?.useFreeCamera(),
       getControls: () => engineOrbit(window.needleEngineContext)?.controls || window._controls,
     } : null,
@@ -4689,14 +4739,15 @@ document.body.onkeyup = function(e){
 async function animate() {
   
   const now = performance.now() / 1000;
-  const dt = Math.min(0.1, Math.max(0, now - lastAnimationTimeSeconds));
+  const elapsed = Math.max(0, now - lastAnimationTimeSeconds);
+  const dt = Math.min(0.1, elapsed);
   lastAnimationTimeSeconds = now;
   // The presentation controller owns OrbitControls in the Three viewer.
   if (!window.usdRenderModes) window._controls.update(dt);
   if (nativeGltfMixers.length && ready) {
     for (const mixer of nativeGltfMixers) mixer.update(dt);
   }
-  if (viewerMode === VIEWER_MODE_THREE && currentHydraHandle && ready) currentHydraHandle.update(dt);
+  if (viewerMode === VIEWER_MODE_THREE && currentHydraHandle && ready) currentHydraHandle.update(elapsed);
   viewerPhysics?.update(dt);
   render();
   requestAnimationFrame( animate.bind(null, timeout, endTimeCode) );
@@ -4720,13 +4771,28 @@ function resizeBeforeRender() {
 }
 
 function render() {
-  if (currentHydraHandle?.isUpdating) return;
+  if (awaitingShotCamera === loadGeneration || currentHydraHandle?.isUpdating) return;
   resizeBeforeRender();
   if (window.usdViewportVisible === false) return;
-  const time = Date.now() * 0.001;
   if (window.renderer.render && window.scene){
+    if (viewerMode === VIEWER_MODE_THREE) suiteControls?.updateCamera();
+    const activeCamera = window.usdViewportCamera || window.usdRenderCamera || window.camera;
+    if (viewerMode === VIEWER_MODE_THREE && currentHydraHandle && activeCamera && !useCameraLight()) {
+      // Hydra invalidates each authored map after a sync. Reuse it between
+      // syncs unless simulation or another animation can move its casters.
+      const dynamicCasters = Boolean(viewerPhysics) || nativeGltfMixers.length > 0;
+      const layers = activeCamera.layers.mask;
+      const invalidate = usdShadowMapsDirty || layers !== usdShadowCameraLayers;
+      currentHydraHandle.scene.traverse(object => {
+        if (!object.shadow || object.userData.usdShadowEnabled === undefined) return;
+        if (invalidate || object.shadow.autoUpdate !== dynamicCasters) object.shadow.needsUpdate = true;
+        object.shadow.autoUpdate = dynamicCasters;
+      });
+      usdShadowCameraLayers = layers;
+      usdShadowMapsDirty = false;
+    }
     if (window.renderUsdFrame) window.renderUsdFrame();
-    else window.renderer.render( window.scene, window.usdRenderCamera || window.camera );
+    else window.renderer.render(window.scene, activeCamera);
   }
 }
 

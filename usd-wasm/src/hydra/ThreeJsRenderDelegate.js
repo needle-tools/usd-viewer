@@ -25,6 +25,8 @@ import { helperKinds, viewportHelpers, scenePrimitiveHelper, disposeHelper } fro
 const {
   TextureLoader,
   BufferGeometry,
+  Box3,
+  Sphere,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   FrontSide,
@@ -190,6 +192,38 @@ function setGeometryAttribute(geometry, name, values, itemSize, copy = true) {
   const attribute = copy ? new Float32BufferAttribute(values, itemSize) : new BufferAttribute(values, itemSize);
   geometry.setAttribute(name, attribute);
   return attribute;
+}
+
+function updateMeshBounds(geometry, positions) {
+  if (geometry.morphAttributes.position?.length) {
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return;
+  }
+
+  // Hydra publishes finite packed xyz triples. Reuse the box for the sphere
+  // center and read the array directly instead of rescanning BufferAttributes.
+  const box = geometry.boundingBox ??= new Box3();
+  const sphere = geometry.boundingSphere ??= new Sphere();
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+  }
+  box.min.set(minX, minY, minZ);
+  box.max.set(maxX, maxY, maxZ);
+  const {x, y, z} = box.getCenter(sphere.center);
+  let maxDistanceSquared = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    const dx = positions[i] - x;
+    const dy = positions[i + 1] - y;
+    const dz = positions[i + 2] - z;
+    maxDistanceSquared = Math.max(maxDistanceSquared, dx * dx + dy * dy + dz * dz);
+  }
+  sphere.radius = Math.sqrt(maxDistanceSquared);
 }
 
 /**
@@ -439,6 +473,8 @@ class TextureRegistry {
     this.loadedTextures = new Set();
     this.exportRecipes = new WeakMap();
     this.objectUrls = new Set();
+    this.bitmaps = new Set();
+    this.atlasTextures = config.renderer?.backend?.isWebGPUBackend ? config.webGpuSupport?.createAtlasTextures?.() : undefined;
     this.materialXDefinitionCache = new Map();
     this.disposed = false;
     this.loader = new TextureLoader();
@@ -825,7 +861,28 @@ class TextureRegistry {
           return;
         }
       }
-      let blob = new Blob([_loadedFile], { type: filetype });
+      const blob = new Blob([_loadedFile], { type: filetype });
+      // WebGPU can upload an already decoded bitmap. An HTML image can defer
+      // decoding until a camera cut first brings a textured mesh into view.
+      if (!limit && filetype === 'image/png' && this.config.renderer?.backend?.isWebGPUBackend &&
+          typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+          .catch(() => null);
+        if (this.disposed) {
+          bitmap?.close();
+          textureReject(new Error('Texture registry disposed'));
+          return;
+        }
+        if (bitmap) {
+          const texture = new THREE.Texture(bitmap);
+          texture.name = sourceIdentity;
+          texture.needsUpdate = true;
+          this.bitmaps.add(bitmap);
+          this.loadedTextures.add(texture);
+          textureResolve(texture);
+          return;
+        }
+      }
       const url = URL.createObjectURL(blob);
       this.objectUrls.add(url);
       loadFromUrl(url, true);
@@ -995,6 +1052,9 @@ class TextureRegistry {
       texture.dispose();
     }
     this.loadedTextures.clear();
+    for (const bitmap of this.bitmaps) bitmap.close();
+    this.bitmaps.clear();
+    this.atlasTextures?.dispose();
 
     for (const texturePromise of Object.values(this.textures)) {
       Promise.resolve(texturePromise).then(texture => {
@@ -1033,22 +1093,34 @@ class HydraScenePrimitive {
     const focalLength = Number(state?.focalLength) || 5;
     const verticalAperture = Number(state?.verticalAperture) || 1.52908;
     const horizontalAperture = Number(state?.horizontalAperture) || verticalAperture;
+    const horizontalOffset = Number(state?.horizontalApertureOffset) || 0;
+    const verticalOffset = Number(state?.verticalApertureOffset) || 0;
+    const aspect = horizontalAperture > 0 && verticalAperture > 0 ? horizontalAperture / verticalAperture : 1;
     const near = Number(state?.near);
     const far = Number(state?.far);
     if (this._object.isPerspectiveCamera) {
       this._object.fov = MathUtils.radToDeg(2 * Math.atan((verticalAperture * 0.5) / focalLength));
-      this._object.aspect = horizontalAperture > 0 && verticalAperture > 0 ? horizontalAperture / verticalAperture : 1;
+      this._object.aspect = aspect;
+      if (horizontalOffset || verticalOffset) {
+        this._object.setViewOffset(horizontalAperture, verticalAperture,
+          horizontalOffset, -verticalOffset, horizontalAperture, verticalAperture);
+      } else if (this._object.view?.enabled) {
+        this._object.clearViewOffset();
+      }
     }
     if (this._object.isOrthographicCamera) {
       // Hydra has already converted USD apertures to world units.
-      this._object.left = -horizontalAperture / 2; this._object.right = horizontalAperture / 2;
-      this._object.top = verticalAperture / 2; this._object.bottom = -verticalAperture / 2;
+      this._object.left = horizontalOffset - horizontalAperture / 2;
+      this._object.right = horizontalOffset + horizontalAperture / 2;
+      this._object.top = verticalOffset + verticalAperture / 2;
+      this._object.bottom = verticalOffset - verticalAperture / 2;
     }
     if (Number.isFinite(near) && near > 0) this._object.near = near;
     if (Number.isFinite(far) && far > 0) this._object.far = far;
     this._object.name = primNameFromPath(this._id, "UsdCamera");
     this._object.userData.usdPath = this._id;
     this._object.userData.usdTypeName = "Camera";
+    this._object.userData.usdFilmbackAspect = aspect;
     applyHydraTransform(this._object, state?.transform);
     this._object.updateProjectionMatrix?.();
     this._syncHelper();
@@ -1507,6 +1579,7 @@ class HydraMesh {
    */
   constructor(id, hydraInterface) {
     this._geometry = new BufferGeometry();
+    hydraInterface.meshesToCommit.add(this);
     this._id = id;
     this._interface = hydraInterface;
     this._points = undefined;
@@ -1627,7 +1700,7 @@ class HydraMesh {
   _applyHydraReprMaterialState() {
     const wireframe = this._reprStyle === 'wire';
     const apply = material => {
-      if (!material || !('wireframe' in material)) return;
+      if (!material || !('wireframe' in material) || material.wireframe === wireframe) return;
       material.wireframe = wireframe;
       material.needsUpdate = true;
     };
@@ -1677,14 +1750,16 @@ class HydraMesh {
   updateOrder(attribute, attributeName, dimension = 3) {
     if (debugMeshes) console.log("updateOrder", attribute, attributeName, dimension);
     if (attribute && this._indices) {
-      const values = new Float32Array(this._indices.length * dimension);
+      const existing = this._geometry.getAttribute(attributeName);
+      const size = this._indices.length * dimension;
+      const values = existing?.array instanceof Float32Array &&
+        existing.itemSize === dimension && existing.array.length === size && !existing.isInterleavedBufferAttribute
+        ? existing.array : new Float32Array(size);
       for (let i = 0; i < this._indices.length; i++) {
         const index = this._indices[i];
         if ((dimension * index + dimension) > attribute.length) {
-          this._geometry.deleteAttribute(attributeName);
-          if (attributeName === 'normal') {
-            this._markMaterialsNeedUpdate();
-          }
+          if (attributeName === 'normal') this._setNormalAttribute();
+          else this._geometry.deleteAttribute(attributeName);
           return;
         }
         const sourceOffset = dimension * index;
@@ -1692,22 +1767,17 @@ class HydraMesh {
         for (let j = 0; j < dimension; ++j) {
           const value = attribute[sourceOffset + j];
           if (!Number.isFinite(value)) {
-            this._geometry.deleteAttribute(attributeName);
-            if (attributeName === 'normal') {
-              this._markMaterialsNeedUpdate();
-            }
+            if (attributeName === 'normal') this._setNormalAttribute();
+            else this._geometry.deleteAttribute(attributeName);
             return;
           }
           values[targetOffset + j] = value;
         }
       }
-      setGeometryAttribute(this._geometry, attributeName, values, dimension);
-      if (attributeName === 'normal') {
-        this._markMaterialsNeedUpdate();
-      }
+      if (attributeName === 'normal') this._setNormalAttribute(values);
+      else setGeometryAttribute(this._geometry, attributeName, values, dimension, false);
       if (attributeName === 'position') {
-        this._geometry.computeBoundingBox();
-        this._geometry.computeBoundingSphere();
+        updateMeshBounds(this._geometry, values);
       }
     }
   }
@@ -1732,17 +1802,33 @@ class HydraMesh {
     setGeometryAttribute(this._geometry, attributeName, values, dimension, false);
   }
 
-  updateIndices(indices, coarseFaceParams) {
+  /**
+   * Apply the points and optional replacement topology from a single Hydra sync.
+   * When the topology changes, expand the new points only against the new indices.
+   */
+  updateGeometry(points, indices, coarseFaceParams) {
+    if (indices === undefined) {
+      this.updatePoints(points);
+      this._interface.prepareMeshMaterialGeometry(this._mesh);
+      this._refreshWireObject();
+      return;
+    }
+    this._points = Float32Array.from(points);
+    this.updateIndices(indices, coarseFaceParams, true);
+  }
+
+  updateIndices(indices, coarseFaceParams, topologyChanged = false) {
+    this._interface.meshesToCommit.add(this);
     return timeHydraUpdate(`Hydra updateIndices ${this.usdPath}`, () => {
       if (coarseFaceParams) {
         const previous = this._geometry.userData.usdCoarseFaceParams;
-        let same = previous?.length === coarseFaceParams.length;
+        let same = !topologyChanged && previous?.length === coarseFaceParams.length;
         for (let i = 0; same && i < previous.length; i++) same = previous[i] === coarseFaceParams[i];
         // Runtime lookup data must not become exported geometry extras.
         if (!same) Object.defineProperty(this._geometry.userData,'usdCoarseFaceParams',{value:Int32Array.from(coarseFaceParams),writable:true,configurable:true});
       }
       if (debugMeshes) console.log("updateIndices", indices);
-      let unchanged = this._indices && this._indices.length === indices?.length;
+      let unchanged = !topologyChanged && this._indices && this._indices.length === indices?.length;
       for (let i = 0; unchanged && i < indices.length; i++) unchanged = this._indices[i] === indices[i];
       if (unchanged) {
         // updatePoints already refreshes positions/normals. Keep unchanged UV,
@@ -1753,12 +1839,16 @@ class HydraMesh {
         this._applyVisibilityState();
         return;
       }
+      if (this._indices && this._indices.length !== indices?.length) {
+        // Three releases uploaded vertex buffers through the geometry's dispose
+        // event. Release the old layout while its attributes are still attached.
+        this._geometry.dispose();
+      }
       this._invalidateGeneratedTangents();
       this._indices = copyIndexArray(indices);
       if (!this._indices) {
         this._geometry.deleteAttribute('position');
-        this._geometry.deleteAttribute('normal');
-        this._markMaterialsNeedUpdate();
+        this._setNormalAttribute();
         this._geometry.deleteAttribute('color');
         this._geometry.deleteAttribute('uv');
         this._geometry.deleteAttribute('tangent');
@@ -1935,15 +2025,12 @@ class HydraMesh {
     if (Array.isArray(material)) {
       return material.map(entry => this._applyMaterialSide(entry, hydraMaterial));
     }
-    if (material === this._ownedMaterial || material.userData?.usdHydraMeshOwner === this._id) {
-      material.side = this._side;
-      material.needsUpdate = true;
-      return material;
-    }
-
-    if (!hydraMaterial?.requiresMaterialSideVariants?.()) {
-      material.side = this._side;
-      material.needsUpdate = true;
+    if (material === this._ownedMaterial || material.userData?.usdHydraMeshOwner === this._id ||
+        !hydraMaterial?.requiresMaterialSideVariants?.()) {
+      if (material.side !== this._side) {
+        material.side = this._side;
+        material.needsUpdate = true;
+      }
       return material;
     }
 
@@ -1981,17 +2068,18 @@ class HydraMesh {
     }
   }
 
-  _markMaterialsNeedUpdate() {
-    const mark = material => {
-      if (!material) return;
-      if (Array.isArray(material)) {
-        for (const entry of material) mark(entry);
-        return;
+  _setNormalAttribute(values) {
+    const hadNormals = this._geometry.hasAttribute('normal');
+    if (values) setGeometryAttribute(this._geometry, 'normal', values, 3, false);
+    else this._geometry.deleteAttribute('normal');
+
+    // Updating the vertex buffer leaves the shader layout intact.
+    if (hadNormals !== Boolean(values)) {
+      const materials = this._mesh?.material;
+      for (const material of Array.isArray(materials) ? materials : [materials]) {
+        if (material) material.needsUpdate = true;
       }
-      material.needsUpdate = true;
-    };
-    mark(this._mesh?.material);
-    mark(this._instancedMesh?.material);
+    }
     this._interface.prepareMeshMaterialGeometry(this._mesh);
   }
 
@@ -2002,11 +2090,14 @@ class HydraMesh {
   }
 
   setCullStyle(doubleSided, cullStyle) {
-    this._side = cullStyleToThreeSide(Boolean(doubleSided), String(cullStyle || "dontCare"));
+    const side = cullStyleToThreeSide(Boolean(doubleSided), String(cullStyle || "dontCare"));
+    if (side === this._side) return;
+    this._side = side;
     this._applyCullSideToMeshes();
   }
 
   setVisibilityState(visible, renderTag = 'geometry') {
+    this._interface.meshesToCommit.add(this);
     this._visible = Boolean(visible);
     this._renderTag = String(renderTag || 'geometry');
     this._applyVisibilityState();
@@ -2017,6 +2108,7 @@ class HydraMesh {
    * @param {} normals 
    */
   updateNormals(normals) {
+    this._interface.meshesToCommit.add(this);
     return timeHydraUpdate(`Hydra updateNormals ${this.usdPath}`, () => {
       this._invalidateGeneratedTangents();
       this._hasAuthoredNormals = false;
@@ -2028,14 +2120,14 @@ class HydraMesh {
   }
 
   updateOrderedNormals(normals) {
+    this._interface.meshesToCommit.add(this);
     return timeHydraUpdate(`Hydra updateOrderedNormals ${this.usdPath}`, () => {
       this._invalidateGeneratedTangents();
       this._hasAuthoredNormals = false;
       this._indexedNormals = undefined;
       this._constantNormal = undefined;
       this._orderedNormals = Float32Array.from(normals);
-      setGeometryAttribute(this._geometry, 'normal', this._orderedNormals, 3);
-      this._markMaterialsNeedUpdate();
+      this._setNormalAttribute(this._orderedNormals);
     });
   }
 
@@ -2053,11 +2145,9 @@ class HydraMesh {
     if (this._orderedNormals) {
       const position = this._geometry.getAttribute('position');
       if (position?.count && this._orderedNormals.length === position.count * 3) {
-        setGeometryAttribute(this._geometry, 'normal', this._orderedNormals, 3);
-        this._markMaterialsNeedUpdate();
+        this._setNormalAttribute(this._orderedNormals);
       } else {
-        this._geometry.deleteAttribute('normal');
-        this._markMaterialsNeedUpdate();
+        this._setNormalAttribute();
       }
     }
   }
@@ -2073,8 +2163,7 @@ class HydraMesh {
       values[i * 3 + 1] = this._constantNormal[1];
       values[i * 3 + 2] = this._constantNormal[2];
     }
-    setGeometryAttribute(this._geometry, 'normal', values, 3);
-    this._markMaterialsNeedUpdate();
+    this._setNormalAttribute(values);
   }
 
   setNormals(data, interpolation) {
@@ -2086,8 +2175,7 @@ class HydraMesh {
       // The UV buffer has already been prepared on the C++ side, so we just set it
       this._indexedNormals = undefined;
       this._orderedNormals = Float32Array.from(data);
-      setGeometryAttribute(this._geometry, 'normal', this._orderedNormals, 3);
-      this._markMaterialsNeedUpdate();
+      this._setNormalAttribute(this._orderedNormals);
     } else if (interpolation === 'vertex' || interpolation === 'varying') {
       // Per-point data is sorted into the expanded triangle order.
       this._orderedNormals = undefined;
@@ -2152,6 +2240,7 @@ class HydraMesh {
   }
 
   setGeomSubsetMaterial(sections) {
+    this._interface.meshesToCommit.add(this);
     //console.log("setting subset material: ", this._id, sections)
     this._geometry.clearGroups();
     this._interface.unassignMeshFromMaterials(this._mesh);
@@ -2214,8 +2303,10 @@ class HydraMesh {
       this._geometry.deleteAttribute('color');
       for (const material of fallbacks) {
         material.color.fromArray(data);
-        material.vertexColors = false;
-        material.needsUpdate = true;
+        if (material.vertexColors) {
+          material.vertexColors = false;
+          material.needsUpdate = true;
+        }
       }
     } else if (interpolation === 'vertex' || interpolation === 'varying' || interpolation === 'facevarying') {
       if (interpolation === 'facevarying') {
@@ -2226,9 +2317,11 @@ class HydraMesh {
         this.updateOrder(this._colors, 'color');
       }
       for (const material of fallbacks) {
-        material.vertexColors = true;
         material.color.setRGB(1, 1, 1);
-        material.needsUpdate = true;
+        if (!material.vertexColors) {
+          material.vertexColors = true;
+          material.needsUpdate = true;
+        }
       }
     } else {
       if (warningMessagesToCount.has(interpolation)) {
@@ -2280,6 +2373,7 @@ class HydraMesh {
   }
 
   updatePrimvar(name, data, dimension, interpolation) {
+    this._interface.meshesToCommit.add(this);
     return timeHydraUpdate(`Hydra updatePrimvar ${name} ${this.usdPath}`, () => {
       if (!name) return;
 
@@ -2334,9 +2428,13 @@ class HydraMesh {
   updatePoints(points) {
     return timeHydraUpdate(`Hydra updatePoints ${this.usdPath}`, () => {
       this._invalidateGeneratedTangents();
+      const positionCount = this._geometry.getAttribute('position')?.count;
       this._points = Float32Array.from(points);
       this.updateOrder(this._points, 'position');
-      this._applyNormalStateForGeometry();
+      if (positionCount !== this._geometry.getAttribute('position')?.count ||
+          !this._geometry.hasAttribute('normal')) {
+        this._applyNormalStateForGeometry();
+      }
       if (this._constantTangent) {
         this._applyConstantTangent();
       } else if (this._tangents && (this._tangentInterpolation === 'vertex' || this._tangentInterpolation === 'varying')) {
@@ -2444,8 +2542,8 @@ class HydraMaterial {
 
     /** @type {MeshPhysicalMaterial} */
     this._material = defaultMaterial;
-    this._assignments = [];
     this._meshAssignments = new Map();
+    this._sideCounts = new Map();
     this._assignmentRevision = 0;
     this._ready = id === "";
     this._hasResolvedMaterial = id === "";
@@ -2456,31 +2554,35 @@ class HydraMaterial {
 
   assignToMesh(mesh, materialIndex = null) {
     this._interface.diagnostics.materialAssignments++;
-    let indices = this._meshAssignments.get(mesh);
-    const newMesh = !indices;
-    if (!indices) this._meshAssignments.set(mesh, indices = new Set());
-    if (!indices.has(materialIndex)) {
-      indices.add(materialIndex);
-      this._assignments.push({ mesh, materialIndex });
+    const wasMixed = this.requiresMaterialSideVariants();
+    let assignment = this._meshAssignments.get(mesh);
+    if (!assignment) {
+      assignment = { indices: new Set(), side: mesh.userData?.usdHydraMaterialSide };
+      this._meshAssignments.set(mesh, assignment);
+      this._countSide(assignment.side, 1);
+      let materials = this._interface.meshMaterials.get(mesh);
+      if (!materials) this._interface.meshMaterials.set(mesh, materials = new Set());
+      materials.add(this);
     }
+    assignment.indices.add(materialIndex);
     if (!this._ready && !this._hasResolvedMaterial) {
       this._setMeshMaterialPending(mesh, true);
       return;
     }
-    // A new mesh can introduce a different culling side. Additional slots on
-    // the same mesh do not change any existing assignment's material.
-    if (newMesh) this._applyMaterialToAssignedMeshes();
+    // Only crossing between shared and per-side materials affects other meshes.
+    if (wasMixed !== this.requiresMaterialSideVariants()) this._applyMaterialToAssignedMeshes();
     else this._applyMaterialToMesh(mesh, materialIndex);
   }
 
   unassignMesh(mesh) {
+    const assignment = this._meshAssignments.get(mesh);
+    if (!assignment) return;
+    const wasMixed = this.requiresMaterialSideVariants();
+    this._countSide(assignment.side, -1);
     this._meshAssignments.delete(mesh);
-    const previousLength = this._assignments.length;
-    this._assignments = this._assignments.filter(assignment => assignment.mesh !== mesh);
-    if (this._assignments.length !== previousLength) {
-      this._setMeshMaterialPending(mesh, false);
-      this._applyMaterialToAssignedMeshes();
-    }
+    this._interface.meshMaterials.get(mesh)?.delete(this);
+    this._setMeshMaterialPending(mesh, false);
+    if (wasMixed !== this.requiresMaterialSideVariants()) this._applyMaterialToAssignedMeshes();
   }
 
   dispose() {
@@ -2491,11 +2593,12 @@ class HydraMaterial {
     // Detach its textures from live/retired meshes before freeing GPU resources.
     this._useMeshFallback = true;
     this._applyMaterialToAssignedMeshes();
-    for (const { mesh, materialIndex } of this._assignments) {
-      this._interface.rememberPendingMaterialAssignment(this._id, mesh, materialIndex);
+    for (const [mesh, {indices}] of this._meshAssignments) {
+      this._interface.meshMaterials.get(mesh)?.delete(this);
+      for (const index of indices) this._interface.rememberPendingMaterialAssignment(this._id, mesh, index);
     }
-    this._assignments = [];
     this._meshAssignments.clear();
+    this._sideCounts.clear();
     disposeMaterialResources(previous);
     this._material = null;
   }
@@ -2540,33 +2643,38 @@ class HydraMaterial {
       }
       return;
     }
-    for (const [mesh, indices] of this._meshAssignments) {
+    for (const [mesh, {indices}] of this._meshAssignments) {
       this._interface.batchMaterialAssignments(mesh, () => {
         for (const index of indices) this._applyMaterialToMesh(mesh, index);
       });
     }
   }
 
-  hasMeshAssignment(mesh) {
-    return this._meshAssignments.has(mesh);
+  _countSide(side, delta) {
+    if (typeof side !== 'number') return;
+    const count = (this._sideCounts.get(side) || 0) + delta;
+    if (count) this._sideCounts.set(side, count);
+    else this._sideCounts.delete(side);
   }
 
   requiresMaterialSideVariants() {
-    const sides = new Set();
-    for (const mesh of this._meshAssignments.keys()) {
-      const side = mesh?.userData?.usdHydraMaterialSide;
-      if (typeof side === 'number') {
-        sides.add(side);
-      }
-      if (sides.size > 1) {
-        return true;
-      }
-    }
-    return false;
+    return this._sideCounts.size > 1;
   }
 
-  refreshAssignments() {
-    this._applyMaterialToAssignedMeshes();
+  refreshAssignments(mesh) {
+    const assignment = this._meshAssignments.get(mesh);
+    const side = mesh.userData?.usdHydraMaterialSide;
+    const wasMixed = this.requiresMaterialSideVariants();
+    this._countSide(assignment.side, -1);
+    this._countSide(side, 1);
+    assignment.side = side;
+    if (wasMixed !== this.requiresMaterialSideVariants()) this._applyMaterialToAssignedMeshes();
+    else if (this._ready || this._hasResolvedMaterial) {
+      this._assignmentRevision++;
+      this._interface.batchMaterialAssignments(mesh, () => {
+        for (const index of assignment.indices) this._applyMaterialToMesh(mesh, index);
+      });
+    }
   }
 
   beginMaterialSync() {
@@ -3158,6 +3266,7 @@ class HydraMaterial {
       configurePreviewPrimvars(this._material, mainMaterialNode);
       this._interface.config.webGpuSupport?.configurePreviewPrimvars?.(this._material);
     }
+    this._interface.registry.atlasTextures?.configure(this._material);
     this._material.needsUpdate = true;
     this._applyMaterialToAssignedMeshes();
     this._interface.config.requestRender?.();
@@ -3304,6 +3413,7 @@ export class ThreeRenderDelegateInterface {
     this.registry = new TextureRegistry(config);
     this.materials = {};
     this.meshes = {};
+    this.meshesToCommit = new Set();
     this.includedRenderTags = new Set((config.includedPurposes?.length ? config.includedPurposes : ['default', 'render']).map(purpose => purpose === 'default' ? 'geometry' : purpose));
     this.retiredMeshes = new Map();
     this.retiredMeshReleaseFrames = new Map();
@@ -3315,6 +3425,7 @@ export class ThreeRenderDelegateInterface {
     this.pendingRprimUpdates = new Set();
     this.pendingMaterialAssignments = new Map();
     this.materialAssignmentBatches = new WeakMap();
+    this.meshMaterials = new WeakMap();
     this.missingMaterialWarnings = new Set();
     this.sparkRenderer = null;
     this.sparkRendererRecord = null;
@@ -3429,7 +3540,12 @@ export class ThreeRenderDelegateInterface {
   trackRprimUpdate(promise) {
     this.pendingRprimUpdates.add(promise);
     const remove = () => this.pendingRprimUpdates.delete(promise);
-    promise.then(remove, remove);
+    promise.then(remove, reason => {
+      // The factory may settle before native Draw returns and ready() starts
+      // waiting. All readers of this sync must see the same error.
+      this.rprimFailure ??= { reason };
+      remove();
+    });
   }
 
   prepareAreaLights() {
@@ -3448,13 +3564,11 @@ export class ThreeRenderDelegateInterface {
   }
 
   async waitForRprimsReady() {
-    const failures = [];
     while (this.pendingRprimUpdates.size > 0) {
-      const results = await Promise.allSettled([...this.pendingRprimUpdates]);
-      for (const result of results) if (result.status === 'rejected') failures.push(result.reason);
+      await Promise.allSettled([...this.pendingRprimUpdates]);
     }
     // One rejected factory must not release the driver while another still reads.
-    if (failures.length) throw failures[0];
+    if (this.rprimFailure) throw this.rprimFailure.reason;
     if (this.areaLightsReady) await this.areaLightsReady;
   }
 
@@ -3556,6 +3670,7 @@ export class ThreeRenderDelegateInterface {
   }
 
   beginHydraDraw() {
+    if (!this.hydraDrawDepth) this.rprimFailure = null;
     this.hydraDrawDepth++;
   }
 
@@ -3602,6 +3717,7 @@ export class ThreeRenderDelegateInterface {
   }
 
   _retireRPrim(id, mesh, scheduleRelease) {
+    this.meshesToCommit.delete(mesh);
     let retired = this.retiredMeshes.get(id);
     if (!retired) {
       retired = new Set();
@@ -3789,9 +3905,8 @@ export class ThreeRenderDelegateInterface {
   }
 
   unassignMeshFromMaterials(mesh) {
-    for (const material of Object.values(this.materials)) {
-      material.unassignMesh(mesh);
-    }
+    const materials = this.meshMaterials.get(mesh);
+    if (materials) for (const material of materials) material.unassignMesh(mesh);
     for (const [materialId, meshes] of this.pendingMaterialAssignments) {
       if (meshes.delete(mesh)) {
         mesh.userData?.usdHydraSetMaterialPending?.(materialId, false);
@@ -3801,19 +3916,16 @@ export class ThreeRenderDelegateInterface {
   }
 
   refreshMeshMaterialAssignments(mesh) {
-    let refreshed = false;
-    for (const material of Object.values(this.materials)) {
-      if (!material.hasMeshAssignment(mesh)) continue;
-      material.refreshAssignments();
-      refreshed = true;
-    }
-    return refreshed;
+    const materials = this.meshMaterials.get(mesh);
+    if (!materials?.size) return false;
+    for (const material of materials) material.refreshAssignments(mesh);
+    return true;
   }
 
   CommitResources() {
-    for (const id in this.meshes) {
-      const hydraMesh = this.meshes[id]
-      hydraMesh.commit();
-    }
+    // Flush partial geometry and material updates after this Hydra sync. Strokes,
+    // fields and volumes publish their visibility when their data is ready.
+    for (const mesh of this.meshesToCommit) mesh.commit();
+    this.meshesToCommit.clear();
   }
 }

@@ -6,7 +6,8 @@ import { Box3, Matrix4, Vector3 } from 'three';
  * to unrelated Three controls. Rectangular/dome lights have no raster shadow implementation.
  */
 export class UsdSceneShadows {
-    constructor(stage, delegate) {
+    constructor(stage, delegate, enabled = true) {
+        this.enabled = enabled;
         this.stage = stage;
         this.delegate = delegate;
         this.records = new Map();
@@ -46,17 +47,25 @@ export class UsdSceneShadows {
             light.userData.usdShadowEnabled = enabled;
             let visible = true;
             for (let parent = light; parent; parent = parent.parent) visible &&= parent.visible;
-            light.castShadow = enabled && visible && light.intensity > 0;
-            if (light.castShadow) activeLights.push(light);
+            const active = enabled && visible && light.intensity > 0;
+            light.castShadow = this.enabled && active;
+            if (active) activeLights.push(light);
         }
         this.activeLights = activeLights;
+        this.refreshBounds();
+    }
+
+    setEnabled(enabled) {
+        if (this.enabled === enabled) return;
+        this.enabled = enabled;
+        if (!enabled) for (const light of this.activeLights) light.castShadow = false;
         this.refreshBounds();
     }
 
     refreshBounds() {
         const activeLights = this.activeLights;
         if (!this.stage) return;
-        if (!activeLights.length) { this.refreshLightOrder(); return; }
+        if (!this.enabled || !activeLights.length) { this.refreshLightOrder(); return; }
         const root = this.delegate.config.usdRoot;
         root.updateWorldMatrix(true, true);
         this.bounds.makeEmpty();

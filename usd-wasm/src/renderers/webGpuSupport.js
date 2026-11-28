@@ -1,5 +1,6 @@
 import {BufferGeometry,Float32BufferAttribute,InstancedBufferAttribute,InstancedBufferGeometry,Points,REVISION,Sprite} from 'three';
 import { prepareWebGlAreaLights } from '../hydra/areaLightSupport.js';
+import { createAtlasTextures } from './atlasTextures.js';
 import { prepareInstancedMaterialUpdates } from './instancedMaterialUpdates.js';
 
 /**
@@ -31,9 +32,10 @@ function releaseDisposedGeometryAttributes(renderer) {
 /** Modern renderer support stays outside the base loader's dependency graph. */
 export async function createWebGpuSupport({ lazyAreaLights = false, renderer = null } = {}) {
   if (renderer) releaseDisposedGeometryAttributes(renderer);
-  const [{ MeshPhysicalNodeMaterial, RectAreaLightNode, PointsNodeMaterial }, TSL, { createMaterialXNodeMaterial }] = await Promise.all([
+  const [webgpu, TSL, { createMaterialXNodeMaterial }] = await Promise.all([
     import('three/webgpu'), import('three/tsl'), import('../hydra/materialxVolume.js'),
   ]);
+  const { MeshPhysicalNodeMaterial, RectAreaLightNode, PointsNodeMaterial } = webgpu;
   let areaLightPreparation;
   const strokeOpacity = new WeakMap();
   const support = {
@@ -41,6 +43,7 @@ export async function createWebGpuSupport({ lazyAreaLights = false, renderer = n
     prepareRenderer: releaseDisposedGeometryAttributes,
     prepareMaterial: prepareInstancedMaterialUpdates,
     SurfaceMaterial: MeshPhysicalNodeMaterial,
+    createAtlasTextures: () => createAtlasTextures(webgpu, TSL),
     createPointHelper(positions, options) {
       // Native WebGPU point primitives are limited to one pixel. Instanced
       // billboards keep inspection markers legible at every zoom level.

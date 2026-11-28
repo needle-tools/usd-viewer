@@ -5,6 +5,46 @@ import {writeFile} from 'node:fs/promises';
 const file = '/test-fixtures/coverage/advanced/skel-weighted.usda';
 const path = '/World/Rig/Surface';
 
+test('the Three viewer reuses an authored shadow map until the stage changes', async ({page}) => {
+  const file = '/test-fixtures/coverage/lighting-mdl/distant-sun.usda';
+  await page.goto(`/?viewer=three&render=basic&file=${encodeURIComponent(file)}`);
+  await stageReady(page);
+  const frames = await page.evaluate(async () => {
+    const w = window as any;
+    const handle = w.usdHydra;
+    handle.setPlaying(false);
+    await handle.materialsReady();
+    let light: any;
+    handle.scene.traverse((object: any) => {
+      if (object.isDirectionalLight && object.castShadow) light = object;
+    });
+    if (!light) throw new Error('Expected an authored shadow caster');
+    const shadow = light.shadow;
+    const waitFrames = async () => {
+      for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
+    };
+    let updates = 0;
+    const updateMatrices = shadow.updateMatrices;
+    shadow.updateMatrices = function(...args: any[]) {
+      updates++;
+      return updateMatrices.apply(this, args);
+    };
+    try {
+      await waitFrames();
+      updates = 0;
+      await waitFrames();
+      const paused = updates;
+      await handle.setTime(handle.getTime());
+      await waitFrames();
+      return {paused, afterSync: updates - paused};
+    } finally {
+      shadow.updateMatrices = updateMatrices;
+    }
+  });
+  expect(frames.paused).toBe(0);
+  expect(frames.afterSync).toBeGreaterThan(0);
+});
+
 for (const [viewer, backend] of [['three', ''], ['needle', ''], ['three', 'webgl']]) {
   test(`${viewer} ${backend}: outline follows deformed buffers without a pointer or camera change`, async ({page}, info) => {
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));

@@ -7,6 +7,56 @@ import {getUsdModule} from '../runtime.mjs';
 import {createThreeHydra} from '../../src/create.three.js';
 
 const source = await readFile(new URL('../fixtures/coverage/curved-surfaces/animated-subdivision-buddies.usda', import.meta.url));
+
+test('adaptive subdivision retains buffers across an authored hold and preserves UVs during translation', async () => {
+    const buffer = new TextEncoder().encode(`#usda 1.0
+(startTimeCode = 1; endTimeCode = 4)
+def Mesh "Banner" {
+    uniform token subdivisionScheme = "catmullClark"
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    texCoord2f[] primvars:st = [(0,0), (1,0), (1,1), (0,1)] (
+        interpolation = "faceVarying"
+    )
+    point3f[] points.timeSamples = {
+        1: [(-1,-1,0), (1,-1,0), (1,1,0), (-1,1,0)],
+        2: [(-1,-1,0), (1,-1,0), (1,1,0), (-1,1,0)],
+        3: [(-1,-1,1), (1,-1,1), (1,1,1), (-1,1,1)],
+        4: [(-1,-1,0), (1,-1,0), (1,1,2), (-1,1,0)],
+    }
+}
+`);
+    const USD = await getUsdModule({print() {}, printErr() {}});
+    const scene = new Group();
+    const handle = await createThreeHydra({USD, scene, buffer, url: 'held-subdivision.usda', complexity: 'adaptive'});
+    try {
+        await handle.ready();
+        const mesh = scene.children.find(object => object.isMesh);
+        const positions = () => mesh.geometry.getAttribute('position');
+        const held = positions();
+        const heldArray = held.array;
+        const version = held.version;
+        const uv = mesh.geometry.getAttribute('uv');
+        const uvVersion = uv.version;
+        await handle.setTime(2);
+        assert.equal(positions(), held);
+        assert.equal(held.version, version, 'the held sample does not upload positions again');
+        assert.equal(mesh.geometry.boundingBox.max.z, 0);
+
+        await handle.setTime(3);
+        assert.ok(mesh.geometry.boundingBox.min.z > 0.99, 'the translated surface is reevaluated');
+        assert.equal(positions().array, heldArray, 'deformation with unchanged topology reuses the position buffer');
+        assert.equal(mesh.geometry.getAttribute('uv'), uv);
+        assert.equal(uv.version, uvVersion, 'unchanged tessellation retains face-varying UVs');
+        await handle.setTime(4);
+        assert.ok(mesh.geometry.boundingBox.max.z > 0.5, 'changed points still deform the surface');
+        await handle.setTime(1);
+        assert.equal(mesh.geometry.boundingBox.max.z, 0, 'seeking restores the held surface');
+    } finally {
+        await handle.dispose();
+    }
+});
+
 for (const complexity of ['very-high', 'adaptive']) {
     test(`${complexity}: animated subdivision tags and holes seek independently and restore`, async () => {
         const USD = await getUsdModule({print() {}, printErr() {}}), scene = new Group();

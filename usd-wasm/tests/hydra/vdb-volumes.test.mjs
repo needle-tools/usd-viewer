@@ -65,6 +65,17 @@ test('real USD VDB fields load, become empty, restore and release their textures
     } finally { await handle.dispose(); }
 });
 
+test('ready reports a volume factory that fails before the initial draw completes', async () => {
+    const USD = await getUsdModule({print() {}, printErr() {}});
+    const names = ['volume-sequence.usda', 'smoke_000001.vdb', 'smoke_000002.vdb'];
+    const files = names.map(name => ({name, path: name, arrayBuffer: () => buffer(name)}));
+    const handle = await createThreeHydra({USD, scene: new Group(), files, usdVolumeFactory() {
+        throw new Error('Volume decoder unavailable');
+    }});
+    try { await assert.rejects(handle.ready(), /Volume decoder unavailable/); }
+    finally { await handle.dispose(); }
+});
+
 for (const rejectSibling of [false, true]) test(`disposing during an async VDB factory keeps its reader alive (rejected sibling: ${rejectSibling})`, async () => {
     const USD = await getUsdModule({ print() {}, printErr() {} });
     const names = ['volume-sequence.usda', 'smoke_000001.vdb', 'smoke_000002.vdb'];

@@ -58,7 +58,10 @@ export async function inspectStage(stage, time = 0, options = {}) {
     try { imageable = visibility.IsValid(); if (imageable) visible = await visibility.Get(time) !== 'invisible'; }
     finally { visibility.delete?.(); }
     const flags=primCompositionFlags(prim);
-    return { ...flags, prototypeInstanceCount:counts.get(flags.prototypePath || path) || 0, path, name: prim.GetName(), type: prim.GetTypeName(), specifier: (prim.GetSpecifier?.() || '').replace(/^SdfSpecifier/, '').toLowerCase(), active: prim.IsActive(), visible, imageable, loaded: prim.IsLoaded(),
+    const type = prim.GetTypeName();
+    return { ...flags, prototypeInstanceCount:counts.get(flags.prototypePath || path) || 0, path, name: prim.GetName(), type,
+      ...(type === 'Camera' ? {displayName: prim.GetDisplayName?.()} : {}),
+      specifier: (prim.GetSpecifier?.() || '').replace(/^SdfSpecifier/, '').toLowerCase(), active: prim.IsActive(), visible, imageable, loaded: prim.IsLoaded(),
       payload: prim.HasAuthoredPayloads(), reference: prim.HasAuthoredReferences(), purpose: await prim.ComputePurpose?.() || 'default', variants };
   };
   let prims=await readVectorAsync(stage.TraverseAllWithInstanceProxies?.(options.expandedInstances ?? null) || stage.TraverseAll(),readPrim);

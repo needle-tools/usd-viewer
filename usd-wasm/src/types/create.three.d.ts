@@ -138,6 +138,8 @@ export declare type createThreeHydraConfig = {
      * only controls the helper/demo Three light brightness.
      */
     scenePrimitiveLightIntensityScale?: number,
+    /** Render shadow maps for composed USD lights. Defaults to true. */
+    rasterShadows?: boolean,
     /** Self-hosted Three Basis decoder directory, with trailing slash. Required for KTX2 with Three r160; modern Three defaults to its bundled decoder assets. */
     ktx2TranscoderPath?: string,
 
@@ -194,6 +196,7 @@ export declare type NeedleThreeHydraHandle = {
     /** Toggle display helpers without changing the stage or triggering a native resync. */
     readonly helpers: Required<UsdViewportHelpers>,
     readonly includedPurposes: string[],
+    setRasterShadows: (enabled: boolean) => void,
     setHelpers: (settings: UsdViewportHelpers) => void,
     /** Reveal helpers for selected prims/subtrees without changing the global helper settings. */
     setHelperSelection: (paths: readonly string[]) => void,

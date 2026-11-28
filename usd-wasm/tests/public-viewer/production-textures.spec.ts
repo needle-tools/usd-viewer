@@ -54,3 +54,78 @@ for(const name of ['shot','lookdev']) test(`production ${name}: layers, payloads
   expect(result.selection).toBe('Gold');expect(result.restored).toBe('Gold');expect(result.bytes).toBeGreaterThan(1000);
   await page.screenshot({path:info.outputPath('assembly.png')});expect(errors).toEqual([]);
 });
+
+test('WebGPU draws separate atlas regions from one GPU image and preserves both export transforms', async ({page}) => {
+  await page.goto('/?viewer=three&render=basic');
+  const result = await page.evaluate(async () => {
+    const T = await import('three/webgpu');
+    const {createWebGpuSupport} = await import('/usd/renderers/index.js');
+    const {GLTFExporter} = await import('three/addons/exporters/GLTFExporter.js');
+    const renderer = new T.WebGPURenderer();
+    await renderer.init();
+    const pool = (await createWebGpuSupport({lazyAreaLights:true})).createAtlasTextures();
+    const canvas = document.createElement('canvas');
+    canvas.width = 4; canvas.height = 2;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'red'; ctx.fillRect(0, 0, 2, 2);
+    ctx.fillStyle = 'blue'; ctx.fillRect(2, 0, 2, 2);
+    const atlas = new T.CanvasTexture(canvas);
+    const scene = new T.Scene(), geometry = new T.PlaneGeometry(1, 1);
+    const materials = [0, 0.5].map(offset => {
+      const map = atlas.clone();
+      map.matrixAutoUpdate = false; map.repeat.x = 0.5; map.offset.x = offset; map.updateMatrix();
+      const material = new T.MeshPhysicalNodeMaterial({color:0, emissive:0xffffff, emissiveMap:map});
+      pool.configure(material);
+      const mesh = new T.Mesh(geometry, material);
+      mesh.position.x = offset * 2 - 0.5;
+      scene.add(mesh);
+      return material;
+    });
+    const camera = new T.OrthographicCamera(-1, 1, 0.5, -0.5, 0.1, 10);
+    camera.position.z = 2;
+    const target = new T.RenderTarget(32, 16);
+    renderer.setRenderTarget(target);
+    async function pixels() {
+      renderer.render(scene, camera);
+      return Promise.all([8, 24].map(async x => {
+        const data = await renderer.readRenderTargetPixelsAsync(target, x, 8, 1, 1);
+        return Array.from(data).slice(0, 3);
+      }));
+    }
+    try {
+      scene.children[1].visible = false;
+      await pixels();
+      const initial = renderer.info.memory.textures;
+      scene.children[1].visible = true;
+      const rendered = await pixels(), additional = renderer.info.memory.textures - initial;
+      const gltf = await new GLTFExporter().parseAsync(scene, {});
+      const offsets = gltf.materials.map((m: any) =>
+        m.emissiveTexture.extensions?.KHR_texture_transform?.offset?.[0] || 0);
+      materials[0].emissiveMap.offset.x = 0.5;
+      materials[0].emissiveMap.updateMatrix();
+      const edited = await pixels();
+      const otherCanvas = document.createElement('canvas');
+      otherCanvas.width = otherCanvas.height = 1;
+      const otherContext = otherCanvas.getContext('2d')!;
+      otherContext.fillStyle = '#00ff00'; otherContext.fillRect(0, 0, 1, 1);
+      const original = materials[1].emissiveMap;
+      materials[1].emissiveMap = new T.CanvasTexture(otherCanvas);
+      materials[1].needsUpdate = true;
+      const replaced = await pixels();
+      materials[1].emissiveMap.dispose();
+      materials[1].emissiveMap = original;
+      materials[1].needsUpdate = true;
+      // Releasing one view leaves the other material's image usable.
+      scene.remove(scene.children[0]);
+      materials[0].emissiveMap.dispose();
+      const remaining = (await pixels())[1];
+      return {rendered, additional, offsets, edited, replaced, remaining};
+    } finally {
+      renderer.setRenderTarget(null);
+      for (const m of materials) { m.emissiveMap.dispose(); m.dispose(); }
+      pool.dispose(); target.dispose(); atlas.dispose(); geometry.dispose(); renderer.dispose();
+    }
+  });
+  expect(result).toEqual({ rendered:[[255,0,0], [0,0,255]], additional:0, offsets:[0,0.5],
+    edited:[[0,0,255], [0,0,255]], replaced:[[0,0,255], [0,255,0]], remaining:[0,0,255] });
+});

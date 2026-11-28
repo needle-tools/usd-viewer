@@ -207,6 +207,14 @@ body[data-background=light] .usd-viewport { background: var(--surface-panel-ligh
 body[data-background=dark] .usd-viewport { background: var(--surface-panel-dark); }
 .usd-workbench .usd-viewport > canvas, .usd-workbench .usd-viewer-needle-engine { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none; border-radius: 0; z-index: 0; }
 .usd-workbench .usd-viewport > canvas.usd-load-frame { z-index: 2; pointer-events: none; }
+.usd-camera-mask { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.usd-camera-mask > div {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 36%);
+}
 .usd-workbench #dropzone,.usd-workbench #loading-overlay { position: absolute; inset: 0; width: auto; height: auto; z-index: 4; pointer-events: none; }
 .usd-workbench #loading-overlay button { pointer-events: auto; }
 .usd-workbench #dropzone .dropzone-inner { padding: var(--usd-space-5); border: 0; box-shadow: none; background: none; color: var(--text-secondary); }
@@ -230,6 +238,7 @@ body[data-background=dark] .usd-viewport { background: var(--surface-panel-dark)
 .usd-workbench .usd-settings-row > :is(select,input:not([type=checkbox])), .usd-workbench .usd-settings-section label > select,
 .usd-workbench .usd-stage-section > label select { flex: 0 1 60%; width: 60%; min-width: 0; max-width: none; }
 .usd-workbench .usd-settings-row > input[type=checkbox] { flex: none; width: 14px; height: 14px; margin: 0; }
+.usd-properties-camera { padding: var(--usd-space-2); }
 .usd-workbench .loaded-converter-control { display: block; margin: 0; padding: 0; font-size: var(--usd-text-size); white-space: normal; }
 .usd-workbench .loaded-converter-control::before { display: none; }
 .usd-workbench #loaded-converter-toggle-wrap { padding: var(--usd-space-half) var(--usd-space-3); }

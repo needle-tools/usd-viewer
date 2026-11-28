@@ -26,6 +26,7 @@ export type PluginContext = {
      */
     autoPlay?: boolean,
     getFiles: () => Array<import("./create.three.js").HydraFile>,
+    getRasterShadows?: (url: string) => boolean,
     scenePrimitiveLightIntensityScale?: number,
     /** Self-hosted Three Basis decoder directory, with trailing slash. Required for KTX2 with Three r160; modern Three defaults to its bundled decoder assets. */
     ktx2TranscoderPath?: string,

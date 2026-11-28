@@ -6,6 +6,34 @@ import { mountPropertyInspector } from './propertyInspector.js';
 import { inspectStage, readStageLayers, setVariant, setPayloadLoaded, setPrimActive, setPrimVisible, stageCameras } from '../scene/index.js';
 
 function node(tag, className, text) { const el = document.createElement(tag); if (className) el.className = className; if (text) el.textContent = text; return el; }
+
+function readablePrimName(name) {
+  return name.replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .trim().replace(/^./, first => first.toUpperCase());
+}
+
+function cameraChoices(cameras, prims) {
+  const displayNames = new Map(prims.filter(prim => prim.type === 'Camera').map(prim => [prim.path, prim.displayName]));
+  const entries = cameras.map(camera => {
+    const path = camera.userData.usdPath;
+    const parts = path.split('/').filter(Boolean);
+    const name = displayNames.get(path) || readablePrimName(parts.at(-1));
+    return {path, parts, name};
+  });
+  return [['', 'Free camera'], ...entries.map(({path, parts, name}) => {
+    const peers = entries.filter(entry => entry.path !== path && entry.name === name);
+    if (!peers.length) return [path, name];
+    const parents = parts.slice(0, -1);
+    for (let depth = 1; depth <= parents.length; depth++) {
+      const context = parents.slice(-depth).map(readablePrimName).join(' / ');
+      if (!peers.some(peer => peer.parts.slice(0, -1).slice(-depth).map(readablePrimName).join(' / ') === context)) {
+        return [path, `${context} / ${name}`];
+      }
+    }
+    return [path, `${name} (${path})`];
+  })];
+}
+
 let inspectorId = 0;
 /** Plain DOM panels can be hosted in Dockview or embedded without a framework. Native handles remain owned by Hydra. */
 export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
@@ -47,6 +75,9 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   const propertiesToggle = node('button', 'section-rail-group-summary usd-section-toggle'); propertiesToggle.type = 'button';
   propertiesToggle.append(viewerIcon('chevron_right'), document.createTextNode('Properties'));
   const propertiesBody = node('div', 'usd-inspector-body'); propertiesBody.id = `usd-inspector-body-${++inspectorId}`;
+  const propertiesCamera = node('div', 'usd-properties-camera');
+  propertiesCamera.hidden = true;
+  propertiesBody.append(propertiesCamera);
   propertiesToggle.setAttribute('aria-controls', propertiesBody.id);
   function expandProperties(expanded) {
     saved.propertiesExpanded = expanded;
@@ -108,9 +139,11 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     return result;
   }
   let authoredCameras = [];
+  let cameraSelectors = [];
   function selectCamera(path) {
     activeCamera = path; const selected = authoredCameras.find(candidate => candidate.userData.usdPath === path);
     if (!selected) activeCamera = ''; setCamera(selected || camera); controls.enabled = !selected;
+    for (const input of cameraSelectors) input.value = activeCamera;
   }
   let inspectedTime, primPaths = new Set();
   const inspector = mountPropertyInspector({stage, handle, container: propertiesBody, isCurrent: () => !disposed && isCurrent(), onNavigate: navigate});
@@ -339,8 +372,17 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     if (!saved.initialized) { if (!saved.collapsed) for (const prim of info.prims) if (['Looks', 'Materials'].includes(prim.name)) collapsed.add(prim.path); saved.initialized = true; }
     for (const group of [view, variants, payloads, layers]) group.replaceChildren(...(group === containers?.view ? [] : [group.firstElementChild]));
     authoredCameras = stageCameras(scene);
+    const cameras = cameraChoices(authoredCameras, info.prims);
+    cameraSelectors = [dropdown(view, 'Camera', cameras, activeCamera, selectCamera)];
+    propertiesCamera.replaceChildren();
+    propertiesCamera.hidden = authoredCameras.length < 2;
+    if (!propertiesCamera.hidden) {
+      cameraSelectors.push(dropdown(propertiesCamera, 'Active camera', cameras, activeCamera, selectCamera, 'Camera'));
+    }
+    for (const input of cameraSelectors) for (const option of input.options) {
+      if (option.value) option.title = option.value;
+    }
     selectCamera(activeCamera);
-    dropdown(view, 'Camera', [['', 'Free'], ...authoredCameras.map(cam => [cam.userData.usdPath, cam.name || cam.userData.usdPath])], activeCamera, selectCamera);
     dropdown(view, 'Pick', [['prim', 'Prims'], ['instance', 'Instances'], ['subset', 'Mesh subsets']], saved.pickMode || 'prim', value => {saved.pickMode = value; persist(); onPickModeChange(value);}); onPickModeChange(saved.pickMode || 'prim');
     const purposes = [['default,render', 'Default + render'], ['default,render,guide','Default + render + guides'], ['default', 'Default'], ['render', 'Render'], ['proxy', 'Proxy'], ['guide', 'Guide'], ['default,render,proxy,guide', 'All']];
     const included = handle.includedPurposes || handle.driver?.GetIncludedPurposes?.(); let purpose = currentPurpose;
@@ -428,7 +470,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   }
   await refresh();
   return { refresh, selectPrim, selectMany, navigate, edit: action => edit(() => authoringHandle.editStage(action), {rethrow: true}),
-    get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); const input=view.querySelector('select[aria-label="Camera"]'); if(input)input.value=''; }, get selectedPath(){return selectedPath;}, dispose() {
+    get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); }, get selectedPath(){return selectedPath;}, dispose() {
     if (disposed) return; disposed = true; cancelAnimationFrame(frame); cancelAnimationFrame(rulerFrame); rulerObserver?.disconnect(); selectCamera('');
     inspector.dispose(); panel.remove(); toggle.remove(); timeline.remove(); containers?.view?.replaceChildren(); for (const group of sections) group.remove(); setCamera(camera); onStage(null);
   } };

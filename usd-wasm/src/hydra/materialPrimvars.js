@@ -9,6 +9,7 @@ const inputs = {
     metallic: { size: 1, property: 'metalness', chunk: 'metalnessmap_fragment', target: 'metalnessFactor' },
     opacity: { size: 1, property: 'opacity', chunk: 'color_fragment', target: 'diffuseColor.a' },
 };
+const preparedPreviewAttributes = new WeakMap();
 
 export function configurePreviewPrimvars(material, surface) {
     const bindings = [];
@@ -35,7 +36,8 @@ export function configurePreviewPrimvars(material, surface) {
 export function installPreviewPrimvarShader(material) {
     const bindings = material.userData.usdPreviewPrimvars;
     if (!bindings?.length) return;
-    material.customProgramCacheKey = () => JSON.stringify(bindings);
+    const cacheKey = JSON.stringify(bindings);
+    material.customProgramCacheKey = () => cacheKey;
     material.onBeforeCompile = shader => {
         let vertexDeclarations = '', fragmentDeclarations = '', assignments = '';
         for (const binding of bindings) {
@@ -68,29 +70,40 @@ export function prepareUvSets(material, mesh) {
     }
 }
 
-function primvarAttribute(mesh, name, size, fallback) {
+function primvarAttribute(mesh, name, size, fallback, attributeName) {
     const count = mesh.geometry.getAttribute('position')?.count;
     if (!count) return null;
-    const source = namedPrimvar(mesh, name);
+    const named = namedPrimvar(mesh, name);
+    const source = named?.itemSize === size && named.count === count ? named : undefined;
     const constant = mesh.userData.usdPrimvars?.[name];
-    const validSource = source?.itemSize === size && source.count === count;
-    const validConstant = constant?.length === size;
-    if (!validSource && !validConstant && !fallback) return null;
-    const values = new Float32Array(count * size);
+    const fill = source ? undefined : constant?.length === size ? constant : fallback;
+    if (!source && !fill) return null;
+
+    const previous = attributeName && mesh.geometry.getAttribute(attributeName);
+    const cached = preparedPreviewAttributes.get(previous);
+    const reusable = cached && previous.itemSize === size && previous.count === count;
+    const version = source?.isInterleavedBufferAttribute ? source.data.version : source?.version;
+    if (reusable && cached.source === source && cached.version === version &&
+        (!fill || fill.every((value, index) => value === cached.fill?.[index]))) {
+        return previous;
+    }
+    const values = reusable ? previous.array : new Float32Array(count * size);
     const getters = ['getX', 'getY', 'getZ', 'getW'];
     for (let vertex = 0; vertex < count; vertex++) {
         for (let component = 0; component < size; component++) {
-            const value = validSource ? source[getters[component]](vertex)
-                : validConstant ? constant[component] : fallback[component];
+            const value = source ? source[getters[component]](vertex) : fill[component];
             values[vertex * size + component] = Number.isFinite(value) ? value : 0;
         }
     }
-    return new Float32BufferAttribute(values, size);
+    const result = reusable ? previous : new Float32BufferAttribute(values, size);
+    if (reusable) result.needsUpdate = true;
+    if (attributeName) preparedPreviewAttributes.set(result, {source, version, fill: fill && Array.from(fill)});
+    return result;
 }
 
 export function preparePreviewPrimvars(material, mesh) {
     for (const binding of material?.userData?.usdPreviewPrimvars || []) {
-        const attribute = primvarAttribute(mesh, binding.name, inputs[binding.input].size, binding.fallback);
+        const attribute = primvarAttribute(mesh, binding.name, inputs[binding.input].size, binding.fallback, binding.attribute);
         if (attribute) mesh.geometry.setAttribute(binding.attribute, attribute);
     }
 }

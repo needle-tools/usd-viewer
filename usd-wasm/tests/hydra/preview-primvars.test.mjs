@@ -80,6 +80,27 @@ test('Preview readers follow vertex ordering, topology edits and interpolation c
     delegate.dispose();
 });
 
+test('deformation reuses preview attributes and updates animated primvars in place', async () => {
+    const delegate = new ThreeRenderDelegateInterface({usdRoot: new Group()});
+    const panel = mesh(delegate, '/Panel');
+    await material(delegate);
+    panel.updatePrimvar('panelRoughness', [0, 0.25, 0.5, 1], 1, 'vertex');
+    const name = panel._mesh.material.userData.usdPreviewPrimvars.find(binding => binding.input === 'roughness').attribute;
+    const attribute = panel._geometry.getAttribute(name);
+    const version = attribute.version;
+
+    panel.updatePoints([0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0]);
+    panel.updateIndices([0, 1, 2, 0, 2, 3]);
+    assert.equal(panel._geometry.getAttribute(name), attribute);
+    assert.equal(attribute.version, version);
+
+    panel.updatePrimvar('panelRoughness', [1, 0.5, 0.25, 0], 1, 'vertex');
+    assert.equal(panel._geometry.getAttribute(name), attribute);
+    assert.ok(attribute.version > version);
+    assert.deepEqual(values(panel._mesh, 'roughness'), [1, 0.5, 0.25, 1, 0.25, 0]);
+    delegate.dispose();
+});
+
 test('Preview reader hooks survive side clones and obsolete shader attributes are removed', async () => {
     const delegate = new ThreeRenderDelegateInterface({ usdRoot: new Group() });
     const panel = mesh(delegate, '/Panel');

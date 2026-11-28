@@ -92,6 +92,25 @@ test('orthographic cameras use Hydra world aperture units and preserve authored 
     delegate.dispose();
 });
 
+test('perspective and orthographic frusta retain both authored aperture offsets', () => {
+    const {delegate} = setup();
+    const camera = delegate.createSPrim('camera', '/Shifted');
+    const lens = {horizontalAperture: 20, verticalAperture: 10, focalLength: 50,
+        horizontalApertureOffset: 2, verticalApertureOffset: -1};
+    camera.updateCameraState(lens);
+    const matrix = camera._object.projectionMatrix.elements;
+    assert.ok(Math.abs(matrix[8] - 0.2) < 1e-12);
+    assert.ok(Math.abs(matrix[9] + 0.2) < 1e-12);
+    camera.updateCameraState({...lens, horizontalApertureOffset: 0, verticalApertureOffset: 0});
+    assert.equal(matrix[8], 0);
+    assert.equal(matrix[9], 0);
+
+    camera.updateCameraState({...lens, projection: 'orthographic'});
+    const ortho = camera._object;
+    assert.deepEqual([ortho.left, ortho.right, ortho.bottom, ortho.top], [-8, 12, -6, 4]);
+    delegate.dispose();
+});
+
 test('area-light preparation can finish after disposal without requesting another render', async () => {
     let finish, requests = 0;
     const preparation = new Promise(resolve => { finish = resolve; });

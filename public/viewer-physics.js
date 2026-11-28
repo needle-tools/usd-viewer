@@ -66,7 +66,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   if (!overview.dynamic) return null;
   const snapshots = new Map();
   let simulation, snapshot, jointHelpers, jointControls, colliderOverlay, disposed = false, previousControls = [], operation = 0, overlayOperation = 0, simulationMode = '', usesHostWorld = false;
-  const activeCamera = () => window.usdRenderCamera || context?.mainCamera || fallbackCamera;
+  const activeCamera = () => window.usdViewportCamera || window.usdRenderCamera || context?.mainCamera || fallbackCamera;
   const canvas = context?.renderer?.domElement || fallbackControls?.domElement;
   const rootScale = new Vector3();
   let initialPose;

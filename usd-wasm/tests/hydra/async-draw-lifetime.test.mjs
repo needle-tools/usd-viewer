@@ -94,6 +94,43 @@ test('shadow read rejection remains visible to ready and inspection while cleanu
     assert.equal(state.attributeDeletes, 1);
 });
 
+test('playback catches up after a busy draw and resumes from the paused pose', async () => {
+    const {state, create} = fixture();
+    const handle = await create();
+    state.query.resolve(true);
+    try {
+        await handle.ready();
+        handle.update(0.125);
+        handle.update(0.125);
+        handle.update(0.125);
+        assert.equal(state.draws, 2, 'only one playback draw is in flight');
+        await turn();
+        assert.equal(handle.renderedTime, 9, 'a busy worker samples the latest request when it becomes free');
+        assert.equal(state.draws, 3, 'intermediate requests are coalesced');
+        handle.update(0.125);
+        await turn();
+        assert.equal(handle.renderedTime, 12, 'samples use all the elapsed playback time');
+
+        handle.update(0.125);
+        handle.update(0.25);
+        handle.setPlaying(false);
+        await turn();
+        assert.equal(handle.renderedTime, 15);
+        handle.update(0.25);
+        handle.setPlaying(true);
+        handle.update(0.125);
+        await turn();
+        assert.equal(handle.renderedTime, 18, 'time queued past the paused pose is discarded');
+
+        await handle.setTime(23);
+        handle.update(0.125);
+        await turn();
+        assert.ok(Math.abs(handle.renderedTime - 2) < 1e-9, 'seeking resets the clock and the stage loops');
+    } finally {
+        await handle.dispose();
+    }
+});
+
 test('asynchronous constructor failure and missing stage clean up partial handles', async () => {
     const failure = new Error('Stage composition failed');
     const failed = fixture({ factory: () => Promise.reject(failure) });
