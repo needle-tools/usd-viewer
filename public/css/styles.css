@@ -1569,8 +1569,7 @@ button.cta-primary {
     align-content: start;
 }
 
-/* Each card is an "a.file" so it reuses the existing URL-load handler. The
-   "#container" prefix is needed to out-specify "#container a" (1,0,1), which
+/* The "#container" prefix is needed to out-specify "#container a" (1,0,1), which
    would otherwise force its own padding/margin onto these <a> cards. */
 #container .gallery-card {
     display: flex;

@@ -10,6 +10,7 @@
     "dev": "node --watch server.js",
     "prepare:public": "node scripts/prepare-public-runtime.mjs",
     "prepare:usd-wg-manifest": "node scripts/generate-usd-wg-assets-manifest.mjs",
+    "prepare:usd-museum-catalog": "node scripts/generate-usd-museum-catalog.mjs",
     "prepare:simready-manifest": "node scripts/generate-simready-manifest.mjs",
     "test": "node --test scripts/*.test.js scripts/*.test.mjs",
     "test:release": "npm test && npm run --prefix usd-wasm test:release",

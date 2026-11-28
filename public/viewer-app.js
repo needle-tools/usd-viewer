@@ -46,6 +46,7 @@ import { replExamples, apiExampleAssets } from '/test-fixtures/api/examples.js';
 import { viewerIcon } from './usd/viewer/icons.js';
 import { createSimreadyLibrary } from './viewer-simready.js';
 import {createCollectionLibrary,parseCollection,DEFAULT_COLLECTIONS} from './viewer-collections.js';
+import { usdMuseumAssetForUrl, usdMuseumCards, usdMuseumSource, usdMuseumWingCards } from './viewer-usd-museum.js';
 import { setupViewerPhysics } from './viewer-physics.js';
 import {createGltfPhysicsSource} from './viewer-gltf-physics.mjs';
 import {registerSimreadyLoader} from '@needle-tools/simready/gltf';
@@ -1098,7 +1099,7 @@ async function applyStageLighting(handle, context, stage, generation) {
 }
 
 function catalogAssetForUrlPath(urlPath) {
-  if (!urlPath || !urlPath.startsWith(testFixtureBaseUrl)) return undefined;
+  if (!urlPath?.startsWith(testFixtureBaseUrl)) return usdMuseumAssetForUrl(urlPath);
   const root = decodeURIComponent(urlPath.substring(testFixtureBaseUrl.length));
   return testAssetLibrary.find(asset => asset.root === root);
 }
@@ -2259,6 +2260,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   // Remember a URL/sample source (no directory) so "Upload to Needle Cloud" can
   // re-fetch it — drag-drop loads are captured separately in loadFile.
   if (isRootFile && directory === undefined && path) {
+    activeCatalogAsset = catalogAssetForUrlPath(path);
     loadedSourceUrl = path;
     loadedSourceFilename = filename;
   }
@@ -2894,7 +2896,7 @@ async function init() {
   let savedSamplePicker = {};
   try { savedSamplePicker = JSON.parse(localStorage.getItem(samplePickerStorageKey)) || {}; } catch {}
   const savedGroup = typeof savedSamplePicker.group === 'string' ? savedSamplePicker.group : '';
-  const validSavedGroup = /^(?:gltf|gltf-samples|usd-wg|needle|simready|collection)(?::.*)?$|^usd-assets$/.test(savedGroup);
+  const validSavedGroup = /^(?:gltf|gltf-samples|usd-wg|usd-museum|needle|simready|collection)(?::.*)?$|^usd-assets$/.test(savedGroup);
   const samplePickerPositions = new Map(Object.entries(savedSamplePicker.positions || {}));
   const expandedSampleFolders = new Set(Array.isArray(savedSamplePicker.expandedFolders) ? savedSamplePicker.expandedFolders : []);
   let renderedSampleGroup = '';
@@ -3122,13 +3124,30 @@ async function init() {
       subtitle: '',
       load: loadUsdSampleCards,
     }],
-    ['simready', {title:'NVIDIA SimReady',load:()=>loadSimreadyCards()}],
+    ['simready', {
+      title: 'NVIDIA SimReady',
+      load: () => loadSimreadyCards(),
+      source: 'https://huggingface.co/datasets/nvidia/simready-assets',
+      sourceLabel: 'NVIDIA · CC BY 4.0',
+    }],
+    ['usd-museum', {
+      title: 'USD Museum',
+      cards: usdMuseumCards,
+      source: usdMuseumSource,
+      sourceLabel: 'USD Museum · CC0',
+    }],
     ['needle', {
       title: 'Needle',
       subtitle: 'Viewer fixtures and hosted assets',
       load: () => loadNeedleCards(''),
     }],
   ]);
+  const museumTree = document.getElementById('usd-museum-group-tree');
+  for (const {id, title, cards} of usdMuseumWingCards) {
+    sampleGroups.set(id, {title, cards});
+    museumTree?.appendChild(createSampleTreeControl({groupId: id, name: title, count: cards.length, hasChildren: false}, 1));
+  }
+  setLibraryCount('usd-museum', usdMuseumCards.length);
 
   const requestedCollections = new URLSearchParams(location.search).getAll('collection');
   const collections = [...DEFAULT_COLLECTIONS, ...requestedCollections.map(url=>({url}))];
@@ -3440,6 +3459,7 @@ async function init() {
   function topLevelSampleGroup(groupId) {
     const value = String(groupId || '');
     if (value.startsWith('usd-wg:')) return 'usd-wg';
+    if (value.startsWith('usd-museum:')) return 'usd-museum';
     if (value.startsWith('gltf:')) return 'gltf';
     if (value.startsWith('needle:')) return 'needle';
     if (value.startsWith('simready:')) return 'simready';
@@ -4202,7 +4222,6 @@ async function init() {
       const url = galleryCardUrlForItem(item);
       if (!url) continue;
 
-      // Cards are "a.file" so they reuse the delegated URL-load handler below.
       const card = document.createElement('a');
       card.className = 'file gallery-card';
       card.href = sampleHref(url);
@@ -4307,8 +4326,12 @@ async function init() {
     const sourceGroup = sampleGroups.get(cardGroup) || group;
     galleryGrid.setAttribute('aria-label', `${sourceGroup.title} examples`);
     const sourceLink=document.getElementById('examples-source');
-    sourceLink.hidden=topLevelSampleGroup(groupId)!=='simready';
-    if (!sourceLink.hidden) sourceLink.href='https://huggingface.co/datasets/nvidia/simready-assets';
+    const library = sampleGroups.get(topLevelSampleGroup(groupId));
+    sourceLink.hidden = !library?.source;
+    if (!sourceLink.hidden) {
+      sourceLink.href = library.source;
+      sourceLink.textContent = library.sourceLabel;
+    }
     if (gallerySubtitle) gallerySubtitle.textContent = group.subtitle;
     if (sampleGroupList) {
       for (const button of sampleGroupList.querySelectorAll('[data-sample-group]')) {
@@ -4324,7 +4347,7 @@ async function init() {
     const cards = sourceGroup.load ? await sourceGroup.load() : sourceGroup.cards || [];
     if (selectedSampleGroup !== groupId || galleryLoadVersion !== loadVersion) return;
     buildGalleryCards(cards);
-    if (!sourceLink.hidden) sourceLink.href=galleryGrid.querySelector('.gallery-card.active')?.dataset.source || 'https://huggingface.co/datasets/nvidia/simready-assets';
+    if (!sourceLink.hidden) sourceLink.href = galleryGrid.querySelector('.gallery-card.active')?.dataset.source || library.source;
     renderedSampleGroup = groupId;
     galleryGrid.dataset.exampleGroup=groupId;
     galleryGrid.setAttribute('aria-busy','false');

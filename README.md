@@ -122,6 +122,13 @@ the complete NVIDIA SimReady library, the separate Hugging Face test set,
 collections opened by URL, USD Working Group assets and glTF samples.
 The Examples footer switches between Beauty previews and native usdview/Storm
 captures, and remembers your choice.
+
+**Examples → USD Museum** has searchable wings and exhibits with the
+museum's published previews. The full tour and wing tours open on their
+authored cameras. The Rigging wing displays the authored scene. Live OpenExec
+evaluation requires a native OpenUSD build with OpenExec enabled.
+[USD Museum](https://github.com/beersandrew/usd-museum)
+
 The animation collection includes a rolling cube, heartbeat, lighthouse day/night
 cycle, orrery, waving flag, bellows and chasing beacon lights. Continuous loops
 return to their first pose, including the referenced and value-clip examples.
