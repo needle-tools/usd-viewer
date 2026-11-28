@@ -170,7 +170,7 @@ both owned target handles. Complete examples are in
 
 ```sh
 npm pkg set 'dependencies.three=npm:@needle-tools/three@0.186.2-alpha.0' 'overrides.three=$three'
-npm install @needle-tools/usd@2.2.0
+npm install @needle-tools/usd@2.3.0
 ```
 
 The override keeps the application and its plugins on one Three.js instance.
@@ -179,7 +179,7 @@ the prerelease against stable peer ranges or installs another Three.js copy.
 Applications using a supported stable upstream Three.js version can install that
 version normally without this override.
 
-Version 2.2.0 uses OpenUSD 26.11.1 and ships a Hydra imaging bridge for
+Version 2.3.0 uses OpenUSD 26.11.1 and ships a Hydra imaging bridge for
 three.js. The wasm bundle includes Adobe `usdGltf` with Draco-compressed
 glTF/GLB import, native `usdDraco` mesh payloads, MaterialX, and OpenSubdiv
 support.
@@ -391,7 +391,7 @@ coordinates, so the same data can be inspected, edited and passed to physics.
   },
   "dependencies": {
     "@needle-tools/engine": "6.0.0-canary.1794268261.merry-flower.29c0102",
-    "@needle-tools/usd": "2.2.0",
+    "@needle-tools/usd": "2.3.0",
     "three": "npm:@needle-tools/three@0.186.2-alpha.0",
     "vite": "^8.1.0"
   },
@@ -479,7 +479,7 @@ property so USD references can resolve.
     "dev": "vite --host 127.0.0.1"
   },
   "dependencies": {
-    "@needle-tools/usd": "2.2.0",
+    "@needle-tools/usd": "2.3.0",
     "three": "npm:@needle-tools/three@0.186.2-alpha.0",
     "vite": "^8.1.0"
   },
@@ -1072,7 +1072,7 @@ To match Needle Engine's AgX look, call `await configureNeedleAgx(renderer)` bef
 
 Basic renders directly. Beauty adds Three.js SSGI, ambient occlusion and temporal antialiasing. Path traced uses MuTracer with 512 samples, eight bounces and JNLM denoising; scene and camera edits reset accumulation. MuTracer is an optional peer and must be supplied with `loadPathTracer` when path tracing is enabled. It loads only when selected. A separate output canvas keeps the existing orbit controls connected; an application may supply its own `canvas` for embedded layouts.
 
-Basic and Beauty support optional HDR bloom on `WebGPURenderer`, including its WebGL fallback. It is off by default. Enable it with `await modes.setSettings({ bloom: true, bloomStrength: 0.5, bloomRadius: 0.5, bloomThreshold: 1 })`. Strength ranges from 0 to 10, radius from 0 to 1, and the scene-linear luminance threshold from 0 to 100. Bloom runs after transparent compositing and before the selected tone mapping, retaining Needle AgX. Basic adds an offscreen pass only while bloom is enabled. The settings picker exposes these controls for Basic/Beauty; the two path tracers do not apply this effect.
+Basic and Beauty support optional HDR bloom on `WebGPURenderer`, including its WebGL fallback. It is off by default. Enable it with `await modes.setSettings({ bloom: true, bloomStrength: 0.5, bloomRadius: 0.5, bloomThreshold: 1 })`. Strength ranges from 0 to 10, radius from 0 to 1, and the scene-linear luminance threshold from 0 to 100. Bloom runs after transparent compositing and before the selected tone mapping, retaining Needle AgX. Basic adds an offscreen pass only while bloom is enabled. In the settings picker, the Bloom switch reveals sliders and numeric inputs for these parameters in Basic and Beauty. The path tracers do not apply bloom.
 
 UsdLux light conversion respects luminance, angular size and [area normalization](https://openusd.org/release/user_guides/schemas/usdLux/LightAPI.html). `scenePrimitiveLightIntensityScale` is an additional overall multiplier; the loader retains its legacy default of `0.01`. Pass `1` to use authored luminance without that multiplier, as the public viewer does by default. Catalog entries can override that viewer setting. Dome environments retain their authored intensity independently. Disk and cylinder lights remain geometric approximations, and native Storm thumbnails can differ in area-light transport and display transform. Preview Surface emissive colors remain linear HDR values; Beauty's ambient occlusion does not attenuate their emission.
 

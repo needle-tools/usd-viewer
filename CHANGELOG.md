@@ -2,6 +2,21 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.3.0] - 2026-11-29
+
+### Added
+
+- Browse the USD Museum in Examples and open exhibits in the viewer with their authored shots and project settings.
+- Explore composition, shot layering, cinematography, directional splats and OpenExec in the Needle gallery. Scrub Balance Scale to see a custom computation drive the beam.
+- Zoom and pan the timeline with a frame ruler and an overview of the visible range. Choose named scene cameras from Properties.
+
+### Improved
+
+- The Code panel is now Files and starts as a background tab in USD Studio. Double-click a USD file or drag it into the viewport to open it as the stage root.
+- Adjust exposure, bloom and path-tracing bounces with sliders or exact values. The Bloom switch remembers its settings.
+- Authored cameras preserve the shot aspect ratio and exposure. Animation playback and scrubbing reuse mesh data, GPU textures and prepared render passes.
+- Skinned crowds retain their bound poses and instance colors. Selecting a sample during OpenUSD startup now waits until the runtime can open it.
+
 ## [2.2.0] - 2026-11-24
 
 ### Improved

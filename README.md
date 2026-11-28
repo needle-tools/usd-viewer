@@ -37,6 +37,10 @@ Switching keeps the loaded scene and Studio layout. The choice is remembered;
 new visitors start in Viewer, while existing saved workspaces open in Studio.
 Use `?workspace=viewer` or `?workspace=studio` to link to a specific mode.
 
+Under **View → Rendering**, drag the exposure slider or enter an exact value.
+Switch on **Bloom** in Basic or Beauty to adjust strength, radius and threshold.
+Path tracing has a slider for bounces.
+
 Examples includes the complete [NVIDIA SimReady library](https://huggingface.co/datasets/nvidia/simready-assets),
 with NVIDIA's published previews and CC BY 4.0 attribution. The catalog is loaded
 when opened; USD files and their relative dependencies stream from Hugging Face
@@ -159,8 +163,9 @@ Generate fixture reference captures with local OpenUSD/Storm using
 `usd-wasm/scripts/render-coverage-thumbnails.py` and
 `usd-wasm/scripts/render-api-thumbnails.py`.
 
-**Window → Files** shows the current JavaScript lesson or USDA for any composed
-layer. Layer text comes from the USD API, includes unsaved authored edits and
+**Files** starts as a background tab in the default Studio layout. Select it to
+inspect the current JavaScript lesson or USDA for a composed layer. If you close
+the tab, reopen it from **Window → Files**. Layer text comes from the USD API, includes unsaved authored edits and
 updates when the stage changes. A filterable file tree appears when the pane
 is wide enough, with an adjustable sidebar; narrow panes use a source picker.
 Supplied files, JS helpers, material source and loaded textures are available

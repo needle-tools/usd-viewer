@@ -2,9 +2,17 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
-## Unreleased
+## [2.3.0] - 2026-11-29
+
+### Added
 
 - Use `USD.ExecUsdSystem` to evaluate OpenExec computations from a stage, batch results, and preview temporary overrides. Hydra follows connected transforms, posed rig spaces, and connected light inputs during playback and editing.
+
+### Improved
+
+- The render settings picker pairs live sliders with numeric inputs for exposure, bloom parameters and path-tracing bounces. A switch enables HDR bloom.
+- Hydra reuses buffers across deformation samples and shares texture uploads across atlas views. Basic and Beauty prepare visible raster passes asynchronously during timeline seeks.
+- Correct skinning and inherited display colors on instanced geometry, pinned cubic curve endpoints, material binding resolution and authored camera exposure.
 
 ## [2.2.0] - 2026-11-24
 
