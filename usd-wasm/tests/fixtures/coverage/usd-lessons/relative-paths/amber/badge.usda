@@ -1,0 +1,13 @@
+#usda 1.0
+(
+    defaultPrim = "Badge"
+)
+
+def Xform "Badge"
+{
+    def "Tile" (
+        prepend references = @./tile.usdc@
+    )
+    {
+    }
+}

@@ -55,6 +55,8 @@ export function mountStagePanel(options: {
   controls: { enabled: boolean }; container?: HTMLElement; style?: boolean;
   containers?: { settings?: HTMLElement; view?: HTMLElement; stage: HTMLElement; properties: HTMLElement; layers: HTMLElement; timeline: HTMLElement; toolbar?: HTMLElement };
   stateKey?: string;
+  /** USD prim path of the camera selected when the panel opens. */
+  initialCamera?: string;
   onSelect?: (path: string, items: readonly SelectionItem[]) => void;
   onPickModeChange?: (mode: 'prim' | 'instance' | 'subset') => void;
   onHover?: (path: string | null) => void;

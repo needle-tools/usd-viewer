@@ -2380,6 +2380,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       sourceUrl: directory === undefined ? path : undefined,
       containers: window.usdWorkbench?.containers,
       stateKey: 'needle-usd-stage:' + (path || filename),
+      initialCamera: reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera,
       onSelect: (selected, items) => { viewportInteraction?.select(items || selected); if(!followingSource)window.usdWorkbench?.selectPrim(selected); },
       onHover: path => viewportInteraction?.hover(path),
       onPickModeChange: mode => viewportInteraction?.setPickMode(mode),
@@ -2393,13 +2394,6 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       syncViewportHelpers(window.usdWorkbench?.containers.helpers);
     }, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     if (generation !== loadGeneration) { suiteControls?.dispose(); return; }
-    if (reloadView?.authored) {
-      const select = window.usdWorkbench?.containers.view.querySelector('select[aria-label="Camera"]');
-      if (select && [...select.options].some(option => option.value === reloadView.authored)) {
-        select.value=reloadView.authored;
-        select.dispatchEvent(new Event('change'));
-      }
-    }
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
     window.usdWorkbench?.code.show({ stage, usd: USD, handle, edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles: createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD}), isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });

@@ -128,6 +128,18 @@ return to their first pose, including the referenced and value-clip examples.
 **Subdivision → Pip and Pop** demonstrates animated hole faces and crease/corner
 sharpness in a five-second loop.
 
+**Cameras → The Night Shift** follows a clockwork owl and brass refractor
+through a four-second loop. The [camera and lighting studies](usd-wasm/tests/fixtures/coverage/cinematography/README.md)
+also cover a dolly zoom, orthographic inspection cameras, and an animated spotlight.
+
+The [composition workshop](usd-wasm/tests/fixtures/coverage/composition-workshop/README.md)
+covers list editing, nested variants, shader inputs, layered shots, and
+view-dependent Gaussian splats. Each example has a short exercise in the guide.
+
+**Examples → Needle → USD Concepts** includes [short exercises](usd-wasm/tests/fixtures/coverage/usd-lessons/README.md)
+for opinion strength, payloads, relocates, animation blocks, and other USD rules.
+Open **Code** for the USDA behind each exercise.
+
 Generate fixture reference captures with local OpenUSD/Storm using
 `usd-wasm/scripts/render-coverage-thumbnails.py` and
 `usd-wasm/scripts/render-api-thumbnails.py`.

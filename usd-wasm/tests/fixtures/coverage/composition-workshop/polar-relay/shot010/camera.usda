@@ -1,0 +1,18 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 49
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.8862254439618368, 0, -0.46325420934368733, 0), (-0.12697232690940752, 0.961704673011798, -0.24290358191364922, 0), (0.44551373791821, 0.2740877996322901, 0.8522871508000541, -0), (4.6000000000000005, 3.5500000000000007, 8.800000000000002, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

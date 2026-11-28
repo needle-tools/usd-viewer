@@ -1,0 +1,188 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Console"
+    {
+        def "Looks"
+        {
+            def Material "Enamel"
+            {
+                color3f inputs:enamelColor = (0.78, 0.18, 0.11) (
+                    doc = "Edit this input to recolor the housing without editing the shader."
+                )
+                float inputs:finishRoughness = 0.24
+                token outputs:surface.connect = </World/Console/Looks/Enamel/Finish.outputs:result>
+
+                def NodeGraph "Finish"
+                {
+                    color3f inputs:color.connect = </World/Console/Looks/Enamel.inputs:enamelColor>
+                    float inputs:roughness.connect = </World/Console/Looks/Enamel.inputs:finishRoughness>
+                    token outputs:result.connect = </World/Console/Looks/Enamel/Finish/Coating.outputs:result>
+
+                    def NodeGraph "Coating"
+                    {
+                        color3f inputs:color.connect = </World/Console/Looks/Enamel/Finish.inputs:color>
+                        float inputs:roughness.connect = </World/Console/Looks/Enamel/Finish.inputs:roughness>
+                        token outputs:result.connect = </World/Console/Looks/Enamel/Finish/Coating/Preview.outputs:surface>
+
+                        def Shader "Preview"
+                        {
+                            uniform token info:id = "UsdPreviewSurface"
+                            color3f inputs:diffuseColor.connect = </World/Console/Looks/Enamel/Finish/Coating.inputs:color>
+                            float inputs:roughness.connect = </World/Console/Looks/Enamel/Finish/Coating.inputs:roughness>
+                            token outputs:surface
+                        }
+                    }
+                }
+            }
+        }
+
+        def Cube "Housing" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Console/Looks/Enamel>
+            color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+            double size = 1
+            float3 xformOp:scale = (2.45, 0.83, 0.86)
+            double3 xformOp:translate = (0, 0.45, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "DialPlate"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+            double size = 1
+            float3 xformOp:scale = (1.46, 0.55, 0.06)
+            double3 xformOp:translate = (0.37, 0.5, 0.441)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "MainKnob"
+        {
+            uniform token axis = "Z"
+            double height = 0.17
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double radius = 0.24
+            double3 xformOp:translate = (-0.68, 0.48, 0.54)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "Indicator0_0"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (-0.04, 0.39, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator0_1"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.27, 0.39, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator0_2"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.58, 0.39, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator0_3"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.89, 0.39, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator1_0"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (-0.04, 0.61, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator1_1"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.27, 0.61, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator1_2"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.58, 0.61, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Indicator1_3"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double radius = 0.066
+            float3 xformOp:scale = (1, 1, 0.6)
+            double3 xformOp:translate = (0.89, 0.61, 0.49)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Stand"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (2.63, 0.13, 1.05)
+            double3 xformOp:translate = (0, 0.02, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 59
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.8877545314489295, -1.3877787807814457e-17, -0.46031716445500037, 0), (-0.12118980905183627, 0.9647209412474058, -0.23372320317139858, 0), (0.4440776081653648, 0.26327458198375203, 0.8564353871760608, -0), (2.7999999999999994, 2.1, 5.4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (1, 0.91, 0.79)
+            float inputs:intensity = 2.6
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-39, -23, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.53, 0.73, 1)
+            float inputs:intensity = 1.45
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-22, 136, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+}

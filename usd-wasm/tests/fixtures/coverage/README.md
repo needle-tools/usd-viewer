@@ -12,6 +12,9 @@ Each suite manifest lists root layers, dependencies and authored assertions.
 | [MaterialX gallery](materialx/README.md) | Bounded media and custom or nested surface graphs |
 | [Curved surfaces](curved-surfaces/README.md) | Subdivision, animated creases and holes, splines and rational NURBS |
 | [Production](production/README.md) | Separate geometry, material, layout and lighting layers |
+| [USD Concepts lessons](usd-lessons/README.md) | Small comparisons with observable results, including path remapping, activation, splines and animation blocks |
+| [Composition workshop](composition-workshop/README.md) | List edits, nested variants, bindings, layered shots and directional splats |
+| [Camera and lighting studies](cinematography/README.md) | Animated cameras, inspection views, spotlight movement and a complete short scene |
 | [Textures](textures/README.md) | KTX2, EXR, PNG, JPEG and TGA |
 | [Texture conventions](texture-conventions/README.md) | Orientation, UV transforms, image formats, packaging and color spaces, with specification-derived expected values |
 

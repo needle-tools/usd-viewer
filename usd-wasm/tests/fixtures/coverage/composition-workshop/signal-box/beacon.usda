@@ -1,0 +1,79 @@
+#usda 1.0
+(
+    defaultPrim = "Beacon"
+    expressionVariables = {
+        bool AFTER_DARK = 0
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Beacon" (
+    variants = {
+        string signal = '`if(${AFTER_DARK}, "Night", "Day")`'
+    }
+    prepend variantSets = "signal"
+)
+{
+    def Cube "Pedestal"
+    {
+        color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+        double size = 1
+        float3 xformOp:scale = (0.51, 1.04, 0.53)
+        double3 xformOp:translate = (0, 0.53, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Foot"
+    {
+        uniform token axis = "Y"
+        double height = 0.18
+        color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+        double radius = 0.4
+        double3 xformOp:translate = (0, 0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cube "Housing"
+    {
+        color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+        double size = 1
+        float3 xformOp:scale = (0.62, 0.58, 0.56)
+        double3 xformOp:translate = (0, 1.24, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Rim"
+    {
+        uniform token axis = "Z"
+        double height = 0.11
+        color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+        double radius = 0.23
+        double3 xformOp:translate = (0, 1.25, 0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    variantSet "signal" = {
+        "Day" {
+            def Sphere "DayLens"
+            {
+                color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+                double radius = 0.182
+                float3 xformOp:scale = (1, 1, 0.43)
+                double3 xformOp:translate = (0, 1.25, 0.36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+        }
+        "Night" {
+            def Sphere "NightLens"
+            {
+                color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+                double radius = 0.182
+                float3 xformOp:scale = (1, 1, 0.43)
+                double3 xformOp:translate = (0, 1.25, 0.36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+        }
+    }
+}

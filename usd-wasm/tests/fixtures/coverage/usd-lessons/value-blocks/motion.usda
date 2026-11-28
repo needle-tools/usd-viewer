@@ -1,0 +1,43 @@
+#usda 1.0
+
+def Xform "World"
+{
+    # A timeless park height and three samples on the same channel.
+    class "Motor"
+    {
+        double xformOp:translateY = 0.72
+        double xformOp:translateY.timeSamples = {1: 0.14, 25: 1.32, 49: 0.14}
+        uniform token[] xformOpOrder = ["xformOp:translateY"]
+    }
+
+    def Xform "Animated" (
+        prepend inherits = </World/Motor>
+    )
+    {
+        def Sphere "Marker"
+        {
+            double radius = 0.36
+            double3 xformOp:translate = (-1.45, 0.46, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            color3f[] primvars:displayColor = [(0.12, 0.53, 0.64)]
+        }
+    }
+    def Xform "Parked" (
+        prepend inherits = </World/Motor>
+    )
+    {
+        def Sphere "Marker"
+        {
+            double radius = 0.36
+            color3f[] primvars:displayColor = [(0.80, 0.47, 0.10)]
+        }
+    }
+    def Sphere "Blocked"
+    {
+        double radius = 0.42
+        double radius.timeSamples = {1: 0.42, 25: 0.70, 49: 0.42}
+        double3 xformOp:translate = (1.62, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(0.39, 0.23, 0.62)]
+    }
+}

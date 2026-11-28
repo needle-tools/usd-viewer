@@ -1,0 +1,46 @@
+#usda 1.0
+(
+    defaultPrim = "Relay"
+    metersPerUnit = 1
+    subLayers = [
+        @relay-looks.usda@
+    ]
+    upAxis = "Y"
+)
+
+def Xform "Relay" (
+    kind = "component"
+    prepend payload = @relay-geometry.usda@</Relay>
+    variants = {
+        string trim = "Survey"
+    }
+    prepend variantSets = "trim"
+)
+{
+    variantSet "trim" = {
+        "Rescue" {
+            over "Head"
+            {
+                over "Dish" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </Relay/Looks/Rescue>
+                }
+            }
+
+        }
+        "Survey" {
+            over "Head"
+            {
+                over "Dish" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </Relay/Looks/Survey>
+                }
+            }
+
+        }
+    }
+}

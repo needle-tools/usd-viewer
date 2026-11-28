@@ -1,0 +1,37 @@
+#usda 1.0
+# Try: Unload Payload in Stage. The right tank disappears and the left tank stays. Reload Payload to restore it.
+(
+    defaultPrim = "World"
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "assembly"
+)
+{
+    def Xform "Referenced" (
+        prepend references = @canister.usda@
+    )
+    {
+        double3 xformOp:translate = (-1.15, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "Payload" (
+        prepend payload = @canister.usda@
+    )
+    {
+        double3 xformOp:translate = (1.15, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    # The dock belongs to this layer and remains visible when the payload is unloaded.
+    def Cube "Dock"
+    {
+        double size = 1
+        double3 xformOp:translate = (0, -0.71, 0)
+        float3 xformOp:scale = (4, 0.18, 1.55)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.13, 0.18, 0.23)]
+    }
+}

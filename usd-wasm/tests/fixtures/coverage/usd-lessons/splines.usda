@@ -1,0 +1,51 @@
+#usda 1.0
+# Try: Pause at frame 7, 13 and 19. Both markers pass the same keys and midpoint. The teal marker eases and the orange marker moves at constant speed between keys.
+(
+    defaultPrim = "World"
+    startTimeCode = 1
+    endTimeCode = 49
+    timeCodesPerSecond = 24
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Sphere "LinearKeys"
+    {
+        double radius = 0.3
+        double3 xformOp:translate = (0, 0.25, 0)
+        double xformOp:translateX.timeSamples = {1: -2, 25: 2, 49: -2}
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translateX"]
+        color3f[] primvars:displayColor = [(0.86, 0.29, 0.10)]
+    }
+    def Sphere "EaseCurve"
+    {
+        double radius = 0.3
+        double3 xformOp:translate = (0, 1.21, 0)
+        # Both tracks hit the same keys. Zero tangent slopes ease into and out of them.
+        double xformOp:translateX.spline = {
+            1: -2; post curve (8, 0),
+            25: 2; pre (8, 0); post curve (8, 0),
+            49: -2; pre (8, 0); post held,
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:translateX"]
+        color3f[] primvars:displayColor = [(0.10, 0.56, 0.64)]
+    }
+
+    def Cube "LowerRail"
+    {
+        double size = 1
+        float3 xformOp:scale = (4.7, 0.12, 0.24)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.14, 0.18, 0.25)]
+    }
+    def Cube "UpperRail"
+    {
+        double size = 1
+        double3 xformOp:translate = (0, 0.96, 0)
+        float3 xformOp:scale = (4.7, 0.12, 0.24)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.14, 0.18, 0.25)]
+    }
+}

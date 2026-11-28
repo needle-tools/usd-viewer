@@ -1,0 +1,1079 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 97
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Scope "Set"
+    {
+        def Cube "Pavement" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Pavement>
+            double size = 1
+            float3 xformOp:scale = (33, 0.3, 40)
+            double3 xformOp:translate = (0, -0.17, -6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "FarWall" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (35, 9, 0.5)
+            double3 xformOp:translate = (0, 4, -22)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -2.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -1.4999999999999998)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -6.15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -4.8500000000000005)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -9.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -8.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -12.850000000000001)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -11.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -16.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -14.899999999999999)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LPier5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (-3.4, 2.4, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LFoot5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (-3.4, 0.26, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LLamp5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (-3.094, 3.7, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RPier5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (0.5, 4.8, 0.56)
+            double3 xformOp:translate = (3.4, 2.4, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RFoot5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:scale = (0.92, 0.52, 0.86)
+            double3 xformOp:translate = (3.4, 0.26, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "RLamp5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalGlass>
+            double size = 1
+            float3 xformOp:scale = (0.17, 0.62, 0.18)
+            double3 xformOp:translate = (3.094, 3.7, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Lintel5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Oxide>
+            double size = 1
+            float3 xformOp:scale = (7.25, 0.34, 0.46)
+            double3 xformOp:translate = (0, 4.76, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Crosswalk5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Ceramic>
+            double size = 1
+            float3 xformOp:scale = (5.7, 0.022, 0.11)
+            double3 xformOp:translate = (0, -0.009, -19.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AisleMarker5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.024, 0.62)
+            double3 xformOp:translate = (0, -0.008, -18.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "Base" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.7, -0.09, -0.7), (0.7, 0.09, 0.7)]
+            double height = 0.18
+            rel material:binding = </World/Looks/Slate>
+            double radius = 0.7
+            double3 xformOp:translate = (0, 0.09, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Pole" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.095, -0.6, -0.095), (0.095, 0.6, 0.095)]
+            double height = 1.2
+            rel material:binding = </World/Looks/Ceramic>
+            double radius = 0.095
+            double3 xformOp:translate = (0, 0.68, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Housing" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            float3[] extent = [(-0.69, -0.69, -0.145), (0.69, 0.69, 0.145)]
+            double height = 0.29
+            rel material:binding = </World/Looks/Slate>
+            double radius = 0.69
+            double3 xformOp:translate = (0, 1.53, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Bezel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            float3[] extent = [(-0.62, -0.62, -0.04), (0.62, 0.62, 0.04)]
+            double height = 0.08
+            rel material:binding = </World/Looks/SignalRed>
+            double radius = 0.62
+            double3 xformOp:translate = (0, 1.53, 0.17)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Dial" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            float3[] extent = [(-0.51, -0.51, -0.0225), (0.51, 0.51, 0.0225)]
+            double height = 0.045
+            rel material:binding = </World/Looks/Ceramic>
+            double radius = 0.51
+            double3 xformOp:translate = (0, 1.53, 0.218)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cube "Needle" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/SignalRed>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -37)
+            float3 xformOp:scale = (0.084, 0.66, 0.027)
+            double3 xformOp:translate = (0.02, 1.59, 0.257)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cylinder "NeedlePivot" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Z"
+            float3[] extent = [(-0.112, -0.112, -0.035), (0.112, 0.112, 0.035)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Oxide>
+            double radius = 0.112
+            double3 xformOp:translate = (0, 1.53, 0.29)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cube "DialMark0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, 0)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0, 1.968, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -30)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0.21899999999999997, 1.9093191268575842, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -60)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0.3793191268575841, 1.749, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -90)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0.438, 1.53, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -120)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0.3793191268575842, 1.3110000000000002, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -150)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (0.21899999999999997, 1.1506808731424158, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark6" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -180)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (5.363952980265407e-17, 1.092, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -210)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (-0.2189999999999999, 1.1506808731424158, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark8" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -240)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (-0.379319126857584, 1.311, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark9" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -270)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (-0.438, 1.53, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark10" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -300)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (-0.3793191268575841, 1.749, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Cube "DialMark11" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Slate>
+            double size = 1
+            float3 xformOp:rotateXYZ = (0, 0, -330)
+            float3 xformOp:scale = (0.025, 0.079, 0.012)
+            double3 xformOp:translate = (-0.2190000000000002, 1.909319126857584, 0.254)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+    }
+
+    def Scope "Looks"
+    {
+        def Material "Pavement"
+        {
+            token outputs:surface.connect = </World/Looks/Pavement/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.055, 0.11, 0.15)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.48
+                token outputs:surface
+            }
+        }
+
+        def Material "Oxide"
+        {
+            token outputs:surface.connect = </World/Looks/Oxide/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.12, 0.34, 0.35)
+                float inputs:metallic = 0.25
+                float inputs:roughness = 0.29
+                token outputs:surface
+            }
+        }
+
+        def Material "Slate"
+        {
+            token outputs:surface.connect = </World/Looks/Slate/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.026, 0.07, 0.105)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.48
+                token outputs:surface
+            }
+        }
+
+        def Material "Ceramic"
+        {
+            token outputs:surface.connect = </World/Looks/Ceramic/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.81, 0.7, 0.46)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.29
+                token outputs:surface
+            }
+        }
+
+        def Material "SignalRed"
+        {
+            token outputs:surface.connect = </World/Looks/SignalRed/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.78, 0.12, 0.045)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.31
+                token outputs:surface
+            }
+        }
+
+        def Material "SignalGlass"
+        {
+            token outputs:surface.connect = </World/Looks/SignalGlass/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.98, 0.47, 0.035)
+                color3f inputs:emissiveColor = (0.34, 0.1, 0.01)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.21
+                token outputs:surface
+            }
+        }
+    }
+
+    def Scope "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (1, 0.87, 0.7)
+            float inputs:intensity = 2.55
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-41, -31, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Rim"
+        {
+            color3f inputs:color = (0.38, 0.73, 1)
+            float inputs:intensity = 1.85
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-17, 138, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+
+    def Scope "Cameras"
+    {
+        def Camera "DollyZoom"
+        {
+            float2 clippingRange = (0.1, 160)
+            float focalLength = 46
+            float focalLength.timeSamples = {
+                1: 46,
+                5: 45.568962,
+                9: 44.30522,
+                13: 42.2949,
+                17: 39.675,
+                21: 36.62406,
+                25: 33.35,
+                29: 30.07594,
+                33: 27.025,
+                37: 24.4051,
+                41: 22.39478,
+                45: 21.131039,
+                49: 20.7,
+                53: 21.131039,
+                57: 22.39478,
+                61: 24.4051,
+                65: 27.025,
+                69: 30.07594,
+                73: 33.35,
+                77: 36.62406,
+                81: 39.675,
+                85: 42.2949,
+                89: 44.30522,
+                93: 45.568962,
+                97: 46,
+            }
+            float horizontalAperture = 36
+            float verticalAperture = 24
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) )
+            matrix4d xformOp:transform.timeSamples = {
+                1: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) ),
+                5: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.175036817835949, 1) ),
+                9: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.955255888325765, 1) ),
+                13: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.605634918610405, 1) ),
+                17: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.15, 1) ),
+                21: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.6194018992255454, 1) ),
+                25: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.05, 1) ),
+                29: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 5.480598100774454, 1) ),
+                33: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.95, 1) ),
+                37: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.494365081389596, 1) ),
+                41: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.144744111674234, 1) ),
+                45: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.9249631821640496, 1) ),
+                49: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.8499999999999996, 1) ),
+                53: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.924963182164049, 1) ),
+                57: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.144744111674234, 1) ),
+                61: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.494365081389594, 1) ),
+                65: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.949999999999999, 1) ),
+                69: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 5.480598100774454, 1) ),
+                73: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.05, 1) ),
+                77: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.619401899225545, 1) ),
+                81: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.15, 1) ),
+                85: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.605634918610404, 1) ),
+                89: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.955255888325764, 1) ),
+                93: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.175036817835947, 1) ),
+                97: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) ),
+            }
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "DollyOnly"
+        {
+            float2 clippingRange = (0.1, 160)
+            float focalLength = 46
+            float horizontalAperture = 36
+            float verticalAperture = 24
+            matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) )
+            matrix4d xformOp:transform.timeSamples = {
+                1: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) ),
+                5: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.175036817835949, 1) ),
+                9: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.955255888325765, 1) ),
+                13: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.605634918610405, 1) ),
+                17: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.15, 1) ),
+                21: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.6194018992255454, 1) ),
+                25: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.05, 1) ),
+                29: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 5.480598100774454, 1) ),
+                33: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.95, 1) ),
+                37: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.494365081389596, 1) ),
+                41: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.144744111674234, 1) ),
+                45: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.9249631821640496, 1) ),
+                49: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.8499999999999996, 1) ),
+                53: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 3.924963182164049, 1) ),
+                57: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.144744111674234, 1) ),
+                61: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.494365081389594, 1) ),
+                65: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 4.949999999999999, 1) ),
+                69: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 5.480598100774454, 1) ),
+                73: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.05, 1) ),
+                77: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 6.619401899225545, 1) ),
+                81: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.15, 1) ),
+                85: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.605634918610404, 1) ),
+                89: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 7.955255888325764, 1) ),
+                93: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.175036817835947, 1) ),
+                97: ( (1, 0, 0, 0), (0, 1, 0, 0), (0, -0, 1, 0), (0, 1.53, 8.25, 1) ),
+            }
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+}

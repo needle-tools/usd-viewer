@@ -1,0 +1,41 @@
+#usda 1.0
+
+def Xform "World"
+{
+    class "Polish"
+    {
+        color3f[] primvars:displayColor = [(0.08, 0.47, 0.42)]
+    }
+
+    class "Base"
+    {
+        uniform double radius = 0.66
+        color3f[] primvars:displayColor = [(0.38, 0.27, 0.67)]
+    }
+
+    def Sphere "BaseOnly" (
+        prepend specializes = </World/Base>
+    )
+    {
+        double3 xformOp:translate = (-1.9, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "Inherits" (
+        prepend inherits = </World/Polish>
+        prepend specializes = </World/Base>
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Sphere "Local" (
+        prepend inherits = </World/Polish>
+        prepend specializes = </World/Base>
+    )
+    {
+        double3 xformOp:translate = (1.9, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

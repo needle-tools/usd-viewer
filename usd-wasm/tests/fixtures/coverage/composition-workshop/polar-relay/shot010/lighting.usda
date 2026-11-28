@@ -1,0 +1,30 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (0.85, 0.95, 1)
+            float inputs:intensity = 3.4
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-38, -18, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.47, 0.74, 1)
+            float inputs:intensity = 1.55
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-19, 144, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+}

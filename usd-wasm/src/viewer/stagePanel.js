@@ -8,9 +8,9 @@ import { inspectStage, readStageLayers, setVariant, setPayloadLoaded, setPrimAct
 function node(tag, className, text) { const el = document.createElement(tag); if (className) el.className = className; if (text) el.textContent = text; return el; }
 let inspectorId = 0;
 /** Plain DOM panels can be hosted in Dockview or embedded without a framework. Native handles remain owned by Hydra. */
-export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
+export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
   if (style) installViewerStyle();
-  let disposed = false, editing = false, activeCamera = '', currentPurpose = 'default,render', frame, info, selectedPath = '';
+  let disposed = false, editing = false, activeCamera = initialCamera, currentPurpose = 'default,render', frame, info, selectedPath = '';
   let collapsed = new Set(), expandedInstances = new Set(), showPrototypes = false;
   let saved = {};
   if (stateKey) try { const value = JSON.parse(localStorage.getItem(stateKey)); if (value && typeof value === 'object' && !Array.isArray(value)) saved = value; } catch {}
@@ -339,7 +339,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     if (!saved.initialized) { if (!saved.collapsed) for (const prim of info.prims) if (['Looks', 'Materials'].includes(prim.name)) collapsed.add(prim.path); saved.initialized = true; }
     for (const group of [view, variants, payloads, layers]) group.replaceChildren(...(group === containers?.view ? [] : [group.firstElementChild]));
     authoredCameras = stageCameras(scene);
-    dropdown(view, 'Camera', [['', 'Free'], ...authoredCameras.map(cam => [cam.userData.usdPath, cam.name || cam.userData.usdPath])], activeCamera, selectCamera); selectCamera(activeCamera);
+    selectCamera(activeCamera);
+    dropdown(view, 'Camera', [['', 'Free'], ...authoredCameras.map(cam => [cam.userData.usdPath, cam.name || cam.userData.usdPath])], activeCamera, selectCamera);
     dropdown(view, 'Pick', [['prim', 'Prims'], ['instance', 'Instances'], ['subset', 'Mesh subsets']], saved.pickMode || 'prim', value => {saved.pickMode = value; persist(); onPickModeChange(value);}); onPickModeChange(saved.pickMode || 'prim');
     const purposes = [['default,render', 'Default + render'], ['default,render,guide','Default + render + guides'], ['default', 'Default'], ['render', 'Render'], ['proxy', 'Proxy'], ['guide', 'Guide'], ['default,render,proxy,guide', 'All']];
     const included = handle.includedPurposes || handle.driver?.GetIncludedPurposes?.(); let purpose = currentPurpose;

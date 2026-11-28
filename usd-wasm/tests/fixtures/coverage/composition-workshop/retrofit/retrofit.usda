@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    subLayers = [
+        @issue.usda@
+    ]
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    over "Retrofit" (
+        delete references = </Modules/Fuses>
+        prepend references = </Modules/Relay>
+        append references = </Modules/Guard>
+    )
+    {
+        delete rel collection:inspection:includes = </World/Retrofit/Fuse0>
+        prepend rel collection:inspection:includes = </World/Retrofit/Coil>
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 59
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9103664774626048, 1.3877787807814457e-17, -0.41380294430118403, 0), (-0.10542108729478548, 0.9670039002118542, -0.23192639204852805, 0), (0.4001490610583936, 0.2547615688738439, 0.8803279343284658, -0), (3.0000000000000004, 2.25, 6.6, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (1, 0.91, 0.79)
+            float inputs:intensity = 2.6
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-39, -23, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.53, 0.73, 1)
+            float inputs:intensity = 1.45
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-22, 136, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+}

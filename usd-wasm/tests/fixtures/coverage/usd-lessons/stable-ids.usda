@@ -1,0 +1,47 @@
+#usda 1.0
+# Try: Pause at frames 1, 17 and 33. Compare the missing markers to ids and invisibleIds on Markers.
+(
+    defaultPrim = "World"
+    startTimeCode = 1
+    endTimeCode = 49
+    timeCodesPerSecond = 24
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def PointInstancer "Markers"
+    {
+        rel prototypes = [<Shapes/Cone>, <Shapes/Ball>]
+        int[] protoIndices = [0, 1, 0, 1]
+        point3f[] positions = [(-2.1, 0.56, 0), (-0.7, 0.56, 0), (0.7, 0.56, 0), (2.1, 0.56, 0)]
+        int64[] ids = [101, 205, 309, 412]
+        # The values below are IDs, not zero-based array offsets.
+        int64[] invisibleIds.timeSamples = {1: [], 17: [205], 33: [309], 49: []}
+
+        def Scope "Shapes"
+        {
+            def Cone "Cone"
+            {
+                uniform token axis = "Y"
+                double height = 1.09
+                double radius = 0.46
+                color3f[] primvars:displayColor = [(0.74, 0.39, 0.095)]
+            }
+            def Sphere "Ball"
+            {
+                double radius = 0.45
+                color3f[] primvars:displayColor = [(0.14, 0.52, 0.59)]
+            }
+        }
+    }
+
+    def Cube "Track"
+    {
+        double size = 1
+        float3 xformOp:scale = (5.46, 0.11, 1.23)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.13, 0.17, 0.25)]
+    }
+}

@@ -1,0 +1,80 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    subLayers = [
+        @catalog.usda@
+    ]
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Original" (
+        prepend apiSchemas = ["CollectionAPI:inspection"]
+        prepend references = [
+            </Modules/Fuses>,
+            </Modules/Meter>
+        ]
+    )
+    {
+        rel collection:inspection:includes = [
+            </World/Original/Fuse0>,
+            </World/Original/Dial>,
+        ]
+        double3 xformOp:translate = (-1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Case"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+            double size = 1
+            float3 xformOp:scale = (1.35, 0.83, 0.43)
+            double3 xformOp:translate = (0, 0.37, -0.03)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Tray"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (1.55, 0.16, 0.95)
+            double3 xformOp:translate = (0, -0.095, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Retrofit" (
+        prepend apiSchemas = ["CollectionAPI:inspection"]
+        prepend references = [
+            </Modules/Fuses>,
+            </Modules/Meter>
+        ]
+    )
+    {
+        rel collection:inspection:includes = [
+            </World/Retrofit/Fuse0>,
+            </World/Retrofit/Dial>,
+        ]
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Case"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double size = 1
+            float3 xformOp:scale = (1.35, 0.83, 0.43)
+            double3 xformOp:translate = (0, 0.37, -0.03)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Tray"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (1.55, 0.16, 0.95)
+            double3 xformOp:translate = (0, -0.095, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

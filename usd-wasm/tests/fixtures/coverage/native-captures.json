@@ -1509,6 +1509,352 @@
       "capture": "surface; solid dome emitted via equivalent constant HDR texture",
       "image": "thumbnails/production-lookdev.png",
       "sha256": "7a3bc288872ea20d8a71a70d8d7e1e77d9919f0bb705ac083b2ad37596eb7155"
+    },
+    {
+      "id": "workshop-switchyard-retrofit",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-switchyard-retrofit.png",
+      "sha256": "b140856455b44d1d728f9a7ac592538333160c7f7c6e70d06cb08c157cbb8b26"
+    },
+    {
+      "id": "workshop-ceramic-finish-menu",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-ceramic-finish-menu.png",
+      "sha256": "47daed67583fbfe2525a02474cb2f5892ce2c5593a32cffad0f9cf725dc4635a"
+    },
+    {
+      "id": "workshop-field-radio",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-field-radio.png",
+      "sha256": "8b0ec995277957049050597592410ed2c025acf4aaaad0fb838a5b22a03c4025"
+    },
+    {
+      "id": "workshop-enamel-console",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-enamel-console.png",
+      "sha256": "eec225a2bc1046a09c5968b325eb0220d9f6065ca6b2c12d22804bdad6f80997"
+    },
+    {
+      "id": "workshop-kiln-vent",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-kiln-vent.png",
+      "sha256": "7ccd2439575ba98ef263b153a31fa36ef64ee708e4758e55a648e08ef29fa22b"
+    },
+    {
+      "id": "workshop-polar-relay-shot010",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "timeCode": 25,
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-polar-relay-shot010.png",
+      "sha256": "33c743f9baec72fe664e3c738d6f85d66fd1360ac70616138e7a0a1a4d140a79"
+    },
+    {
+      "id": "workshop-polar-relay-shot020",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "timeCode": 25,
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-polar-relay-shot020.png",
+      "sha256": "a6ef3e26e99a214ea2b9d9c8536823c3fa9d07981c72451b8c0e849a0f39277d"
+    },
+    {
+      "id": "workshop-prismatic-jelly",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "native Storm covariance ellipsoids at DC; not Gaussian density or directional harmonics",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-prismatic-jelly.png",
+      "sha256": "e0a7382fac684de4b6fe8f212d25045aa84e31a5d994a3cdb2fe31a0d0fbdab6"
+    },
+    {
+      "id": "workshop-aurora-dial",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "native Storm covariance ellipsoids at DC; not Gaussian density or directional harmonics",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-aurora-dial.png",
+      "sha256": "6685597d51940088dc160182d90731c7a7b9c4992b2589942c4c83932ad2167d"
+    },
+    {
+      "id": "workshop-signal-box",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/workshop-signal-box.png",
+      "sha256": "cea0d2a90c9ae9ddc131fb9784ec159c05752afb6946acef1030054388be65c8"
+    },
+    {
+      "id": "cinema-night-shift",
+      "renderer": "Storm",
+      "camera": "/World/Cameras/Portrait",
+      "capture": "surface",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/cinema-night-shift.png",
+      "sha256": "dbcf0ec30c00255750dcfe5dbc42e0662654c14c1438767de9ab790f805b1836"
+    },
+    {
+      "id": "cinema-semaphore-alley",
+      "renderer": "Storm",
+      "camera": "/World/Cameras/DollyZoom",
+      "capture": "surface",
+      "timeCode": 37,
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/cinema-semaphore-alley.png",
+      "sha256": "daa6145b42c4e77826b146274b8664b2b61f3220d2e4842491ad2f0a3912151c"
+    },
+    {
+      "id": "cinema-tide-gauge",
+      "renderer": "Storm",
+      "camera": "/World/Cameras/Perspective",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/cinema-tide-gauge.png",
+      "sha256": "514a39e966a8e04d709ef86123a035aa7f810cd4e194f2f133dd97e25c81196b"
+    },
+    {
+      "id": "cinema-light-sweep",
+      "renderer": "Storm",
+      "camera": "/World/Cameras/LockedOff",
+      "capture": "surface",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        25,
+        5
+      ],
+      "image": "thumbnails/cinema-light-sweep.png",
+      "sha256": "a6752b633de4d3554f087abbf0839f41267124f11e8dec4de26554e8bcd4e4d0"
+    },
+    {
+      "id": "lesson-layer-strength",
+      "renderer": "Storm",
+      "camera": "/World/Swatches",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-layer-strength.png",
+      "sha256": "b65d10db599234ec4ed765673c3ced282a505358cb83e5f57df8f6f58306b3ea"
+    },
+    {
+      "id": "lesson-reference-payload",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-reference-payload.png",
+      "sha256": "132e4b4e1c8443aac9f623ddada0948b22af187368627e66309c7d809dde7762"
+    },
+    {
+      "id": "lesson-relocated-lens",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-relocated-lens.png",
+      "sha256": "9e9a2af20f4c34ba52f812a66c5740832f6c93c88d2fe1e5b35b9d4386d60fa9"
+    },
+    {
+      "id": "lesson-target-lists",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-target-lists.png",
+      "sha256": "e16a5a4912da124899e9b2b99d636540086403cb0fe7b4daa7b0a2ae20695581"
+    },
+    {
+      "id": "lesson-activation",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-activation.png",
+      "sha256": "9bbf2651e8f6ca8fe46ca96ef9bc4d42899b89af674dc12515336a6c6f88f702"
+    },
+    {
+      "id": "lesson-value-blocks",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "timeCode": 25,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-value-blocks.png",
+      "sha256": "2b4d66272409bcecc02983725916aa887da77c6c6e070f72277c5837b9c83240"
+    },
+    {
+      "id": "lesson-splines",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "timeCode": 19,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-splines.png",
+      "sha256": "55f7ac60058e955989ab267c02f582ee9dacd7f26901aa2c808af3459a58b023"
+    },
+    {
+      "id": "lesson-stable-ids",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "timeCode": 17,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-stable-ids.png",
+      "sha256": "f37417d30917f03233c03ea3564380c3d641cd80a08f41c8f3af0e3804e95a14"
+    },
+    {
+      "id": "lesson-inherited-primvar",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-inherited-primvar.png",
+      "sha256": "1371a1bc4494324e935cfb477c952c27316c5578323e328cef51f0e1b2da8dd2"
+    },
+    {
+      "id": "lesson-anchored-paths",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-anchored-paths.png",
+      "sha256": "1e712b4c24afe8478a15c827b5105787de605d2cce3a7ca3ba1da7ebc178e518"
+    },
+    {
+      "id": "lesson-clipping-range",
+      "renderer": "Storm",
+      "camera": "/World/FullRange",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-clipping-range.png",
+      "sha256": "90539975848bea80a321e734f6ab15834d4b5ded0466d97f9cdd5576866fe3dc"
+    },
+    {
+      "id": "lesson-collection-excludes",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-collection-excludes.png",
+      "sha256": "dbbfc28ac8d6cf53ad51e8286d748c51bd54a5ec4c772ca9a709b02841aa24d1"
     }
   ]
 }

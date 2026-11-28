@@ -1,0 +1,296 @@
+[
+  {
+    "id": "lesson-layer-strength",
+    "label": "Which Opinion Wins?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/layer-strength/layer-strength.usda",
+    "files": [
+      "coverage/usd-lessons/layer-strength/layer-strength.usda",
+      "coverage/usd-lessons/layer-strength/defaults.usda"
+    ],
+    "features": [
+      "local opinions",
+      "sublayers",
+      "inherits",
+      "specializes"
+    ],
+    "expected": {
+      "needle": "Compare the three sphere colors. In Properties select primvars:displayColor on each sphere and inspect where its value comes from."
+    },
+    "assertions": [
+      "The same radius comes from the base class",
+      "The swatches resolve Base, Inherits and Local in strength order"
+    ],
+    "thumbnailComplexity": "high",
+    "initialCamera": "/World/Swatches"
+  },
+  {
+    "id": "lesson-reference-payload",
+    "label": "Reference or Payload?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/payload/reference-or-payload.usda",
+    "files": [
+      "coverage/usd-lessons/payload/reference-or-payload.usda",
+      "coverage/usd-lessons/payload/canister.usda"
+    ],
+    "features": [
+      "reference",
+      "payload",
+      "load rules",
+      "defaultPrim"
+    ],
+    "expected": {
+      "needle": "Unload Payload in Stage. The right tank disappears and the left tank stays. Reload Payload to restore it."
+    },
+    "assertions": [
+      "Both arcs resolve the same default prim",
+      "Unloading the payload retains the reference and local dock"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-relocated-lens",
+    "label": "Relocating a Prim",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/relocates/relocated-lens.usda",
+    "files": [
+      "coverage/usd-lessons/relocates/relocated-lens.usda",
+      "coverage/usd-lessons/relocates/beacon.usda"
+    ],
+    "features": [
+      "relocates",
+      "relative paths",
+      "relationship targets",
+      "attribute connections"
+    ],
+    "expected": {
+      "needle": "Compare Original and Serviced. Inspect servicePart and feed on each beacon to see the paths follow the relocated receiver."
+    },
+    "assertions": [
+      "The old path is absent",
+      "The new path and both remapped targets resolve"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-target-lists",
+    "label": "Edit or Replace a Target List?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/target-lists/target-lists.usda",
+    "files": [
+      "coverage/usd-lessons/target-lists/target-lists.usda",
+      "coverage/usd-lessons/target-lists/links.usda"
+    ],
+    "features": [
+      "relationship list editing",
+      "delete",
+      "prepend",
+      "explicit list",
+      "relationship forwarding"
+    ],
+    "expected": {
+      "needle": "Select World and compare selected, replaced and forwarding in Properties. Code shows their weaker lists."
+    },
+    "assertions": [
+      "Sparse edit keeps Lever and prepends Beacon",
+      "Explicit replacement keeps only Beacon",
+      "Forwarding resolves Gauge through the original relationship"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-activation",
+    "label": "Activate or Hide?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/activation/activate-or-hide.usda",
+    "files": [
+      "coverage/usd-lessons/activation/activate-or-hide.usda",
+      "coverage/usd-lessons/activation/lantern.usda"
+    ],
+    "features": [
+      "active",
+      "visibility inheritance",
+      "default traversal",
+      "model hierarchy"
+    ],
+    "expected": {
+      "needle": "Expand Hidden and Inactive in Stage. Show Hidden to reveal it, or activate Inactive to compose its children."
+    },
+    "assertions": [
+      "Hidden retains children in the stage",
+      "Inactive retains its own prim but has no composed children until reactivated"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-value-blocks",
+    "label": "Block Values or Animation?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/value-blocks/value-blocks.usda",
+    "files": [
+      "coverage/usd-lessons/value-blocks/value-blocks.usda",
+      "coverage/usd-lessons/value-blocks/motion.usda"
+    ],
+    "features": [
+      "time samples",
+      "default value",
+      "animation block",
+      "value block",
+      "schema fallback"
+    ],
+    "expected": {
+      "needle": "Scrub from frame 1 to 25. The blue marker moves, amber stays at the authored default height, and the violet sphere uses its schema radius at timeline times."
+    },
+    "assertions": [
+      "The blue marker resolves samples and its default",
+      "AnimationBlock preserves the weaker default",
+      "None blocks the authored default and samples"
+    ],
+    "thumbnailComplexity": "high",
+    "thumbnailFrame": 25
+  },
+  {
+    "id": "lesson-splines",
+    "label": "Spline or Linear Keys?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/splines.usda",
+    "files": [
+      "coverage/usd-lessons/splines.usda"
+    ],
+    "features": [
+      "spline animation",
+      "time samples",
+      "tangents"
+    ],
+    "expected": {
+      "needle": "Pause at frame 7, 13 and 19. Both markers pass the same keys and midpoint. The teal marker eases and the orange marker moves at constant speed between keys."
+    },
+    "assertions": [
+      "Tracks agree at the three authored key times",
+      "Ease curve differs from linear interpolation between knots"
+    ],
+    "thumbnailFrame": 19,
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-stable-ids",
+    "label": "Masking Instance IDs",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/stable-ids.usda",
+    "files": [
+      "coverage/usd-lessons/stable-ids.usda"
+    ],
+    "features": [
+      "point instancer",
+      "prototypes",
+      "ids",
+      "invisibleIds"
+    ],
+    "expected": {
+      "needle": "Pause at frames 1, 17 and 33. Compare the missing markers to ids and invisibleIds on Markers."
+    },
+    "assertions": [
+      "Both prototypes are used",
+      "Frame 17 hides ID 205 and frame 33 hides ID 309",
+      "All four instances return at frame 49"
+    ],
+    "thumbnailFrame": 17,
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-inherited-primvar",
+    "label": "Inheriting a Primvar",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/primvar-inheritance.usda",
+    "files": [
+      "coverage/usd-lessons/primvar-inheritance.usda"
+    ],
+    "features": [
+      "constant primvar",
+      "primvar inheritance",
+      "displayColor"
+    ],
+    "expected": {
+      "needle": "Edit World’s primvars:displayColor. The cylinder and cone follow it. The sphere keeps its local color."
+    },
+    "assertions": [
+      "Constant color is inherited across a grouping Xform",
+      "Locally authored color overrides it"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-anchored-paths",
+    "label": "Where Do Relative Paths Start?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/relative-paths/relative-paths.usda",
+    "files": [
+      "coverage/usd-lessons/relative-paths/relative-paths.usda",
+      "coverage/usd-lessons/relative-paths/amber/badge.usda",
+      "coverage/usd-lessons/relative-paths/amber/tile.usdc",
+      "coverage/usd-lessons/relative-paths/teal/badge.usda",
+      "coverage/usd-lessons/relative-paths/teal/tile.usdc"
+    ],
+    "features": [
+      "asset path anchoring",
+      "defaultPrim",
+      "USDA",
+      "USDC"
+    ],
+    "expected": {
+      "needle": "Open both badge.usda files in Code. The same ./tile.usdc path resolves from two different folders and composes different shapes."
+    },
+    "assertions": [
+      "The two references share the same relative spelling",
+      "Each anchors to its own crate layer and default prim"
+    ],
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-clipping-range",
+    "label": "Near and Far Clipping",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/clipping-range.usda",
+    "files": [
+      "coverage/usd-lessons/clipping-range.usda"
+    ],
+    "features": [
+      "camera selection",
+      "near plane",
+      "far plane"
+    ],
+    "expected": {
+      "needle": "Switch from FullRange to MiddleOnly in View. The teal sphere stays and the orange and purple spheres disappear without moving the camera."
+    },
+    "assertions": [
+      "The cameras share a transform",
+      "Only the middle sphere intersects the shorter depth interval"
+    ],
+    "initialCamera": "/World/FullRange",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-collection-excludes",
+    "label": "Excluding a Collection Member",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/collections.usda",
+    "files": [
+      "coverage/usd-lessons/collections.usda"
+    ],
+    "features": [
+      "collections",
+      "expandPrims",
+      "excludes",
+      "collection material binding"
+    ],
+    "expected": {
+      "needle": "Inspect the Painted collection on World. It includes Tray and its descendants, then excludes Bare. Only the left sphere gets enamel."
+    },
+    "assertions": [
+      "Include expands to Tray descendants",
+      "Exclude removes Bare",
+      "Only Painted resolves the enamel binding"
+    ],
+    "thumbnailComplexity": "high"
+  }
+]

@@ -1,0 +1,21 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    over "SurveyRelay"
+    {
+        over "Head"
+        {
+            float xformOp:rotateY.timeSamples = {
+                1: -25,
+                25: 40,
+                49: -25,
+            }
+        }
+    }
+}

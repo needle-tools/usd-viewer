@@ -1,0 +1,116 @@
+[
+  {
+    "id": "cinema-night-shift",
+    "label": "The Night Shift",
+    "group": "Cameras",
+    "initialCamera": "/World/Cameras/Portrait",
+    "thumbnailFrame": 1,
+    "features": [
+      "animated camera",
+      "camera selection",
+      "animated light transform",
+      "animated light intensity",
+      "transform animation"
+    ],
+    "assertions": [
+      "Portrait and Instrument move throughout the shot",
+      "The owl, telescope, moving key and lantern animate",
+      "All six animated properties return to their opening values at frame 97"
+    ],
+    "root": "coverage/cinematography/flagship/night-shift.usda",
+    "files": [
+      "coverage/cinematography/flagship/night-shift.usda"
+    ],
+    "expected": {
+      "needle": "Play Portrait as the clockwork owl turns and the brass refractor rises. Switch to Instrument for a close shot."
+    },
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "cinema-semaphore-alley",
+    "label": "Semaphore Alley",
+    "group": "Cameras",
+    "initialCamera": "/World/Cameras/DollyZoom",
+    "thumbnailFrame": 37,
+    "features": [
+      "dolly zoom",
+      "animated camera",
+      "animated focal length",
+      "perspective camera"
+    ],
+    "assertions": [
+      "Both cameras travel the same path",
+      "DollyZoom preserves the scale at the signal face by keeping focal length proportional to distance",
+      "DollyOnly keeps a fixed focal length"
+    ],
+    "root": "coverage/cinematography/semaphore-alley.usda",
+    "files": [
+      "coverage/cinematography/semaphore-alley.usda"
+    ],
+    "expected": {
+      "needle": "Scrub DollyZoom and watch the arcade change behind the signal. Switch to DollyOnly to repeat the move with a fixed lens."
+    },
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false,
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "cinema-tide-gauge",
+    "label": "Tide Gauge",
+    "group": "Cameras",
+    "initialCamera": "/World/Cameras/Perspective",
+    "features": [
+      "camera selection",
+      "orthographic projection",
+      "perspective camera"
+    ],
+    "assertions": [
+      "Plan and Elevation use orthographic projection",
+      "Both orthographic cameras have the same authored horizontal field width"
+    ],
+    "root": "coverage/cinematography/tide-gauge.usda",
+    "files": [
+      "coverage/cinematography/tide-gauge.usda"
+    ],
+    "expected": {
+      "needle": "Switch between Perspective, Plan and Elevation to inspect the dial and enclosure."
+    },
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false,
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "cinema-light-sweep",
+    "label": "Light Sweep",
+    "group": "Lights",
+    "initialCamera": "/World/Cameras/LockedOff",
+    "thumbnailFrame": 1,
+    "features": [
+      "sphere light",
+      "spotlight shaping",
+      "animated light transform",
+      "animated light intensity",
+      "animated light color"
+    ],
+    "assertions": [
+      "The shaped sphere light sweeps from left to right",
+      "The light color moves from warm to cool and the light peaks mid-sweep",
+      "The animation returns to frame 1 at frame 97"
+    ],
+    "root": "coverage/cinematography/light-sweep.usda",
+    "files": [
+      "coverage/cinematography/light-sweep.usda"
+    ],
+    "expected": {
+      "needle": "Scrub from frame 1 to 49. The spotlight crosses three finishes and changes from amber to blue while the camera holds still."
+    },
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false,
+    "thumbnailComplexity": "high"
+  }
+]

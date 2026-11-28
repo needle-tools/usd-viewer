@@ -19,6 +19,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdSkel
 from nurbs_reference import evaluated_reference
 from native_dome_reference import textured_dome_reference
 from native_texture_reference import decoded_texture_reference
+from particle_preview import particle_preview
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / 'tests/fixtures'
@@ -64,7 +65,12 @@ def render(task):
         source = str(work / 'evaluated-nurbs.usda')
         capture = 'evaluated NURBS; native Storm rendering of rational mesh/curve proxy'
         (work / 'nurbs-evaluation.json').write_text(json.dumps(nurbs_records, indent=2) + '\n')
-    if particle_fields and Usd.GetVersion() < (0, 26, 11):
+    if particle_fields and entry.get('thumbnailSplatEllipsoids') and Usd.GetVersion() < (0, 26, 11):
+        stage, records = particle_preview(stage, work / 'particle-ellipsoids.usda')
+        if records:
+            source = stage.GetRootLayer().identifier
+            capture = 'native Storm covariance ellipsoids at DC; not Gaussian density or directional harmonics'
+    elif particle_fields and Usd.GetVersion() < (0, 26, 11):
         # The installed native renderer predates the particle-field schema.
         # Render its authored data bounds with native USD draw mode instead.
         points = [Gf.Vec3d(point) for prim in particle_fields for point in prim.GetAttribute('positions').Get()]
@@ -125,14 +131,15 @@ def render(task):
         command[-1] = str(work / 'thumbnail.####.png')
     if entry.get('thumbnailCameraLight') is False:
         command.insert(-2, '--disableCameraLight')
-    with (work / 'usdrecord.log').open('w') as log:
+    log_path = work / 'usdrecord.log'
+    with log_path.open('w') as log:
         result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, timeout=120)
     failure = None
     if result.returncode != 0 and any(prim.GetTypeName() == 'Volume' for prim in stage.Traverse()):
         # This native build has no VDB field plugin. usdview's native bounds
         # draw mode still gives the card an honest representation of extent.
         # Keep the original failed render log and explicitly record the scope.
-        failure = (work / 'usdrecord.log').read_text()
+        failure = log_path.read_text()
         bounds_layer = Sdf.Layer.CreateNew(str(work / 'bounds.usda'))
         bounds_stage = Usd.Stage.Open(bounds_layer)
         world = bounds_stage.OverridePrim('/World')
@@ -144,8 +151,11 @@ def render(task):
         model.SetExtentsHint([Gf.Vec3f(bounds.GetMin()), Gf.Vec3f(bounds.GetMax())])
         bounds_layer.Save()
         fallback_command = command[:-2] + ['--sessionLayer', str(work / 'bounds.usda')] + command[-2:]
-        with (work / 'bounds-usdrecord.log').open('w') as log:
+        log_path = work / 'bounds-usdrecord.log'
+        with log_path.open('w') as log:
             result = subprocess.run(fallback_command, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+    if result.returncode == 0 and 'Renderer plugin: HdStormRendererPlugin' not in log_path.read_text():
+        raise RuntimeError(f"{entry['id']}: usdrecord selected a renderer other than Storm; check {log_path}")
         capture = 'bounds-only; native build has no VDB field plugin'
     if result.returncode == 0 and entry.get('thumbnailFrame') is not None:
         shutil.copyfile(work / f"thumbnail.{int(entry['thumbnailFrame']):04d}.png", output)
@@ -153,6 +163,7 @@ def render(task):
             'renderer': 'Storm', 'camera': camera_path, 'exitCode': result.returncode, 'capture': capture,
             **({'timeCode': entry['thumbnailFrame']} if entry.get('thumbnailFrame') is not None else {}),
             **({'surfaceRenderFailure': failure} if failure else {})}
+    record['openusdVersion'] = list(Usd.GetVersion())
     (work / 'capture.json').write_text(json.dumps(record, indent=2) + '\n')
     return record
 
@@ -196,7 +207,8 @@ if __name__ == '__main__':
             record.pop(key, None)
         record.update(image='thumbnails/' + image.name, sha256=hashlib.sha256(image.read_bytes()).hexdigest())
         records[entry['id']] = record
-    index_path.write_text(json.dumps({'openusdVersion': list(Usd.GetVersion()), 'renderer': 'Storm',
+    index_version = previous.get('openusdVersion', list(Usd.GetVersion())) if OPTIONS.asset or OPTIONS.suite else list(Usd.GetVersion())
+    index_path.write_text(json.dumps({'openusdVersion': index_version, 'renderer': 'Storm',
         'scope': 'Native captures; bounds-only entries do not establish rendering of the authored feature.',
         'results': list(records.values())}, indent=2) + '\n')
     if any(result['status'] == 'failed' for result in results):

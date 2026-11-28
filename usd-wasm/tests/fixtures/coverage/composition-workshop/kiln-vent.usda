@@ -1,0 +1,194 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Vent" (
+        prepend apiSchemas = ["CollectionAPI:serviceParts"]
+        variants = {
+            string panel = "Vented"
+        }
+        prepend variantSets = "panel"
+    )
+    {
+        rel collection:serviceParts:includes = [
+            </World/Vent/Frame>,
+            </World/Vent/AirDuct>,
+        ]
+
+        def Mesh "Tiles" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139]
+            rel material:binding = </World/Looks/Glaze>
+            point3f[] points = [(-0.995, 0.325, 0.36), (-0.705, 0.325, 0.36), (-0.705, 0.615, 0.36), (-0.995, 0.615, 0.36), (-0.655, 0.325, 0.36), (-0.365, 0.325, 0.36), (-0.365, 0.615, 0.36), (-0.655, 0.615, 0.36), (-0.315, 0.325, 0.36), (-0.025, 0.325, 0.36), (-0.025, 0.615, 0.36), (-0.315, 0.615, 0.36), (0.025, 0.325, 0.36), (0.315, 0.325, 0.36), (0.315, 0.615, 0.36), (0.025, 0.615, 0.36), (0.365, 0.325, 0.36), (0.655, 0.325, 0.36), (0.655, 0.615, 0.36), (0.365, 0.615, 0.36), (0.705, 0.325, 0.36), (0.995, 0.325, 0.36), (0.995, 0.615, 0.36), (0.705, 0.615, 0.36), (1.045, 0.325, 0.36), (1.335, 0.325, 0.36), (1.335, 0.615, 0.36), (1.045, 0.615, 0.36), (-0.995, 0.665, 0.36), (-0.705, 0.665, 0.36), (-0.705, 0.955, 0.36), (-0.995, 0.955, 0.36), (-0.655, 0.665, 0.36), (-0.365, 0.665, 0.36), (-0.365, 0.955, 0.36), (-0.655, 0.955, 0.36), (-0.315, 0.665, 0.36), (-0.025, 0.665, 0.36), (-0.025, 0.955, 0.36), (-0.315, 0.955, 0.36), (0.025, 0.665, 0.36), (0.315, 0.665, 0.36), (0.315, 0.955, 0.36), (0.025, 0.955, 0.36), (0.365, 0.665, 0.36), (0.655, 0.665, 0.36), (0.655, 0.955, 0.36), (0.365, 0.955, 0.36), (0.705, 0.665, 0.36), (0.995, 0.665, 0.36), (0.995, 0.955, 0.36), (0.705, 0.955, 0.36), (1.045, 0.665, 0.36), (1.335, 0.665, 0.36), (1.335, 0.955, 0.36), (1.045, 0.955, 0.36), (-0.995, 1.005, 0.36), (-0.705, 1.005, 0.36), (-0.705, 1.295, 0.36), (-0.995, 1.295, 0.36), (-0.655, 1.005, 0.36), (-0.365, 1.005, 0.36), (-0.365, 1.295, 0.36), (-0.655, 1.295, 0.36), (-0.315, 1.005, 0.36), (-0.025, 1.005, 0.36), (-0.025, 1.295, 0.36), (-0.315, 1.295, 0.36), (0.025, 1.005, 0.36), (0.315, 1.005, 0.36), (0.315, 1.295, 0.36), (0.025, 1.295, 0.36), (0.365, 1.005, 0.36), (0.655, 1.005, 0.36), (0.655, 1.295, 0.36), (0.365, 1.295, 0.36), (0.705, 1.005, 0.36), (0.995, 1.005, 0.36), (0.995, 1.295, 0.36), (0.705, 1.295, 0.36), (1.045, 1.005, 0.36), (1.335, 1.005, 0.36), (1.335, 1.295, 0.36), (1.045, 1.295, 0.36), (-0.995, 1.345, 0.36), (-0.705, 1.345, 0.36), (-0.705, 1.635, 0.36), (-0.995, 1.635, 0.36), (-0.655, 1.345, 0.36), (-0.365, 1.345, 0.36), (-0.365, 1.635, 0.36), (-0.655, 1.635, 0.36), (-0.315, 1.345, 0.36), (-0.025, 1.345, 0.36), (-0.025, 1.635, 0.36), (-0.315, 1.635, 0.36), (0.025, 1.345, 0.36), (0.315, 1.345, 0.36), (0.315, 1.635, 0.36), (0.025, 1.635, 0.36), (0.365, 1.345, 0.36), (0.655, 1.345, 0.36), (0.655, 1.635, 0.36), (0.365, 1.635, 0.36), (0.705, 1.345, 0.36), (0.995, 1.345, 0.36), (0.995, 1.635, 0.36), (0.705, 1.635, 0.36), (1.045, 1.345, 0.36), (1.335, 1.345, 0.36), (1.335, 1.635, 0.36), (1.045, 1.635, 0.36), (-0.995, 1.685, 0.36), (-0.705, 1.685, 0.36), (-0.705, 1.975, 0.36), (-0.995, 1.975, 0.36), (-0.655, 1.685, 0.36), (-0.365, 1.685, 0.36), (-0.365, 1.975, 0.36), (-0.655, 1.975, 0.36), (-0.315, 1.685, 0.36), (-0.025, 1.685, 0.36), (-0.025, 1.975, 0.36), (-0.315, 1.975, 0.36), (0.025, 1.685, 0.36), (0.315, 1.685, 0.36), (0.315, 1.975, 0.36), (0.025, 1.975, 0.36), (0.365, 1.685, 0.36), (0.655, 1.685, 0.36), (0.655, 1.975, 0.36), (0.365, 1.975, 0.36), (0.705, 1.685, 0.36), (0.995, 1.685, 0.36), (0.995, 1.975, 0.36), (0.705, 1.975, 0.36), (1.045, 1.685, 0.36), (1.335, 1.685, 0.36), (1.335, 1.975, 0.36), (1.045, 1.975, 0.36)]
+            color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+            uniform token subdivisionScheme = "none"
+            uniform token subsetFamily:materialBind:familyType = "nonOverlapping"
+
+            def GeomSubset "Inlay" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                uniform token elementType = "face"
+                uniform token familyName = "materialBind"
+                int[] indices
+                rel material:binding = </World/Looks/Brass>
+            }
+        }
+
+        def Cube "Frame"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+            double size = 1
+            float3 xformOp:scale = (2.68, 2.02, 0.26)
+            double3 xformOp:translate = (0.17, 1.12, 0.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "AirDuct"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (1.65, 1.25, 0.075)
+            double3 xformOp:translate = (0.17, 1.12, 0.27)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Base"
+        {
+            color3f[] primvars:displayColor = [(0.76, 0.68, 0.49)]
+            double size = 1
+            float3 xformOp:scale = (2.99, 0.13, 1.13)
+            double3 xformOp:translate = (0.17, 0.055, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+        variantSet "panel" = {
+            "Glazed" {
+                over "Tiles"
+                {
+                    int[] holeIndices = []
+
+                    over "Inlay"
+                    {
+                        int[] indices = [0, 6, 28, 34]
+                    }
+                }
+
+            }
+            "Service" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            ) {
+                rel material:binding:collection:service = [
+                    </World/Vent.collection:serviceParts>,
+                    </World/Looks/Safety>,
+                ]
+
+                over "Tiles"
+                {
+                    int[] holeIndices = [9, 11, 16, 18, 23, 25]
+
+                    over "Inlay"
+                    {
+                        int[] indices = [0, 6, 28, 34]
+                    }
+                }
+
+            }
+            "Vented" {
+                over "Tiles"
+                {
+                    int[] holeIndices = [9, 11, 16, 18, 23, 25]
+
+                    over "Inlay"
+                    {
+                        int[] indices = [7, 13, 21, 27]
+                    }
+                }
+
+            }
+        }
+    }
+
+    def "Looks"
+    {
+        def Material "Glaze"
+        {
+            token outputs:surface.connect = </World/Looks/Glaze/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.78, 0.18, 0.11)
+                float inputs:metallic = 0.12
+                float inputs:roughness = 0.31
+                token outputs:surface
+            }
+        }
+
+        def Material "Brass"
+        {
+            token outputs:surface.connect = </World/Looks/Brass/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.9, 0.5, 0.09)
+                float inputs:metallic = 0.5
+                float inputs:roughness = 0.31
+                token outputs:surface
+            }
+        }
+
+        def Material "Safety"
+        {
+            token outputs:surface.connect = </World/Looks/Safety/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.035, 0.44, 0.4)
+                float inputs:metallic = 0.12
+                float inputs:roughness = 0.4
+                token outputs:surface
+            }
+        }
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 54
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9379102842562502, 0, -0.34687793052651794, 0), (-0.08227501282324144, 0.9714639579374407, -0.22246033510146826, 0), (0.33697940731043974, 0.23718722231292755, 0.911146036933807, -0), (2.4999999999999996, 2.7000000000000006, 6.3, 1.0000000000000002) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (1, 0.91, 0.79)
+            float inputs:intensity = 2.6
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-39, -23, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.53, 0.73, 1)
+            float inputs:intensity = 1.45
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-22, 136, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+}

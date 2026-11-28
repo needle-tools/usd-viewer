@@ -1,0 +1,697 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 97
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Scope "Set"
+    {
+        def Cube "Stage" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (30, 0.31, 25)
+            double3 xformOp:translate = (0, -0.18, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Cyclorama" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/Violet>
+            double size = 1
+            float3 xformOp:scale = (30, 6.4, 0.25)
+            double3 xformOp:translate = (0, 3, -3.3)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-5.68, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-4.97, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-4.26, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-3.55, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-2.84, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-2.13, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute6" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-1.42, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute7" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (-0.71, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute8" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (0, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute9" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (0.71, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute10" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (1.42, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute11" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (2.13, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute12" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (2.84, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute13" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (3.55, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute14" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (4.26, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute15" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (4.97, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "WallFlute16" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </World/Looks/BlueBlack>
+            double size = 1
+            float3 xformOp:scale = (0.26, 6, 0.13)
+            double3 xformOp:translate = (5.68, 3, -3.12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "BisquePlinth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.84, -0.28, -0.84), (0.84, 0.28, 0.84)]
+            double height = 0.56
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.84
+            double3 xformOp:translate = (-2.22, 0.26, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "BisqueRing" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.87, -0.035, -0.87), (0.87, 0.035, 0.87)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.87
+            double3 xformOp:translate = (-2.22, 0.55, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "BisqueFoot" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.43, -0.105, -0.43), (0.43, 0.105, 0.43)]
+            double height = 0.21
+            rel material:binding = </World/Looks/Bisque>
+            double radius = 0.43
+            double3 xformOp:translate = (-2.22, 0.69, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "BisqueVessel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.64, -0.64, -0.64), (0.64, 0.64, 0.64)]
+            rel material:binding = </World/Looks/Bisque>
+            double radius = 0.64
+            float3 xformOp:scale = (0.82, 1.13, 0.82)
+            double3 xformOp:translate = (-2.22, 1.22, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "BisqueNeck" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.2262, -0.14, -0.2262), (0.2262, 0.14, 0.2262)]
+            double height = 0.28
+            rel material:binding = </World/Looks/Bisque>
+            double radius = 0.2262
+            double3 xformOp:translate = (-2.22, 1.8514999999999997, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "BisqueLip" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.26, -0.035, -0.26), (0.26, 0.035, 0.26)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Bisque>
+            double radius = 0.26
+            double3 xformOp:translate = (-2.22, 1.9864999999999997, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "BisqueMouth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.195, -0.007, -0.195), (0.195, 0.007, 0.195)]
+            double height = 0.014
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.195
+            double3 xformOp:translate = (-2.22, 2.0214999999999996, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "PewterPlinth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.84, -0.28, -0.84), (0.84, 0.28, 0.84)]
+            double height = 0.56
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.84
+            double3 xformOp:translate = (0, 0.26, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "PewterRing" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.87, -0.035, -0.87), (0.87, 0.035, 0.87)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.87
+            double3 xformOp:translate = (0, 0.55, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "PewterFoot" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.43, -0.105, -0.43), (0.43, 0.105, 0.43)]
+            double height = 0.21
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.43
+            double3 xformOp:translate = (0, 0.69, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "PewterVessel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.64, -0.64, -0.64), (0.64, 0.64, 0.64)]
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.64
+            float3 xformOp:scale = (1, 0.93, 1)
+            double3 xformOp:translate = (0, 1.22, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "PewterNeck" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.2958, -0.14, -0.2958), (0.2958, 0.14, 0.2958)]
+            double height = 0.28
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.2958
+            double3 xformOp:translate = (0, 1.7415, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "PewterLip" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.34, -0.035, -0.34), (0.34, 0.035, 0.34)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.34
+            double3 xformOp:translate = (0, 1.8765, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "PewterMouth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.255, -0.007, -0.255), (0.255, 0.007, 0.255)]
+            double height = 0.014
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.255
+            double3 xformOp:translate = (0, 1.9115, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "CeladonPlinth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.84, -0.28, -0.84), (0.84, 0.28, 0.84)]
+            double height = 0.56
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.84
+            double3 xformOp:translate = (2.22, 0.26, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "CeladonRing" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.87, -0.035, -0.87), (0.87, 0.035, 0.87)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Pewter>
+            double radius = 0.87
+            double3 xformOp:translate = (2.22, 0.55, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "CeladonFoot" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.43, -0.105, -0.43), (0.43, 0.105, 0.43)]
+            double height = 0.21
+            rel material:binding = </World/Looks/Celadon>
+            double radius = 0.43
+            double3 xformOp:translate = (2.22, 0.69, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "CeladonVessel" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            float3[] extent = [(-0.64, -0.64, -0.64), (0.64, 0.64, 0.64)]
+            rel material:binding = </World/Looks/Celadon>
+            double radius = 0.64
+            float3 xformOp:scale = (0.87, 1.03, 0.87)
+            double3 xformOp:translate = (2.22, 1.22, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "CeladonNeck" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.2175, -0.14, -0.2175), (0.2175, 0.14, 0.2175)]
+            double height = 0.28
+            rel material:binding = </World/Looks/Celadon>
+            double radius = 0.2175
+            double3 xformOp:translate = (2.22, 1.7965, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "CeladonLip" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.25, -0.035, -0.25), (0.25, 0.035, 0.25)]
+            double height = 0.07
+            rel material:binding = </World/Looks/Celadon>
+            double radius = 0.25
+            double3 xformOp:translate = (2.22, 1.9315, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "CeladonMouth" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token axis = "Y"
+            float3[] extent = [(-0.1875, -0.007, -0.1875), (0.1875, 0.007, 0.1875)]
+            double height = 0.014
+            rel material:binding = </World/Looks/BlueBlack>
+            double radius = 0.1875
+            double3 xformOp:translate = (2.22, 1.9665, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Scope "Looks"
+    {
+        def Material "BlueBlack"
+        {
+            token outputs:surface.connect = </World/Looks/BlueBlack/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.031, 0.043, 0.076)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.48
+                token outputs:surface
+            }
+        }
+
+        def Material "Violet"
+        {
+            token outputs:surface.connect = </World/Looks/Violet/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.19, 0.102, 0.25)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.48
+                token outputs:surface
+            }
+        }
+
+        def Material "Bisque"
+        {
+            token outputs:surface.connect = </World/Looks/Bisque/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.67, 0.57, 0.43)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.42
+                token outputs:surface
+            }
+        }
+
+        def Material "Pewter"
+        {
+            token outputs:surface.connect = </World/Looks/Pewter/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.33, 0.37, 0.43)
+                float inputs:metallic = 0.47
+                float inputs:roughness = 0.26
+                token outputs:surface
+            }
+        }
+
+        def Material "Celadon"
+        {
+            token outputs:surface.connect = </World/Looks/Celadon/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.25, 0.36, 0.29)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.25
+                token outputs:surface
+            }
+        }
+    }
+
+    def Scope "Lights"
+    {
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.51, 0.63, 1)
+            float inputs:intensity = 1.06
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-22, 29, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Rim"
+        {
+            color3f inputs:color = (0.65, 0.74, 1)
+            float inputs:intensity = 0.72
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-20, 165, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def SphereLight "Sweep" (
+            prepend apiSchemas = ["ShapingAPI"]
+        )
+        {
+            color3f inputs:color = (1, 0.48, 0.21)
+            color3f inputs:color.timeSamples = {
+                1: (1, 0.48, 0.21),
+                5: (0.9887555, 0.48391852, 0.2234593),
+                9: (0.9557884, 0.49540707, 0.26291996),
+                13: (0.9033452, 0.5136827, 0.32569283),
+                17: (0.835, 0.5375, 0.4075),
+                21: (0.7554103, 0.5652358, 0.5027665),
+                25: (0.67, 0.595, 0.605),
+                29: (0.5845897, 0.6247642, 0.70723355),
+                33: (0.505, 0.6525, 0.8025),
+                37: (0.43665478, 0.6763173, 0.8843072),
+                41: (0.38421163, 0.6945929, 0.94708),
+                45: (0.35124448, 0.70608145, 0.9865407),
+                49: (0.34, 0.71, 1),
+                53: (0.35124448, 0.70608145, 0.9865407),
+                57: (0.38421163, 0.6945929, 0.94708),
+                61: (0.43665478, 0.6763173, 0.8843072),
+                65: (0.505, 0.6525, 0.8025),
+                69: (0.5845897, 0.6247642, 0.70723355),
+                73: (0.67, 0.595, 0.605),
+                77: (0.7554103, 0.5652358, 0.5027665),
+                81: (0.835, 0.5375, 0.4075),
+                85: (0.9033452, 0.5136827, 0.32569283),
+                89: (0.9557884, 0.49540707, 0.26291996),
+                93: (0.9887555, 0.48391852, 0.2234593),
+                97: (1, 0.48, 0.21),
+            }
+            float inputs:intensity = 86
+            float inputs:intensity.timeSamples = {
+                1: 86,
+                5: 87.92593,
+                9: 93.52029,
+                13: 101.98457,
+                17: 111.45584,
+                21: 119.06563,
+                25: 122,
+                29: 119.06563,
+                33: 111.45584,
+                37: 101.98457,
+                41: 93.52029,
+                45: 87.92593,
+                49: 86,
+                53: 87.92593,
+                57: 93.52029,
+                61: 101.98457,
+                65: 111.45584,
+                69: 119.06563,
+                73: 122,
+                77: 119.06563,
+                81: 111.45584,
+                85: 101.98457,
+                89: 93.52029,
+                93: 87.92593,
+                97: 86,
+            }
+            bool inputs:normalize = 1
+            float inputs:radius = 0.18
+            float inputs:shaping:cone:angle = 22
+            float inputs:shaping:cone:softness = 0.55
+            matrix4d xformOp:transform = ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.35, 3.6500000000000004, 3.2000000000000006, 1) )
+            matrix4d xformOp:transform.timeSamples = {
+                1: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.35, 3.6500000000000004, 3.2000000000000006, 1) ),
+                5: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.269925691779311, 3.6500000000000004, 3.2000000000000006, 1) ),
+                9: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.035159698893431, 3.6500000000000004, 3.2000000000000006, 1) ),
+                13: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-1.6617009357883872, 3.6500000000000004, 3.2000000000000006, 1) ),
+                17: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-1.1750000000000005, 3.6500000000000004, 3.2000000000000006, 1) ),
+                21: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-0.6082247559909238, 3.6500000000000004, 3.2000000000000006, 1) ),
+                25: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-4.440892098500626e-16, 3.6500000000000004, 3.2000000000000006, 1) ),
+                29: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (0.608224755990924, 3.6500000000000004, 3.2000000000000006, 1) ),
+                33: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (1.1749999999999996, 3.6500000000000004, 3.2000000000000006, 1) ),
+                37: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (1.6617009357883867, 3.6500000000000004, 3.2000000000000006, 1) ),
+                41: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (2.035159698893432, 3.6500000000000004, 3.2000000000000006, 1) ),
+                45: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (2.269925691779311, 3.6500000000000004, 3.2000000000000006, 1) ),
+                49: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (2.35, 3.6500000000000004, 3.2000000000000006, 1) ),
+                53: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (2.269925691779311, 3.6500000000000004, 3.2000000000000006, 1) ),
+                57: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (2.035159698893432, 3.6500000000000004, 3.2000000000000006, 1) ),
+                61: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (1.6617009357883876, 3.6500000000000004, 3.2000000000000006, 1) ),
+                65: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (1.1750000000000012, 3.6500000000000004, 3.2000000000000006, 1) ),
+                69: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (0.608224755990924, 3.6500000000000004, 3.2000000000000006, 1) ),
+                73: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (4.440892098500626e-16, 3.6500000000000004, 3.2000000000000006, 1) ),
+                77: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-0.6082247559909226, 3.6500000000000004, 3.2000000000000006, 1) ),
+                81: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-1.1750000000000005, 3.6500000000000004, 3.2000000000000006, 1) ),
+                85: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-1.6617009357883863, 3.6500000000000004, 3.2000000000000006, 1) ),
+                89: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.035159698893431, 3.6500000000000004, 3.2000000000000006, 1) ),
+                93: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.26992569177931, 3.6500000000000004, 3.2000000000000006, 1) ),
+                97: ( (1, -0, 0, -0), (0, 0.8192319205190407, -0.5734623443633284, 0), (0, 0.5734623443633284, 0.8192319205190407, -0), (-2.35, 3.6500000000000004, 3.2000000000000006, 1) ),
+            }
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+
+    def Scope "Cameras"
+    {
+        def Camera "LockedOff"
+        {
+            float2 clippingRange = (0.1, 160)
+            float focalLength = 50
+            float horizontalAperture = 36
+            float verticalAperture = 24
+            matrix4d xformOp:transform = ( (0.9650512228641257, 0, -0.262061323450172, 0), (-0.04447535148205479, 0.9854934392310375, -0.16378224672756686, 0), (0.25825971493634736, 0.1697135269581712, 0.9510516486544857, -0), (3.15, 3.2000000000000006, 11.2, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+}

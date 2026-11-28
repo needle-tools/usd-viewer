@@ -1,0 +1,31 @@
+#usda 1.0
+
+def Xform "World"
+{
+    custom rel original = </World/Gauge>
+    custom rel forwarding = </World.original>
+    custom rel selected = [</World/Gauge>, </World/Lever>]
+    custom rel replaced = [</World/Gauge>, </World/Lever>]
+
+    def Sphere "Gauge"
+    {
+        double radius = 0.58
+        color3f[] primvars:displayColor = [(0.05, 0.48, 0.50)]
+        double3 xformOp:translate = (-1.7, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Cube "Lever"
+    {
+        double size = 0.91
+        color3f[] primvars:displayColor = [(0.72, 0.22, 0.10)]
+    }
+    def Cone "Beacon"
+    {
+        uniform token axis = "Y"
+        double radius = 0.57
+        double height = 1.16
+        color3f[] primvars:displayColor = [(0.83, 0.55, 0.10)]
+        double3 xformOp:translate = (1.7, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

@@ -1,0 +1,97 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Vessel" (
+        variants = {
+            string decal = "Workshop"
+            string glaze = "Petrol"
+        }
+        prepend variantSets = ["glaze", "decal"]
+    )
+    {
+        def Cylinder "Body"
+        {
+            uniform token axis = "Y"
+            double height = 1.08
+            color3f[] primvars:displayColor
+            double radius = 0.6
+            double3 xformOp:translate = (0, 0.63, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Foot"
+        {
+            uniform token axis = "Y"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double radius = 0.49
+            double3 xformOp:translate = (0, 0.14, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Rim"
+        {
+            uniform token axis = "Y"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double radius = 0.65
+            double3 xformOp:translate = (0, 1.18, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Shoulder"
+        {
+            uniform token axis = "Y"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double radius = 0.63
+            double3 xformOp:translate = (0, 1.04, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Mouth"
+        {
+            uniform token axis = "Y"
+            double height = 0.008
+            color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+            double radius = 0.49
+            double3 xformOp:translate = (0, 1.246, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+        variantSet "glaze" = {
+            "Clay" {
+                over "Body"
+                {
+                    color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+                }
+
+            }
+            "Petrol" {
+                over "Body"
+                {
+                    color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+                }
+
+            }
+        }
+        variantSet "decal" = {
+            "Workshop" {
+                def Cube "Badge"
+                {
+                    color3f[] primvars:displayColor = [(0.76, 0.68, 0.49)]
+                    double size = 1
+                    float3 xformOp:scale = (0.24, 0.14, 0.035)
+                    double3 xformOp:translate = (0, 0.66, 0.61)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+
+            }
+        }
+    }
+}

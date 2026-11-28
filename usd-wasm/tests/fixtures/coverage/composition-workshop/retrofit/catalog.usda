@@ -1,0 +1,111 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+}
+
+class "Modules"
+{
+    def Xform "Fuses"
+    {
+        def Cylinder "Fuse0"
+        {
+            uniform token axis = "Y"
+            double height = 0.43
+            color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+            double radius = 0.057
+            double3 xformOp:translate = (-0.49, 0.23, 0.24)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Fuse1"
+        {
+            uniform token axis = "Y"
+            double height = 0.43
+            color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+            double radius = 0.057
+            double3 xformOp:translate = (-0.31999999999999995, 0.23, 0.24)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Fuse2"
+        {
+            uniform token axis = "Y"
+            double height = 0.43
+            color3f[] primvars:displayColor = [(0.78, 0.18, 0.11)]
+            double radius = 0.057
+            double3 xformOp:translate = (-0.14999999999999997, 0.23, 0.24)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "Meter"
+    {
+        def Cylinder "Dial"
+        {
+            uniform token axis = "Z"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.76, 0.68, 0.49)]
+            double radius = 0.25
+            double3 xformOp:translate = (0.2, 0.34, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "NeedleHub"
+        {
+            uniform token axis = "Z"
+            double height = 0.025
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double radius = 0.055
+            double3 xformOp:translate = (0.2, 0.34, 0.33)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "Relay"
+    {
+        def Cube "Coil"
+        {
+            color3f[] primvars:displayColor = [(0.035, 0.44, 0.4)]
+            double size = 1
+            float3 xformOp:scale = (0.46, 0.37, 0.28)
+            double3 xformOp:translate = (-0.33, 0.35, 0.24)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "CoilInset"
+        {
+            color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+            double size = 1
+            float3 xformOp:scale = (0.31, 0.19, 0.018)
+            double3 xformOp:translate = (-0.33, 0.35, 0.385)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Guard"
+    {
+        def Cube "Rail0"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (0.04, 0.67, 0.055)
+            double3 xformOp:translate = (-0.58, 0.4, 0.39)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Rail1"
+        {
+            color3f[] primvars:displayColor = [(0.45, 0.62, 0.72)]
+            double size = 1
+            float3 xformOp:scale = (0.04, 0.67, 0.055)
+            double3 xformOp:translate = (0.58, 0.4, 0.39)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

@@ -1,0 +1,79 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    subLayers = [
+        @base.usda@
+    ]
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    over "Vessel" (
+        variants = {
+            string glaze = "Honey"
+            string mount = "Stone"
+        }
+        delete variantSets = "decal"
+        prepend variantSets = ["glaze", "mount"]
+    )
+    {
+        variantSet "glaze" = {
+            "Honey" {
+                over "Body"
+                {
+                    color3f[] primvars:displayColor = [(0.9, 0.5, 0.09)]
+                }
+
+            }
+        }
+        variantSet "mount" = {
+            "Bare" {
+
+            }
+            "Stone" {
+                def Cylinder "Stand"
+                {
+                    uniform token axis = "Y"
+                    double height = 0.12
+                    color3f[] primvars:displayColor = [(0.035, 0.065, 0.095)]
+                    double radius = 0.86
+                    double3 xformOp:translate = (0, 0.035, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+            }
+        }
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 56
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.8944271909999156, 0, -0.4472135954999578, 0), (-0.15064871543094188, 0.9415544714433866, -0.30129743086188376, 0), (0.4210759605332595, 0.3368607684266076, 0.842151921066519, -0), (2, 2.25, 4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def "Lights"
+    {
+        def DistantLight "Key"
+        {
+            color3f inputs:color = (1, 0.91, 0.79)
+            float inputs:intensity = 2.6
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-39, -23, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+
+        def DistantLight "Fill"
+        {
+            color3f inputs:color = (0.53, 0.73, 1)
+            float inputs:intensity = 1.45
+            bool inputs:normalize = 1
+            float3 xformOp:rotateXYZ = (-22, 136, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        }
+    }
+}

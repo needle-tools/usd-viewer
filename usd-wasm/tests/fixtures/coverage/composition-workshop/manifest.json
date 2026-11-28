@@ -1,0 +1,277 @@
+[
+  {
+    "id": "workshop-switchyard-retrofit",
+    "label": "Switchyard Retrofit",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/retrofit/retrofit.usda",
+    "files": [
+      "coverage/composition-workshop/retrofit/retrofit.usda",
+      "coverage/composition-workshop/retrofit/catalog.usda",
+      "coverage/composition-workshop/retrofit/issue.usda"
+    ],
+    "features": [
+      "reference list editing",
+      "relationship list editing",
+      "collections",
+      "delete",
+      "prepend",
+      "append"
+    ],
+    "expected": {
+      "needle": "Compare the two kits. In Code, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda."
+    },
+    "assertions": [
+      "The original keeps its fuses and meter",
+      "The retrofit keeps its meter, gains a relay and guard, and loses its fuses",
+      "The collection replaces its Fuse0 target and keeps Dial"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "workshop-ceramic-finish-menu",
+    "label": "Ceramic Finish Menu",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/finish-menu/edition.usda",
+    "files": [
+      "coverage/composition-workshop/finish-menu/edition.usda",
+      "coverage/composition-workshop/finish-menu/base.usda"
+    ],
+    "features": [
+      "variant-set list editing",
+      "sparse opinions",
+      "variant selection"
+    ],
+    "expected": {
+      "needle": "Select Vessel and try glaze and mount. The weaker source defines decal; the edition removes that set and adds the Honey option to glaze."
+    },
+    "assertions": [
+      "The composed set list includes mount and omits decal",
+      "The edition adds Honey and retains both earlier glazes",
+      "Removing the decal set also removes its composed badge"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "workshop-field-radio",
+    "label": "Field Radio",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/field-radio.usda",
+    "files": [
+      "coverage/composition-workshop/field-radio.usda"
+    ],
+    "features": [
+      "nested variants",
+      "branch-local children",
+      "dependent variant sets"
+    ],
+    "expected": {
+      "needle": "On Radio, change configuration. Portable exposes Antenna \u2192 band; BaseStation exposes Speaker \u2192 grille."
+    },
+    "assertions": [
+      "Changing the outer option replaces the child and its editable variant set"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "workshop-enamel-console",
+    "label": "Enamel Control Console",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/enamel-console.usda",
+    "files": [
+      "coverage/composition-workshop/enamel-console.usda"
+    ],
+    "features": [
+      "UsdShade",
+      "public material inputs",
+      "nested node graphs",
+      "material binding"
+    ],
+    "expected": {
+      "needle": "Select Console \u2192 Looks \u2192 Enamel. Edit enamelColor or finishRoughness to drive the preview shader through two nested node graphs."
+    },
+    "assertions": [
+      "The surface terminal and color input resolve through both graphs"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "workshop-kiln-vent",
+    "label": "Kiln Vent",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/kiln-vent.usda",
+    "files": [
+      "coverage/composition-workshop/kiln-vent.usda"
+    ],
+    "features": [
+      "material subsets",
+      "collection binding",
+      "holeIndices",
+      "topology variants"
+    ],
+    "expected": {
+      "needle": "Change Vent \u2192 panel. The inlay selects faces for brass. Vented uses holeIndices to remove faces; Service also recolors a collection of backing parts."
+    },
+    "assertions": [
+      "Six authored holes are separate from the four brass subset faces",
+      "The service collection resolves the new backing material"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  },
+  {
+    "id": "workshop-polar-relay-shot010",
+    "label": "Polar Relay \u2014 Establishing",
+    "group": "Production",
+    "root": "coverage/composition-workshop/polar-relay/shot010/shot.usda",
+    "files": [
+      "coverage/composition-workshop/polar-relay/shot010/shot.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay-geometry.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay-looks.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay.usda",
+      "coverage/composition-workshop/polar-relay/sequence/layout.usda",
+      "coverage/composition-workshop/polar-relay/shot010/animation.usda",
+      "coverage/composition-workshop/polar-relay/shot010/camera.usda",
+      "coverage/composition-workshop/polar-relay/shot010/lighting.usda"
+    ],
+    "features": [
+      "asset interface",
+      "payload",
+      "asset variants",
+      "shared sequence layout",
+      "shot lighting",
+      "shot animation"
+    ],
+    "expected": {
+      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+    },
+    "assertions": [
+      "The asset interface survives unloading its geometry payload",
+      "Each instance resolves its chosen asset look",
+      "The animation layer supplies interpolated head rotation"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false,
+    "thumbnailFrame": 25
+  },
+  {
+    "id": "workshop-polar-relay-shot020",
+    "label": "Polar Relay \u2014 Signal Lock",
+    "group": "Production",
+    "root": "coverage/composition-workshop/polar-relay/shot020/shot.usda",
+    "files": [
+      "coverage/composition-workshop/polar-relay/shot020/shot.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay-geometry.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay-looks.usda",
+      "coverage/composition-workshop/polar-relay/assets/relay.usda",
+      "coverage/composition-workshop/polar-relay/sequence/layout.usda",
+      "coverage/composition-workshop/polar-relay/shot020/animation.usda",
+      "coverage/composition-workshop/polar-relay/shot020/camera.usda",
+      "coverage/composition-workshop/polar-relay/shot020/lighting.usda"
+    ],
+    "features": [
+      "asset interface",
+      "payload",
+      "asset variants",
+      "shared sequence layout",
+      "shot lighting",
+      "shot animation"
+    ],
+    "expected": {
+      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+    },
+    "assertions": [
+      "The asset interface survives unloading its geometry payload",
+      "Each instance resolves its chosen asset look",
+      "The animation layer supplies interpolated head rotation"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false,
+    "thumbnailFrame": 25
+  },
+  {
+    "id": "workshop-prismatic-jelly",
+    "label": "Prismatic Jelly \u2014 SH1 and DC",
+    "group": "Gaussian splats",
+    "root": "coverage/composition-workshop/splats/prismatic-jelly.usda",
+    "files": [
+      "coverage/composition-workshop/splats/prismatic-jelly.usda"
+    ],
+    "features": [
+      "ParticleField3DGaussianSplat",
+      "SH degree 1",
+      "DC reference"
+    ],
+    "expected": {
+      "needle": "Orbit around the pair or switch Front and Back cameras. The left jelly changes color with view direction; the right uses the same DC term."
+    },
+    "assertions": [
+      "The fields have matching geometry and DC terms"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": true,
+    "thumbnailSplatEllipsoids": true
+  },
+  {
+    "id": "workshop-aurora-dial",
+    "label": "Aurora Dial \u2014 SH3 and SH2",
+    "group": "Gaussian splats",
+    "root": "coverage/composition-workshop/splats/aurora-dial.usda",
+    "files": [
+      "coverage/composition-workshop/splats/aurora-dial.usda"
+    ],
+    "features": [
+      "ParticleField3DGaussianSplat",
+      "SH degree 2",
+      "SH degree 3",
+      "anisotropic splats"
+    ],
+    "expected": {
+      "needle": "Compare the two dials from opposite sides. Both use the same quadratic bands. Only the left adds a cubic band, which changes sign with view direction."
+    },
+    "assertions": [
+      "The cubic dial has sixteen RGB coefficients per splat",
+      "The quadratic dial has nine RGB coefficients per splat"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": true,
+    "thumbnailSplatEllipsoids": true
+  },
+  {
+    "id": "workshop-signal-box",
+    "label": "Signal Box \u2014 Variable Expressions",
+    "group": "Composition",
+    "root": "coverage/composition-workshop/signal-box/box.usda",
+    "files": [
+      "coverage/composition-workshop/signal-box/box.usda",
+      "coverage/composition-workshop/signal-box/beacon.usda"
+    ],
+    "features": [
+      "variable expressions",
+      "layer metadata",
+      "variant selection"
+    ],
+    "expected": {
+      "needle": "Inspect AFTER_DARK in Code. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once."
+    },
+    "assertions": [
+      "The root variable selects the night branch in all references",
+      "An override of the shared variable composes the day branches"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "thumbnailCameraLight": false
+  }
+]
