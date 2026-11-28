@@ -3,7 +3,7 @@ import {constants} from 'node:fs';
 import {resolve, join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import { prepareSparkRuntime, viewerBuild } from './viewer-build.cjs';
+import { bindingsDirectory, prepareSparkRuntime, viewerBuild } from './viewer-build.cjs';
 import {stampBuild} from '../usd-wasm/scripts/corpus/stamp.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -21,7 +21,8 @@ await cp(join(root, 'public'), join(output, 'public'), {
 	},
 });
 const copies = {
-	usd: 'usd-wasm/src', simready: 'modules/simready/src',
+	usd: 'usd-wasm/src', 'usd/bindings': bindingsDirectory(root),
+	simready: 'modules/simready/src',
 	three: 'node_modules/three', materialx: 'node_modules/@needle-tools/materialx',
 	'needle-engine': 'node_modules/@needle-tools/engine', spark: 'node_modules/@sparkjsdev/spark',
 	'rapier': 'node_modules/@dimforge/rapier3d-compat/dist',
@@ -30,9 +31,10 @@ const copies = {
 	'test-fixtures': 'usd-wasm/tests/fixtures',
 };
 for (const [target, source] of Object.entries(copies)) {
-	await cp(join(root, source), join(output, 'public', target), {
+	await cp(resolve(root, source), join(output, 'public', target), {
 		recursive: true, dereference: true, mode: constants.COPYFILE_FICLONE,
-		filter: path => !path.slice(join(root, source).length).split(/[\\/]/).includes('node_modules') && !path.endsWith('.DS_Store'),
+		filter: path => !(target === 'usd' && path === resolve(root, source, 'bindings'))
+			&& !path.slice(resolve(root, source).length).split(/[\\/]/).includes('node_modules') && !path.endsWith('.DS_Store'),
 	});
 }
 await cp(join(root, 'usd-wasm/scripts/corpus'), join(output, 'corpus'), {recursive: true, mode: constants.COPYFILE_FICLONE});
@@ -43,7 +45,7 @@ await writeFile(join(output, 'public', 'viewer-build.json'), JSON.stringify(view
 await writeFile(join(output, 'build.json'), JSON.stringify({
 	viewer: revision, simready: git(['-C', 'modules/simready', 'rev-parse', 'HEAD']),
 	dirty: git(['status', '--porcelain']).split('\n').filter(Boolean), createdAt: new Date().toISOString(),
-	wasm: JSON.parse(await readFile(join(root, 'usd-wasm/src/bindings/openusd-build-info.json'), 'utf8')),
+	wasm: JSON.parse(await readFile(join(bindingsDirectory(root), 'openusd-build-info.json'), 'utf8')),
 }, null, 2));
 await writeFile(join(output, 'package.json'), JSON.stringify({private: true, type: 'module', dependencies: {playwright: '1.60.0', 'gltf-validator': '2.0.0-dev.3.10'}}, null, 2));
 await stampBuild(output);

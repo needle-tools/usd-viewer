@@ -1,6 +1,6 @@
 const fastify = require('fastify')()
 const path = require('path')
-const { sparkRuntime, viewerBuild } = require('./scripts/viewer-build.cjs');
+const { bindingsDirectory, sparkRuntime, viewerBuild } = require('./scripts/viewer-build.cjs');
 const {runtimeCompressionGuard} = require('./scripts/precompressed-runtime')
 const { injectClientIpIntoAnalyticsTrackBody } = require('./scripts/analytics-proxy')
 
@@ -283,9 +283,10 @@ fastify.register(require('@fastify/static'), {
   setHeaders,
 });
 
-fastify.addHook('onRequest', runtimeCompressionGuard(path.join(__dirname, 'usd-wasm/src/bindings')));
+const bindingsRoot = bindingsDirectory(__dirname);
+fastify.addHook('onRequest', runtimeCompressionGuard(bindingsRoot));
 fastify.register(require('@fastify/static'), {
-  root: path.join(__dirname, 'usd-wasm/src/bindings'),
+  root: bindingsRoot,
   prefix: '/usd/bindings',
   preCompressed: true,
   setHeaders,

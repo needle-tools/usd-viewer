@@ -1,6 +1,10 @@
 const { cpSync, existsSync, readFileSync, rmSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 
+function bindingsDirectory(root) {
+  return resolve(root, process.env.USD_VIEWER_BINDINGS_DIR || 'usd-wasm/src/bindings');
+}
+
 function sparkRuntime(root) {
   if (process.env.USD_VIEWER_SPARK === '0') return;
   const packageDirectory = resolve(root, process.env.USD_VIEWER_SPARK_PACKAGE || 'node_modules/@ludicon/spark.js');
@@ -34,6 +38,7 @@ function viewerBuild(root, { revision = process.env.SOURCE_COMMIT, sparkTextures
   };
 }
 
+exports.bindingsDirectory = bindingsDirectory;
 exports.viewerBuild = viewerBuild;
 exports.sparkRuntime = sparkRuntime;
 exports.prepareSparkRuntime = prepareSparkRuntime;

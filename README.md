@@ -119,9 +119,52 @@ package. Files and Console load when opened. Embedded viewers can use `/runtime`
 `/three` and `/viewer/inspect`, then import `/editing`, `/viewer/repl` or
 `/viewer/download` on demand; see the package README for the loading boundary.
 
-## Build a custom OpenExec computation
+## Compiled OpenUSD plugins
 
-The viewer includes Balance Scale as a statically linked C++ computation. Open **Examples → Needle → OpenExec → Balance Scale** and scrub to frame 24 to see the load tilt the beam. The [worked example](usd-wasm/examples/openexec-balance/) includes the schema, C++ registration, CMake setup for both Wasm runtimes, and a Node check that edits the load.
+The standard viewer includes the [Balance Scale computation](usd-wasm/examples/openexec-balance/) as a static plugin. The [example build](usd-wasm/examples/openexec-balance/#rebuild-the-standard-viewer-with-balance-scale) shows how to link a computation directly into a viewer you distribute. Choose **Examples → Needle → OpenExec → Balance Scale** and scrub to frame 24 to see it tilt. Use the optional general host when your deployment needs to load independently built C++ plugins. One host can serve multiple plugins, including OpenExec computations, asset resolvers and file formats.
+
+### Build the general host
+
+Use the [Needle OpenUSD fork](https://github.com/needle-tools/OpenUSD) and Emscripten revisions recorded in the [runtime build metadata](usd-wasm/src/bindings/openusd-build-info.json). Start with two configured wasm32 Release build trees for the fork’s threaded Hydra bridge. Set `OPENUSD_SOURCE` to the fork checkout and `JSPI_BUILD` and `ASYNCIFY_BUILD` to the corresponding build directories. The bridge needs `PXR_BUILD_HD_EMSCRIPTEN=ON`, USD imaging, a monolithic static OpenUSD build and Wasm builds of its dependencies. Enable `PXR_BUILD_EXEC` for computation plugins. Each plugin can use the libraries and backends enabled in its host.
+
+Run these commands from the viewer repository root. The CMake include enables Emscripten’s general dynamic linker for the binding target. Build the JSPI tree and its dependencies with native Wasm exceptions (`-fwasm-exceptions`) and the Asyncify tree with `-fexceptions`. Configure these trees without the static balance example when building Balance as a side module.
+
+```sh
+host="$PWD/usd-wasm/plugin-sdk/host.cmake"
+cmake -S "$OPENUSD_SOURCE" -B "$JSPI_BUILD" -DPXR_EMSCRIPTEN_RUNTIME=JSPI -DCMAKE_PROJECT_usd_INCLUDE="$host"
+cmake --build "$JSPI_BUILD" --target emHdBindings.jspi
+cmake -S "$OPENUSD_SOURCE" -B "$ASYNCIFY_BUILD" -DPXR_EMSCRIPTEN_RUNTIME=ASYNCIFY -DCMAKE_PROJECT_usd_INCLUDE="$host"
+cmake --build "$ASYNCIFY_BUILD" --target emHdBindings
+```
+
+### Build a plugin against the host
+
+Compile the same C++ registration and implementation for each profile. Use the host’s Emscripten compiler, generated OpenUSD headers, dependency headers and exception ABI. Set `JSPI_DEPS` and `ASYNCIFY_DEPS` to the corresponding dependency prefixes containing the oneTBB headers. This example produces two independently loadable binaries from Balance Scale.
+
+```sh
+example="$PWD/usd-wasm/examples/openexec-balance"
+plugin="$PWD/.cache/plugins/openexecBalance"
+mkdir -p "$plugin"
+cp -R "$example/resources" "$plugin/"
+em++ -std=c++17 -DNDEBUG -Oz -pthread -fPIC -fwasm-exceptions -sSIDE_MODULE=1 \
+  -I"$JSPI_BUILD/include" -I"$JSPI_DEPS/include" "$example/balance.cpp" -o "$plugin/jspi.wasm"
+em++ -std=c++17 -DNDEBUG -Oz -pthread -fPIC -fexceptions -sSIDE_MODULE=1 \
+  -I"$ASYNCIFY_BUILD/include" -I"$ASYNCIFY_DEPS/include" "$example/balance.cpp" -o "$plugin/asyncify.wasm"
+```
+
+For your own plugin, supply your C++ sources and copy its `resources/plugInfo.json`, generated schema and other resources into the plugin directory. Keep the usual OpenUSD type and schema registrations. For a `"Type": "library"` descriptor, set `"LibraryPath": ""` in the web package. The viewer loads the selected profile’s binary at startup and OpenUSD discovers its metadata under `/usd/<plugin-directory>/resources`.
+
+### Run a viewer with plugins
+
+Stage the host and plugin directories into a fresh output directory. Pass additional plugin directories in dependency order. You can stage a new set against the same host binaries whenever a plugin changes.
+
+```sh
+bindings="$PWD/.cache/viewer-bindings"
+node usd-wasm/plugin-sdk/stage-host.mjs "$bindings" "$JSPI_BUILD" "$ASYNCIFY_BUILD" "$plugin"
+USD_VIEWER_BINDINGS_DIR="$bindings" npm start
+```
+
+Open **Balance Scale** in the gallery. To exercise the same staged plugin from Node, run `node "$example/node.mjs" "$bindings/index.js" asyncify`, or select `jspi` on a Node runtime with JSPI enabled. For a static deployment, set the same environment variable when running `npm run prepare:public`. An ordinary viewer build uses the bundled bindings. Plugin selection belongs to the deployment and is fixed before the first stage opens.
 
 ## Examples and render settings
 

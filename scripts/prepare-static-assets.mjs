@@ -1,12 +1,18 @@
 import { readFile, writeFile, stat } from 'node:fs/promises';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { bindingsDirectory } from './viewer-build.cjs';
+
+const bindings = bindingsDirectory(fileURLToPath(new URL('../', import.meta.url)));
+
 // Keep original assets available for clients without content-encoding support.
 // Fastify serves these lossless sidecars at the original asset URL.
 const sources = [
   new URL('../public/environments/neutral.hdr', import.meta.url),
   ...['emHdBindings', 'emHdBindings.jspi'].flatMap(name => ['js', 'wasm'].map(extension =>
-    new URL(`../usd-wasm/src/bindings/${name}.${extension}`, import.meta.url))),
+    pathToFileURL(join(bindings, `${name}.${extension}`)))),
 ];
 for (const source of sources) {
   const sourceStat = await stat(source);

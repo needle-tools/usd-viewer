@@ -695,6 +695,8 @@ export type GetUsdModuleOptions = {
  * ```
  */
 export function getUsdModule(opts?: GetUsdModuleOptions): Promise<USD>;
+/** Resolve the Wasm profile used to build companion modules for this runtime. */
+export function selectAsyncRuntime(opts?: GetUsdModuleOptions): "jspi" | "asyncify";
 export function getOpenUsdBuildInfo(USD: USD): OpenUsdBuildInfo;
 export function loadOpenUsdBuildInfo(opts?: GetUsdModuleOptions): Promise<OpenUsdBuildInfo>;
 
