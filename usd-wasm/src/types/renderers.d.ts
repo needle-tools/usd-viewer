@@ -43,6 +43,8 @@ export interface RenderModes {
   readonly backend: 'webgpu' | 'webgl' | undefined;
   readonly pathCanvas: HTMLCanvasElement;
   setMode(mode: RenderMode): Promise<void>;
+  /** Prepare visible scene resources for the selected raster mode on WebGPURenderer before presenting a frame. */
+  prepareFrame(camera?: Camera, signal?: AbortSignal): Promise<void>;
   resize(): void;
   render(camera?: Camera): void;
   dispose(): void;

@@ -4,6 +4,7 @@ export { configureNeedleAgxDisplay } from './needleAgxDisplay.js';
 export async function configureNeedleAgx(renderer) {
   return (await import('./needleAgx.js')).configureNeedleAgx(renderer);
 }
+import { createScenePreparation } from './scenePreparation.js';
 import { Vector2, Color, NoToneMapping } from 'three';
 import { createOrbitControlUpdater } from './orbitControls.js';
 
@@ -24,7 +25,9 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
   validateSettings(settings);
   const orbit = controls ? createOrbitControlUpdater(controls) : null; let lastControlTime = performance.now();
   let mode = 'basic', disposed = false, revision = 0;
-  let beauty, beautyPending, basic, basicPending, tracer, loop, sync, sourceCamera;
+  let beauty, basic, createBeauty, createBasic, tracer, loop, sync, sourceCamera;
+  let preparation;
+  const prepareVisible = createScenePreparation(scene);
   let pathDisplayDispose, helperOverlay, helperOverlayPending;
   let lastStatus = '';
   const pathCanvas = canvas || document.createElement('canvas');
@@ -55,11 +58,16 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
       .then(candidate=>{if(disposed)candidate.dispose();else helperOverlay=candidate;})
       .catch(error=>notify({status:'error',error:error.message})).finally(()=>helperOverlayPending=null);
   }
-  function releaseBeauty() {
-    beauty?.dispose();
-    beauty = undefined;
+  function releasePass(pass) {
+    if (!pass) return;
+    // A mode or camera change can retire attachments that compileAsync still uses.
+    if (preparation) {
+      const dispose = () => pass.dispose();
+      preparation.then(dispose, dispose);
+    } else pass.dispose();
   }
-  function releaseBasic() { basic?.dispose(); basic = undefined; }
+  function releaseBeauty() { releasePass(beauty); beauty = undefined; }
+  function releaseBasic() { releasePass(basic); basic = undefined; }
   function validatePath() {
     const issues = new Set();
     scene.traverseVisible(object => {
@@ -83,12 +91,28 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
   }
   async function prepareBeauty(activeCamera = camera) {
     if (!renderer.isWebGPURenderer) throw new Error('Beauty requires WebGPURenderer.');
-    const { createBeauty } = await import('./beauty.js');
+    ({ createBeauty } = await import('./beauty.js'));
     return createBeauty({ renderer, scene, camera: activeCamera, settings });
   }
   async function prepareBasic(activeCamera = camera) {
-    const { createBasic } = await import('./basic.js');
+    ({ createBasic } = await import('./basic.js'));
     return createBasic({ renderer, scene, camera: activeCamera, settings });
+  }
+
+  function scenePass(activeCamera) {
+    const pass = mode === 'beauty' ? beauty : basic;
+    if (!pass || pass.camera === activeCamera) return pass;
+    try {
+      const create = mode === 'beauty' ? createBeauty : createBasic;
+      const next = create({ renderer, scene, camera: activeCamera, settings });
+      if (mode === 'beauty') beauty = next;
+      else basic = next;
+      releasePass(pass);
+      return next;
+    } catch (error) {
+      if (mode === 'beauty') { releaseBeauty(); mode = 'basic'; }
+      notify({ status: 'error', error: error.message });
+    }
   }
 
   function createSync(api, engine, activeCamera) {
@@ -120,6 +144,7 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
     sourceCamera = activeCamera;
   }
   let pathApi;
+  if (settings.bloom) basic = await prepareBasic();
   return {
     get mode() { return mode; },
     get settings() { return { ...settings }; },
@@ -195,8 +220,18 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
         tracer.display.setSize(size.x, size.y);
       }
     },
+    async prepareFrame(activeCamera = camera, signal) {
+      while (preparation) await preparation.catch(() => {});
+      signal?.throwIfAborted();
+      if (disposed || mode === 'pathtraced' || !renderer.isWebGPURenderer) return;
+      const pass = scenePass(activeCamera);
+      preparation = prepareVisible(pass || activeCamera, activeCamera, root => pass
+        ? pass.prepare(signal, root) : renderer.compileAsync(root, activeCamera, scene, () => signal?.throwIfAborted()));
+      try { await preparation; }
+      finally { preparation = undefined; }
+    },
     render(activeCamera = camera) {
-      if (disposed) return;
+      if (disposed || preparation) return;
       if (!mode.startsWith('pathtraced')) helperOverlay?.hide();
       const now = performance.now(); orbit?.update(Math.min(0.1,Math.max(0,(now-lastControlTime)/1000))); lastControlTime=now;
       if (mode === 'pathtraced') {
@@ -205,31 +240,17 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
         if (sourceCamera !== activeCamera) { loop.removeSync(sync); makeSync(pathApi, activeCamera); loop.addSync(sync); }
         tracer.display.toneMappingExposure = renderer.toneMapping === NoToneMapping ? 1 : renderer.toneMappingExposure;
         loop.tick(); renderHelpers(activeCamera); notify();
-      } else if (mode === 'beauty') {
-        if (beauty?.camera !== activeCamera) {
-          if (!beautyPending) {
-            releaseBeauty(); const request = revision;
-            beautyPending = prepareBeauty(activeCamera).then(candidate => {
-              if (disposed || request !== revision) { candidate.dispose(); }
-              else beauty = candidate;
-            }).catch(error => { mode = 'basic'; notify({ error: error.message, status: 'error' }); }).finally(() => { beautyPending = undefined; });
-          }
-          renderer.render(scene, activeCamera); return;
-        }
-        beauty.render();
-      } else if (settings.bloom) {
-        if (basic?.camera !== activeCamera) {
-          if (!basicPending) {
-            releaseBasic(); const request = revision;
-            basicPending = prepareBasic(activeCamera).then(candidate => {
-              if (disposed || request !== revision || !settings.bloom) candidate.dispose();
-              else basic = candidate;
-            }).catch(error => notify({ error: error.message, status: 'error' })).finally(() => { basicPending = undefined; });
-          }
-          renderer.render(scene, activeCamera);
-        } else basic.render();
-      } else renderer.render(scene, activeCamera);
+      } else {
+        const pass = scenePass(activeCamera);
+        if (pass) pass.render();
+        else renderer.render(scene, activeCamera);
+      }
     },
-    dispose() { if (disposed) return; disposed = true; revision++; helperOverlay?.dispose(); orbit?.dispose(); releasePath(); releaseBeauty(); releaseBasic(); if (ownsCanvas) pathCanvas.remove(); else pathCanvas.hidden = originalHidden; },
+    dispose() {
+      if (disposed) return;
+      disposed = true; revision++;
+      helperOverlay?.dispose(); orbit?.dispose(); releasePath(); releaseBeauty(); releaseBasic();
+      if (ownsCanvas) pathCanvas.remove(); else pathCanvas.hidden = originalHidden;
+    },
   };
 }

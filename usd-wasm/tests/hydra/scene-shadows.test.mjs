@@ -100,3 +100,21 @@ test('MaterialX light ordering refreshes on changes, not every frame', async () 
     delete delegate.scenePrimitives['/Light'];await shadows.update(5);assert.equal(refreshes,4);
     shadows.dispose();
 });
+
+test('shadow bounds follow parent transforms and newly deformed geometry', async () => {
+    const {root, mesh, delegate, shadows} = setup();
+    const light = new DirectionalLight();
+    root.add(light);
+    delegate.scenePrimitives['/Light'] = {_object: light};
+    try {
+        await shadows.update(0);
+        assert.equal(shadows.bounds.max.x, 5);
+        root.position.x = 10;
+        shadows.refreshBounds();
+        assert.equal(shadows.bounds.max.x, 15);
+        mesh.geometry.translate(4, 0, 0);
+        shadows.refreshBounds();
+        assert.equal(shadows.bounds.min.x, 15);
+        assert.equal(shadows.bounds.max.x, 19);
+    } finally { shadows.dispose(); }
+});

@@ -194,6 +194,13 @@ function setGeometryAttribute(geometry, name, values, itemSize, copy = true) {
   return attribute;
 }
 
+// Keep a JS-owned snapshot: the incoming view points into reusable WASM memory.
+function copyFloatSample(previous, sample) {
+  if (previous?.length !== sample.length) return Float32Array.from(sample);
+  previous.set(sample);
+  return previous;
+}
+
 function updateMeshBounds(geometry, positions) {
   if (geometry.morphAttributes.position?.length) {
     geometry.computeBoundingBox();
@@ -1603,7 +1610,6 @@ class HydraMesh {
     this._reprStyle = 'surface';
     this._instancedMesh = null;
     this._wireObject = null;
-    this._instanceMatrix = new Matrix4();
     this._pendingMaterialIds = new Set();
 
     let material = new MeshStandardMaterial({
@@ -1777,7 +1783,14 @@ class HydraMesh {
       if (attributeName === 'normal') this._setNormalAttribute(values);
       else setGeometryAttribute(this._geometry, attributeName, values, dimension, false);
       if (attributeName === 'position') {
-        updateMeshBounds(this._geometry, values);
+        // A triangulated surface repeats each shared vertex at every corner.
+        // Scan the compact points when all are used. Unreferenced points must
+        // never enlarge culling, picking or shadow bounds.
+        updateMeshBounds(this._geometry, attribute.length === this._fullyReferencedLength ? attribute : values);
+        if (this._instancedMesh) {
+          this._instancedMesh.boundingBox = null;
+          this._instancedMesh.boundingSphere = null;
+        }
       }
     }
   }
@@ -1813,7 +1826,7 @@ class HydraMesh {
       this._refreshWireObject();
       return;
     }
-    this._points = Float32Array.from(points);
+    this._points = copyFloatSample(this._points, points);
     this.updateIndices(indices, coarseFaceParams, true);
   }
 
@@ -1855,7 +1868,10 @@ class HydraMesh {
         delete this._geometry.attributes.uv2;
         return;
       }
-      //this._geometry.setIndex( indicesArray );
+      const vertexCount = (this._points?.length || 0) / 3;
+      const used = new Uint8Array(vertexCount);
+      for (const index of this._indices) used[index] = 1;
+      this._fullyReferencedLength = used.includes(0) ? -1 : vertexCount * 3;
       this.updateOrder(this._points, 'position');
       this._applyNormalStateForGeometry();
       if (this._colors) {
@@ -1888,11 +1904,12 @@ class HydraMesh {
    * @param {Iterable<number>} matrix - The 4x4 matrix to set on the mesh.
    */
   setTransform(matrix) {
-    this._mesh.matrix.set(...matrix);
-    this._mesh.matrix.transpose();
+    this._mesh.matrix.fromArray(matrix);
+    this._mesh.matrixWorldNeedsUpdate = true;
     this._mesh.matrixAutoUpdate = false;
     if (this._wireObject) {
       this._wireObject.matrix.copy(this._mesh.matrix);
+      this._wireObject.matrixWorldNeedsUpdate = true;
       this._wireObject.matrixAutoUpdate = this._mesh.matrixAutoUpdate;
     }
   }
@@ -1925,12 +1942,8 @@ class HydraMesh {
     this._mesh.visible = false;
     this._applyVisibilityState();
 
-    for (let i = 0; i < instanceCount; i++) {
-      const offset = i * 16;
-      this._instanceMatrix.set(...Array.from(matrices.slice(offset, offset + 16)));
-      this._instanceMatrix.transpose();
-      this._instancedMesh.setMatrixAt(i, this._instanceMatrix);
-    }
+    // USD's row-vector matrices already have the memory order Three expects here.
+    this._instancedMesh.instanceMatrix.array.set(matrices);
     this._instancedMesh.instanceMatrix.needsUpdate = true;
     this._instancedMesh.computeBoundingBox?.();
     this._instancedMesh.computeBoundingSphere?.();
@@ -2114,7 +2127,7 @@ class HydraMesh {
       this._hasAuthoredNormals = false;
       this._orderedNormals = undefined;
       this._constantNormal = undefined;
-      this._indexedNormals = Float32Array.from(normals);
+      this._indexedNormals = copyFloatSample(this._indexedNormals, normals);
       this.updateOrder(this._indexedNormals, 'normal');
     });
   }
@@ -2429,7 +2442,7 @@ class HydraMesh {
     return timeHydraUpdate(`Hydra updatePoints ${this.usdPath}`, () => {
       this._invalidateGeneratedTangents();
       const positionCount = this._geometry.getAttribute('position')?.count;
-      this._points = Float32Array.from(points);
+      this._points = copyFloatSample(this._points, points);
       this.updateOrder(this._points, 'position');
       if (positionCount !== this._geometry.getAttribute('position')?.count ||
           !this._geometry.hasAttribute('normal')) {

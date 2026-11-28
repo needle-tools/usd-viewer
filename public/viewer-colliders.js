@@ -120,7 +120,7 @@ export function createColliderOverlay({parent, snapshot, simulation, nativeColli
 	return {
 		group,
 		update() {
-			if (worldSpace) {parent.updateWorldMatrix(true, false); group.matrix.copy(parent.matrixWorld).invert();}
+			if (worldSpace) {parent.updateWorldMatrix(true, false); group.matrix.copy(parent.matrixWorld).invert(); group.matrixWorldNeedsUpdate = true;}
 			for (const update of bindings) update();
 			group.updateWorldMatrix(true, true);
 		},

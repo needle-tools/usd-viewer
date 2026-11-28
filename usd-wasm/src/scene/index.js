@@ -54,14 +54,23 @@ export async function inspectStage(stage, time = 0, options = {}) {
       }
     });
     const visibility = prim.GetAttribute('visibility');
-    let visible = true, imageable = false;
-    try { imageable = visibility.IsValid(); if (imageable) visible = await visibility.Get(time) !== 'invisible'; }
+    let visible = true, visibilityMayVary = false;
+    const imageable = visibility.IsValid();
+    try {
+      if (imageable) {
+        visible = await visibility.Get(time) !== 'invisible';
+        if (visibility.HasAuthoredValueOpinion?.() !== false) {
+          const source = await visibility.GetResolveInfo?.(time);
+          visibilityMayVary = source?.valueSourceMightBeTimeVarying ?? true;
+        }
+      }
+    }
     finally { visibility.delete?.(); }
     const flags=primCompositionFlags(prim);
     const type = prim.GetTypeName();
     return { ...flags, prototypeInstanceCount:counts.get(flags.prototypePath || path) || 0, path, name: prim.GetName(), type,
       ...(type === 'Camera' ? {displayName: prim.GetDisplayName?.()} : {}),
-      specifier: (prim.GetSpecifier?.() || '').replace(/^SdfSpecifier/, '').toLowerCase(), active: prim.IsActive(), visible, imageable, loaded: prim.IsLoaded(),
+      specifier: (prim.GetSpecifier?.() || '').replace(/^SdfSpecifier/, '').toLowerCase(), active: prim.IsActive(), visible, visibilityMayVary, imageable, loaded: prim.IsLoaded(),
       payload: prim.HasAuthoredPayloads(), reference: prim.HasAuthoredReferences(), purpose: await prim.ComputePurpose?.() || 'default', variants };
   };
   let prims=await readVectorAsync(stage.TraverseAllWithInstanceProxies?.(options.expandedInstances ?? null) || stage.TraverseAll(),readPrim);

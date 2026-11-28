@@ -1,4 +1,4 @@
-import {test, expect} from './test';
+import {test, expect, imageDifference} from './test';
 import {stageReady} from './workbench-menus';
 import {writeFile} from 'node:fs/promises';
 
@@ -125,4 +125,86 @@ test('animated hover coalesces pointer bursts and excludes hidden geometry', asy
   expect(metrics.hiddenRays).toBe(0);
   expect(metrics.burstMs).toBeLessThan(75);
   expect(metrics.playing).toBe(true);
+});
+
+for (const [mode, bloom, backend] of [
+  ['basic', false, 'webgpu'], ['basic', true, 'webgpu'], ['beauty', false, 'webgpu'],
+  ['beauty', true, 'webgpu'], ['beauty', true, 'webgl'],
+] as const) test(`${backend} ${mode} (bloom ${bloom}): a cold timeline seek holds the image and presents the released frame`, async ({page}) => {
+  await page.goto(`/?viewer=three&backend=${backend}&render=${mode}&file=${encodeURIComponent(file)}`);
+  await stageReady(page);
+  await page.evaluate(async bloom => {
+    const w = window as any;
+    w.usdHydra.setPlaying(false);
+    await w.usdHydra.setTime(1);
+    await w.usdRenderModes.setSettings({bloom});
+    w.usdWorkbench.openPanel('timeline');
+  }, bloom);
+  const slider = page.getByRole('slider', {name: 'Time code', exact: true});
+  await expect(slider).toBeVisible();
+  const actualBackend = await page.evaluate(() => (window as any).usdRenderModes.backend);
+  test.skip(backend === 'webgpu' && actualBackend !== backend, 'WebGPU is unavailable.');
+  expect(actualBackend).toBe(backend);
+  await page.evaluate(() => {
+    const w = window as any;
+    const draw = w.renderUsdFrame, r = w.renderer;
+    w.drawnTimes = [];
+    w.renderUsdFrame = () => { draw(); w.drawnTimes.push(w.usdHydra.renderedTime); };
+    // Compare the scene passes actually drawn and prepared, including their attachments.
+    const passKey = () => JSON.stringify([r.getRenderTarget()?.texture.uuid, r.getMRT()?.uuid, r.contextNode.uuid, r.opaque, r.transparent]);
+    w.drawPasses = new Set();
+    w.preparedPasses = new Set();
+    const render = r.render.bind(r), compile = r.compileAsync.bind(r);
+    r.render = (scene: any, camera: any) => {
+      if (scene === w.scene) w.drawPasses.add(passKey());
+      return render(scene, camera);
+    };
+    r.compileAsync = async (...args: unknown[]) => {
+      w.preparedPasses.add(passKey());
+      if (!w.resumePreparation) await new Promise<void>(resolve => { w.resumePreparation = resolve; });
+      return compile(...args);
+    };
+  });
+  await page.waitForFunction(() => (window as any).drawnTimes.includes(1));
+  const viewport = page.locator('canvas.usd-viewer-three-canvas');
+  const box = (await slider.boundingBox())!;
+  const move = (fraction: number) => page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2);
+  await move(0.15);
+  await page.mouse.down();
+  await page.waitForFunction(() => !!(window as any).resumePreparation);
+  const initial = await viewport.screenshot();
+  await move(0.2);
+  await move(0.25);
+  await page.mouse.up();
+  const target = Number(await slider.inputValue());
+  expect(target).toBeGreaterThan(20);
+  expect((await viewport.screenshot()).equals(initial)).toBe(true);
+  await page.evaluate(() => (window as any).resumePreparation());
+  await page.waitForFunction(target => (window as any).drawnTimes.includes(target), target);
+  const passes = await page.evaluate(() => {
+    const w = window as any;
+    return {mode: w.usdRenderModes.mode, drawn: [...w.drawPasses].sort(), prepared: [...w.preparedPasses].sort()};
+  });
+  expect(passes.mode).toBe(mode);
+  expect(passes.prepared).toEqual(passes.drawn);
+  if (mode === 'beauty') await page.evaluate(async () => {
+    for (let i = 0; i < 16; i++) await new Promise(requestAnimationFrame);
+  });
+  const presented = await viewport.screenshot();
+  expect(presented.equals(initial)).toBe(false);
+  expect(await page.evaluate(() => [...new Set((window as any).drawnTimes)])).toEqual([1, target]);
+  await page.evaluate(async target => {
+    const w = window as any;
+    await w.usdHydra.setTime(1);
+    await w.usdHydra.setTime(target);
+    w.renderUsdFrame();
+  }, target);
+  if (mode === 'beauty') {
+    // GI and temporal antialiasing continue to converge even on a paused frame.
+    const moved = await imageDifference(page, initial, presented);
+    expect(moved).toBeGreaterThan(100);
+    await expect.poll(async () => imageDifference(page, presented, await viewport.screenshot())).toBeLessThan(moved / 3);
+  } else {
+    expect((await viewport.screenshot()).equals(presented)).toBe(true);
+  }
 });

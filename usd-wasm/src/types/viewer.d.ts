@@ -57,6 +57,8 @@ export function mountStagePanel(options: {
   stateKey?: string;
   /** USD prim path of the camera selected when the panel opens. */
   initialCamera?: string;
+  /** Present a timeline seek. The signal cancels preparation of a superseded frame. Defaults to handle.setTime. */
+  seekTime?: (timeCode: number, signal: AbortSignal) => Promise<void>;
   onSelect?: (path: string, items: readonly SelectionItem[]) => void;
   onPickModeChange?: (mode: 'prim' | 'instance' | 'subset') => void;
   onHover?: (path: string | null) => void;

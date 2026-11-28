@@ -20,6 +20,19 @@ import {localPath, assetList, remoteRoot} from './remote-assets.mjs';
 
 export * from '@playwright/test';
 
+export async function imageDifference(page: Page, before: Buffer, after: Buffer) {
+    return page.evaluate(async ([a, b]: string[]) => {
+        async function decode(value: string) {
+            const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + value)).blob());
+            const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+            const ctx = canvas.getContext('2d')!; ctx.drawImage(bitmap, 0, 0); return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        }
+        const left = await decode(a), right = await decode(b); let changed = 0;
+        for (let i = 0; i < left.length; i += 4) if (Math.abs(left[i] - right[i]) + Math.abs(left[i + 1] - right[i + 1]) + Math.abs(left[i + 2] - right[i + 2]) > 15) changed++;
+        return changed;
+    }, [before.toString('base64'), after.toString('base64')]);
+}
+
 export async function screenshotPixel(element: Locator, point: [number, number] | 'center') {
   const png = (await element.screenshot()).toString('base64');
   return element.page().evaluate(async ({png, point}) => {

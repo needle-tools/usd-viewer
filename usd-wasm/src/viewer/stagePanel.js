@@ -1,3 +1,4 @@
+import {createTimelineRuler} from './timelineRuler.js';
 import {resolveHierarchyVisibility} from '../scene/hierarchy.js';
 import { installViewerStyle } from './style.js';
 import { transportIcon, viewerIcon, primIcon } from './icons.js';
@@ -36,7 +37,7 @@ function cameraChoices(cameras, prims) {
 
 let inspectorId = 0;
 /** Plain DOM panels can be hosted in Dockview or embedded without a framework. Native handles remain owned by Hydra. */
-export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
+export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, seekTime = time => handle.setTime(time), initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
   if (style) installViewerStyle();
   let disposed = false, editing = false, activeCamera = initialCamera, currentPurpose = 'default,render', frame, info, selectedPath = '';
   let collapsed = new Set(), expandedInstances = new Set(), showPrototypes = false;
@@ -224,6 +225,27 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   const treeRows = new Map();
   const text = (element,value) => {if(element.textContent!==value)element.textContent=value;};
   const glyph = (element,name) => {if(element.dataset.glyph!==name){element.replaceChildren(viewerIcon(name));element.dataset.glyph=name;}};
+  function setActionState(button, label, pressed, icon) {
+    glyph(button, icon);
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(pressed));
+    button.title = label;
+  }
+  function updateRowVisibility(prim) {
+    const row = treeRows.get(prim.path);
+    if (!row) return;
+    const {entry, button, icon, visibility} = row;
+    const description = [row.description, prim.hiddenBy && `Hidden by ${prim.hiddenBy}`].filter(Boolean).join(' · ');
+    icon.title = description;
+    button.title = `${prim.path}\n${description}`;
+    button.setAttribute('aria-description', description);
+    entry.dataset.visible = String(prim.visible);
+    const inherited = !prim.visible && prim.localVisible;
+    const label = `${prim.visible ? 'Hide' : 'Show'} ${prim.path}`;
+    visibility.dataset.inherited = String(inherited);
+    setActionState(visibility, label, prim.visible, prim.visible ? 'visibility' : 'visibility_off');
+    if (inherited) visibility.title += `\nHidden by ${prim.hiddenBy}`;
+  }
   function drawTree(focusPath) {
     const scrollTop = tree.scrollTop; if (!info) return;
     let cursor = tree.firstElementChild;
@@ -250,8 +272,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       } else if(cached.loadState)cached.loadState.hidden=true;
       const purposeIncluded=(handle.includedPurposes || currentPurpose.split(',')).includes(prim.purpose || 'default');
       entry.dataset.instance=String(prim.instance);entry.dataset.instanceProxy=String(prim.instanceProxy);entry.dataset.prototype=String(prim.prototype);entry.dataset.defined=String(prim.defined);entry.dataset.abstract=String(prim.abstract);
-      entry.dataset.purposeIncluded=String(purposeIncluded); entry.dataset.loaded = String(prim.loaded); entry.dataset.active = String(prim.active); entry.dataset.visible = String(prim.visible); entry.dataset.selected = String(selectedInTree(prim.path));
-      button.type = 'button'; button.title = prim.path; button.dataset.primPath = prim.path;
+      entry.dataset.purposeIncluded=String(purposeIncluded); entry.dataset.loaded = String(prim.loaded); entry.dataset.active = String(prim.active); entry.dataset.selected = String(selectedInTree(prim.path));
+      button.type = 'button'; button.dataset.primPath = prim.path;
       button.setAttribute('role', 'treeitem'); button.setAttribute('aria-selected', String(selectedInTree(prim.path)));
       button.setAttribute('aria-level', String(prim.path.split('/').length - 1)); if (hasChildren) button.setAttribute('aria-expanded', String(expanded)); else button.removeAttribute('aria-expanded');
       button.style.paddingLeft = `${6 + (prim.path.split('/').length - 2) * 13}px`;
@@ -263,30 +285,26 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
         cached.instanceBadge.hidden=false;glyph(cached.instanceBadge,badgeKind);
         cached.instanceBadge.title=prim.instance?`Instance of ${prim.prototypePath} · ${prim.prototypeInstanceCount} shared instances`:prim.instanceProxy?`Shared instance child · ${prim.prototypePrimPath}`:'Shared prototype child (read-only)';
       }else if(cached.instanceBadge)cached.instanceBadge.hidden=true;
-      const description = [prim.prototype?'Prototype':prim.type || 'Untyped prim', prim.specifier, !prim.defined && !prim.inPrototype && 'Not fully defined', prim.abstract && 'Abstract (not drawn)', !prim.active && 'Inactive (children are not composed)', prim.instance && `Instance of ${prim.prototypePath} · ${prim.prototypeInstanceCount} shared instances`, prim.instanceable && !prim.instance && 'Instanceable (no shared prototype)', prim.instanceProxy && `Instance proxy (read-only) · ${prim.prototypePrimPath}`, prim.inPrototype && 'Generated prototype (read-only)', !prim.loaded && 'Payload unloaded', prim.hiddenBy && `Hidden by ${prim.hiddenBy}`, prim.purpose && prim.purpose !== 'default' && `Purpose: ${prim.purpose}`, !purposeIncluded && 'Excluded by view purpose'].filter(Boolean).join(' · ');
-      icon.title = description; button.title = `${prim.path}\n${description}`;
-      button.dataset.specifier = prim.specifier; button.setAttribute('aria-description', description);
+      cached.description = [prim.prototype?'Prototype':prim.type || 'Untyped prim', prim.specifier, !prim.defined && !prim.inPrototype && 'Not fully defined', prim.abstract && 'Abstract (not drawn)', !prim.active && 'Inactive (children are not composed)', prim.instance && `Instance of ${prim.prototypePath} · ${prim.prototypeInstanceCount} shared instances`, prim.instanceable && !prim.instance && 'Instanceable (no shared prototype)', prim.instanceProxy && `Instance proxy (read-only) · ${prim.prototypePrimPath}`, prim.inPrototype && 'Generated prototype (read-only)', !prim.loaded && 'Payload unloaded', prim.purpose && prim.purpose !== 'default' && `Purpose: ${prim.purpose}`, !purposeIncluded && 'Excluded by view purpose'].filter(Boolean).join(' · ');
+      button.dataset.specifier = prim.specifier;
       text(name,prim.name);text(type,prim.type);
       type.title = prim.type;
-      function toggleState(kind, on, off, checked, glyph, change) {
+      function toggleButton(kind, change) {
         let button=cached[kind];if(!button){button=node('button','usd-tree-action');button.type='button';cached[kind]=button;entry.append(button);}
-        if(button.dataset.glyph!==glyph){button.replaceChildren(viewerIcon(glyph));button.dataset.glyph=glyph;}
         button.dataset.primAction = kind;
-        button.setAttribute('aria-pressed', String(checked)); button.setAttribute('aria-label', `${checked ? off : on} ${prim.path}`); button.title = `${checked ? off : on} ${prim.path}`;
-        button.disabled=editing;
         button.onclick = async () => { await edit(() => change(button.getAttribute('aria-pressed') !== 'true')); tree.querySelector(`[data-prim-path="${CSS.escape(prim.path)}"]`)?.parentElement.querySelector(`[data-prim-action="${kind}"]`)?.focus({preventScroll:true}); }; return button;
       }
-      const visibility = toggleState('visibility', 'Show', 'Hide', prim.visible, prim.visible ? 'visibility' : 'visibility_off', async value => {
+      const visibility = toggleButton('visibility', async value => {
         await setPrimVisible(authoringHandle, prim.path, value);
         const purposes = handle.includedPurposes || currentPurpose.split(',');
         if(value && prim.purpose && !purposes.includes(prim.purpose)) {
           await handle.setIncludedPurposes([...purposes,prim.purpose]); currentPurpose=[...purposes,prim.purpose].join(',');
         }
       });
-      visibility.dataset.inherited=String(!prim.visible && prim.localVisible === true);
-      if(visibility.dataset.inherited==='true')visibility.title+=`\nHidden by ${prim.hiddenBy}`;
+      updateRowVisibility(prim);
       visibility.disabled = editing || !prim.active || !prim.imageable || !prim.loaded || prim.instanceProxy || prim.inPrototype; visibility.dataset.unavailable = String(!prim.active || !prim.imageable || !prim.loaded || prim.instanceProxy || prim.inPrototype);
-      const activation = toggleState('activation', 'Activate', 'Deactivate', prim.active, prim.active ? 'power_settings_new' : 'block', value => setPrimActive(authoringHandle, prim.path, value));
+      const activation = toggleButton('activation', value => setPrimActive(authoringHandle, prim.path, value));
+      setActionState(activation, `${prim.active ? 'Deactivate' : 'Activate'} ${prim.path}`, prim.active, prim.active ? 'power_settings_new' : 'block');
       activation.disabled=editing || prim.instanceProxy || prim.inPrototype; activation.dataset.unavailable=String(!!(prim.instanceProxy || prim.inPrototype));
       function toggleBranch() {
         if(lazyBranch) {
@@ -330,7 +348,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   }
   document.fonts?.ready.then(()=>{if(!disposed)fitTypes();});
   search.oninput = () => { persist(); void refresh().catch(error=>{if(!disposed)status.textContent=error.message;}); };
-  let refreshRevision = 0, sampling;
+  let refreshRevision = 0, sampling, animatedVisibility = [];
   function refreshSampledState(time = handle.getTime?.() || 0) {
     if (disposed || !isCurrent()) return Promise.resolve();
     if (sampling) return sampling;
@@ -339,8 +357,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     sampling = handle.readStage(async () => {
       if (disposed || !isCurrent() || revision !== refreshRevision) return [];
       const values = [];
-      for (const item of currentInfo?.prims || []) {
-        if (!item.imageable) continue;
+      for (const item of animatedVisibility) {
         const prim = stage.GetPrimAtPath(item.path);
         let attribute;
         try {
@@ -351,9 +368,11 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       return values;
     }).then(values => {
       if (disposed || !isCurrent() || revision !== refreshRevision || time !== (handle.getTime?.() || 0)) return;
-      showProperties(selectedPath, false);
-      for (const [item,visible] of values)item.localVisible=visible;
-      resolveHierarchyVisibility(currentInfo.prims);drawTree();
+      inspector.refresh();
+      if (values.some(([item, visible]) => item.localVisible !== visible)) {
+        for (const [item, visible] of values) item.localVisible = visible;
+        resolveHierarchyVisibility(currentInfo.prims, updateRowVisibility);
+      }
       inspectedTime = time;
     }).catch(error => { if (!disposed && isCurrent()) status.textContent = error.message; })
       .finally(() => { sampling = undefined; });
@@ -368,7 +387,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     });
     if (nextInfo && usd) nextInfo.layers = await readStageLayers(handle, usd);
     if (disposed || !isCurrent() || revision !== refreshRevision || !nextInfo) return;
-    info = nextInfo; inspectedTime = time; primPaths = new Set(info.prims.map(prim => prim.path)); updateTimeline(info.time); onStage(info);
+    info = nextInfo; animatedVisibility = info.prims.filter(item => item.visibilityMayVary); inspectedTime = time; primPaths = new Set(info.prims.map(prim => prim.path)); updateTimeline(info.time); onStage(info);
     if (!saved.initialized) { if (!saved.collapsed) for (const prim of info.prims) if (['Looks', 'Materials'].includes(prim.name)) collapsed.add(prim.path); saved.initialized = true; }
     for (const group of [view, variants, payloads, layers]) group.replaceChildren(...(group === containers?.view ? [] : [group.firstElementChild]));
     authoredCameras = stageCameras(scene);
@@ -408,10 +427,14 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     inspectedTime = time;
   }
   const timeline = node('div', 'usd-timeline');
-  let rulerObserver, rulerFrame, rangeKey = '';
+  let ruler, rangeKey = '';
+  let activeSeek;
   function updateTimeline(range) {
-    const key = JSON.stringify(range); if (key === rangeKey) return; rangeKey = key;
-    cancelAnimationFrame(frame); cancelAnimationFrame(rulerFrame); rulerObserver?.disconnect(); timeline.remove(); timeline.replaceChildren();
+    const key = JSON.stringify(range);
+    if (key === rangeKey) return;
+    rangeKey = key;
+    activeSeek?.abort();
+    cancelAnimationFrame(frame); ruler?.dispose(); timeline.remove(); timeline.replaceChildren();
     if (!range || range.end <= range.start) { handle.setPlaying(false); return; }
     const first=range.start,last=range.end;
     let pendingTime, requestedTime, seeking=false, scrubbing=false, editingFrame=false;
@@ -419,48 +442,65 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     function transportButton(label,icon,action) {const button=node('button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(transportIcon(icon));button.onclick=action;transport.append(button);return button;}
     const clamp=value=>Math.max(first,Math.min(last,value));
     async function seek() {
-      if (seeking) return;seeking=true;
-      try {while(pendingTime!==undefined&&!disposed&&isCurrent()){const time=pendingTime;pendingTime=undefined;await handle.setTime(time);}if(!handle.isPlaying())await refreshSampledState();}
-      catch(error){status.textContent=error.message;}
-      finally{seeking=false;}
+      if (seeking) return;
+      seeking = true;
+      try {
+        while (pendingTime !== undefined && !disposed && isCurrent() && key === rangeKey) {
+          const time = pendingTime;
+          pendingTime = undefined;
+          const controller = new AbortController();
+          activeSeek = controller;
+          try {
+            await seekTime(time, controller.signal);
+          } catch (error) {
+            if (!controller.signal.aborted) throw error;
+          } finally {
+            if (activeSeek === controller) activeSeek = undefined;
+          }
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        seeking = false;
+      }
     }
-    function requestTime(value) {if(!Number.isFinite(value))return;handle.setPlaying(false);requestedTime=pendingTime=clamp(value);slider.value=String(requestedTime);frameInput.value=String(requestedTime);void seek();}
+    function requestTime(value) {
+      if (!Number.isFinite(value)) return;
+      if (!scrubbing) activeSeek?.abort();
+      handle.setPlaying(false);
+      requestedTime = pendingTime = clamp(value);
+      ruler.setTime(requestedTime, true);
+      frameInput.value = String(Number(requestedTime.toFixed(2)));
+      void seek();
+    }
     const firstButton=transportButton('First frame','first_page',()=>requestTime(first));
     const previousButton=transportButton('Previous frame','chevron_left',()=>requestTime((requestedTime??handle.getTime())-1));
     const play=transportButton('Play or pause','play_arrow',()=>handle.setPlaying(!handle.isPlaying()));
     const nextButton=transportButton('Next frame','chevron_right',()=>requestTime((requestedTime??handle.getTime())+1));
     const lastButton=transportButton('Last frame','last_page',()=>requestTime(last));
-    const frameInput=node('input','usd-time-frame');frameInput.type='number';frameInput.min=first;frameInput.max=last;frameInput.step='1';frameInput.setAttribute('aria-label','Current frame');frameInput.onfocus=()=>{editingFrame=true;};frameInput.onblur=()=>{editingFrame=false;};frameInput.onchange=()=>requestTime(Number(frameInput.value));
-    const track=node('div','usd-time-track'),ticks=node('div','usd-time-ticks');ticks.setAttribute('aria-hidden','true');
-    const slider=node('input');slider.type='range';slider.min=first;slider.max=last;slider.step='any';slider.setAttribute('aria-label','Time code');
-    slider.onpointerdown=()=>{scrubbing=true;handle.setPlaying(false);};slider.onpointerup=slider.onpointercancel=()=>{scrubbing=false;};slider.onblur=()=>{scrubbing=false;};slider.oninput=()=>requestTime(Number(slider.value));
-    track.append(ticks,slider);timeline.append(transport,frameInput,track);(containers?.timeline||container).append(timeline);
-    function ruler(){
-      const target=(last-first)/Math.max(1,Math.floor(track.clientWidth/64));
-      const power=10**Math.floor(Math.log10(target));
-      let step=Math.max(last-first>=1?1:0, [1,2,5,10].find(n=>n*power>=target)*power);
-      // A narrow viewport can put every nice tick outside the authored range.
-      // Keep the coarsest regular spacing that still supplies two useful labels.
-      for(let attempt=0;attempt<12 && Math.floor(last/step)-Math.ceil(first/step)+1<2 && step>(last-first>=1?1:0);attempt++){
-        const scale=10**Math.floor(Math.log10(step)),unit=step/scale;
-        step=Number((Math.max(last-first>=1?1:0,(unit>5?5:unit>2?2:unit>1?1:.5)*scale)).toPrecision(12));
-      }
-      const labels=[];
-      for(let value=Math.ceil(first/step)*step;value<=last+step*1e-6;value+=step){
-        const tick=node('span','',String(Number(value.toPrecision(10)))), fraction=(value-first)/(last-first);
-        tick.style.left=`${fraction*100}%`;
-        if(fraction<=0){tick.style.transform='none';tick.dataset.edge='start';}
-        else if(fraction>=1){tick.style.transform='translateX(-100%)';tick.dataset.edge='end';}
-        labels.push(tick);
-      }
-      ticks.replaceChildren(...labels);
+    const frameInput=node('input','usd-time-frame');frameInput.type='number';frameInput.min=first;frameInput.max=last;frameInput.step='any';frameInput.setAttribute('aria-label','Current frame');frameInput.onfocus=()=>{editingFrame=true;};frameInput.onblur=()=>{editingFrame=false;};frameInput.onchange=()=>requestTime(Number(frameInput.value));
+    function finishScrub() {
+      scrubbing = false;
+      if (pendingTime !== undefined) activeSeek?.abort();
     }
-    rulerObserver=new ResizeObserver(()=>{cancelAnimationFrame(rulerFrame);rulerFrame=requestAnimationFrame(ruler);});rulerObserver.observe(track);
+    ruler = createTimelineRuler(first, last, {
+      seek: requestTime,
+      beginScrub() { scrubbing = true; handle.setPlaying(false); },
+      endScrub: finishScrub,
+      togglePlayback() { handle.setPlaying(!handle.isPlaying()); },
+    });
+    timeline.append(transport,frameInput,ruler.element);
+    (containers?.timeline||container).append(timeline);
     let wasPlaying;
     function tick() {
       if(disposed||!isCurrent())return;
       const time=handle.getTime(),playing=handle.isPlaying();
-      if(!seeking&&pendingTime===undefined&&!scrubbing){requestedTime=undefined;slider.value=String(time);if(!editingFrame)frameInput.value=String(Number(time.toFixed(2)));}
+      if (!seeking && pendingTime === undefined && !scrubbing) {
+        requestedTime = undefined;
+        ruler.setTime(time, playing);
+        const displayTime = String(Number(time.toFixed(2)));
+        if (!editingFrame && frameInput.value !== displayTime) frameInput.value = displayTime;
+      }
       if(!playing&&!seeking&&pendingTime===undefined&&!scrubbing&&time!==inspectedTime)refreshSampledState(time);
       if(playing!==wasPlaying){play.replaceChildren(transportIcon(playing?'pause':'play_arrow'));play.title=playing?'Pause (Space)':'Play (Space)';play.setAttribute('aria-pressed',String(playing));wasPlaying=playing;}
       firstButton.disabled=previousButton.disabled=time<=first;lastButton.disabled=nextButton.disabled=time>=last;
@@ -471,7 +511,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   await refresh();
   return { refresh, selectPrim, selectMany, navigate, edit: action => edit(() => authoringHandle.editStage(action), {rethrow: true}),
     get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); }, get selectedPath(){return selectedPath;}, dispose() {
-    if (disposed) return; disposed = true; cancelAnimationFrame(frame); cancelAnimationFrame(rulerFrame); rulerObserver?.disconnect(); selectCamera('');
+    if (disposed) return; disposed = true; activeSeek?.abort(); cancelAnimationFrame(frame); ruler?.dispose(); selectCamera('');
     inspector.dispose(); panel.remove(); toggle.remove(); timeline.remove(); containers?.view?.replaceChildren(); for (const group of sections) group.remove(); setCamera(camera); onStage(null);
   } };
 }

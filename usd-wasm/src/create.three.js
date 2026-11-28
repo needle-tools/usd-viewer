@@ -474,15 +474,16 @@ async function createScopedThreeHydra(config, lifetime) {
     let sceneRevision = 0, completedTimeCode = 0, stageEditQueue = Promise.resolve();
     let exportSequence = 0;
     let playing = config.autoPlay === true;
-    const finishDraw = () => {
-        completedTimeCode = currentTimeCode;
-        renderInterface.endHydraDraw?.();
-        return shadows?.update(currentTimeCode);
-    };
-    const draw = (force = false) => {
+    const draw = (force = false, waitForGeometry = false) => {
         if (disposed || drawInFlight || driver.isDeleted() || (editInFlight && !force)) {
             return drawPromise;
         }
+        const finishDraw = async () => {
+            completedTimeCode = currentTimeCode;
+            renderInterface.endHydraDraw?.();
+            if (waitForGeometry) await renderInterface.waitForRprimsReady();
+            return shadows?.update(currentTimeCode);
+        };
 
         try {
             renderInterface.beginHydraDraw?.();
@@ -713,9 +714,7 @@ async function createScopedThreeHydra(config, lifetime) {
             }
             await waitForDrawCompletion();
             setHydraTime(timeCode);
-            await draw(true);
-            await renderInterface.waitForRprimsReady();
-            shadows.refreshBounds();
+            await draw(true, true);
         },
         getTime: () => currentTimeCode,
         setPlaying: (value) => {
@@ -792,7 +791,7 @@ async function createScopedThreeHydra(config, lifetime) {
                     sceneRevision++;
                     if (!disposed && !driver.isDeleted()) {
                         editInFlight = false;
-                        try { await draw(true); await renderInterface.waitForRprimsReady(); shadows.refreshBounds(); }
+                        try { await draw(true, true); }
                         catch (error) { if (!failed) {failure = error; failed = true;} }
                     }
                     if (failed) throw failure;

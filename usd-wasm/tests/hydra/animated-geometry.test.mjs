@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Group} from 'three';
+import {Group, Matrix4} from 'three';
 import {ThreeRenderDelegateInterface} from '../../src/hydra/ThreeJsRenderDelegate.js';
 
 test('deforming mesh keeps static attributes while wire overlays follow the new surface', () => {
@@ -66,4 +66,22 @@ test('a corrected face-varying UV sample makes the mesh drawable on its next com
   delegate.CommitResources();
   assert.equal(mesh._mesh.visible, true);
   delegate.dispose();
+});
+
+test('animated bounds follow referenced vertices for meshes and their instances', () => {
+  const delegate = new ThreeRenderDelegateInterface({usdRoot: new Group()});
+  try {
+    const mesh = delegate.createRPrim('mesh', '/Skin');
+    const points = [0,0,0, 1,0,0, 0,1,0, 30,0,0];
+    mesh.updateGeometry(points, [0,1,2, 1,3,2]);
+    mesh.setInstanceTransforms(new Matrix4().makeTranslation(10,0,0).elements, 1);
+    assert.equal(mesh._instancedMesh.boundingBox.max.x, 40);
+    mesh.updateGeometry(points, [0,1,2, 2,1,0]);
+    points[3] = 2;
+    mesh.updatePoints(points);
+    assert.equal(mesh._geometry.boundingBox.max.x, 2);
+    assert.ok(mesh._geometry.boundingSphere.radius < 2);
+    mesh._instancedMesh.computeBoundingBox();
+    assert.equal(mesh._instancedMesh.boundingBox.max.x, 12);
+  } finally { delegate.dispose(); }
 });

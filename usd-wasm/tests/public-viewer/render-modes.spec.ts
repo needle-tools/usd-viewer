@@ -1,23 +1,10 @@
 import {openSettings,stageReady} from './workbench-menus';
-import { expect, test, type Page } from './test';
+import { expect, test, imageDifference } from './test';
 
 // No external fonts are needed to verify local GPU rendering.
 test.beforeEach(async ({ page }) => {
     await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//, route => route.fulfill({ contentType: 'text/css', body: '' }));
 });
-
-async function imageDifference(page: Page, before: Buffer, after: Buffer) {
-    return page.evaluate(async ([a, b]: string[]) => {
-        async function decode(value: string) {
-            const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + value)).blob());
-            const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
-            const ctx = canvas.getContext('2d')!; ctx.drawImage(bitmap, 0, 0); return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        }
-        const left = await decode(a), right = await decode(b); let changed = 0;
-        for (let i = 0; i < left.length; i += 4) if (Math.abs(left[i] - right[i]) + Math.abs(left[i + 1] - right[i + 1]) + Math.abs(left[i + 2] - right[i + 2]) > 15) changed++;
-        return changed;
-    }, [before.toString('base64'), after.toString('base64')]);
-}
 
 test('Basic, SSGI and MuTracer render the same stage and preserve the camera', async ({ page }, testInfo) => {
     const errors: string[] = [];
@@ -176,4 +163,29 @@ test('Beauty supports the WebGL backend and authored orthographic cameras', asyn
     expect(await page.evaluate(() => { const w = window as any; return { backend: w.renderer.backend.isWebGLBackend, ortho: w.usdRenderCamera.isOrthographicCamera, width: w.usdRenderCamera.right - w.usdRenderCamera.left }; })).toEqual({ backend: true, ortho: true, width: 7.5 });
     await page.screenshot();
     expect(errors).toEqual([]);
+});
+
+test('switching render modes while a Beauty seek is preparing restores the display target', async ({page}) => {
+    await page.goto('/?viewer=three&render=beauty&file=/test-fixtures/coverage/lighting-mdl/studio-variants.usda');
+    await stageReady(page);
+    const result = await page.evaluate(async () => {
+        const w = window as any, renderer = w.renderer, modes = w.usdRenderModes;
+        const compile = renderer.compileAsync;
+        const context = renderer.contextNode;
+        const controller = new AbortController();
+        let release!: () => void;
+        renderer.compileAsync = () => new Promise<void>(resolve => { release = resolve; });
+        try {
+            const pending = modes.prepareFrame(w.camera, controller.signal);
+            const offscreen = renderer.getRenderTarget() !== null;
+            await modes.setMode('basic');
+            controller.abort();
+            release();
+            const reason = await pending.catch((error: Error) => error.name);
+            modes.render(w.camera);
+            return {offscreen, reason, mode: modes.mode, restored: !renderer.getRenderTarget() &&
+                !renderer.getMRT() && renderer.opaque && renderer.transparent && renderer.contextNode === context};
+        } finally { renderer.compileAsync = compile; }
+    });
+    expect(result).toEqual({offscreen: true, reason: 'AbortError', mode: 'basic', restored: true});
 });

@@ -70,3 +70,29 @@ test('path tracing rejects both legacy CubeUV atlases and r187 cubemap PMREMs be
         modes.dispose();
     }
 });
+
+test('scrubbing a prepared view only prepares again for newly visible or changed resources', async () => {
+    const {createScenePreparation} = await import('../../src/renderers/scenePreparation.js');
+    const scene = new Scene(), camera = new PerspectiveCamera(45, 1, 0.1, 100);
+    const near = new Mesh(new BoxGeometry()), far = new Mesh(new BoxGeometry());
+    near.position.z = far.position.z = -3;
+    far.position.x = 10;
+    scene.add(near, far);
+    const prepare = createScenePreparation(scene);
+    const compiled = [];
+    const seek = () => prepare(camera, camera, async root => { compiled.push(root); });
+    await seek();
+    camera.position.x = 0.1;
+    await seek();
+    assert.deepEqual(compiled, [scene]);
+    camera.position.x = 10;
+    await assert.rejects(prepare(camera, camera, async () => { throw Error('Interrupted'); }));
+    await seek();
+    assert.deepEqual(compiled, [scene, far]);
+    camera.position.x = 0;
+    await seek();
+    assert.deepEqual(compiled, [scene, far]);
+    near.material.needsUpdate = true;
+    await seek();
+    assert.deepEqual(compiled, [scene, far, near]);
+});

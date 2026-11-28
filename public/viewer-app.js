@@ -733,6 +733,7 @@ const pathTracingTextureSources = createPathTracingTextureSources();
 let suiteControls;
 let reloadView;
 let awaitingShotCamera;
+let preparingTimelineFrame, presentedSeek;
 try {
   const saved = JSON.parse(sessionStorage.getItem('usd-viewer-reload-view'));
   sessionStorage.removeItem('usd-viewer-reload-view');
@@ -2398,6 +2399,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     const { mountUsdSuite } = await import('./viewer-suite.js');
     let followingSource=false;
     suiteControls = await mountUsdSuite({ handle, stage,
+      seekTime: viewerMode === VIEWER_MODE_THREE ? (time, signal) => seekViewportTime(handle, time, signal) : undefined,
       usd: USD, getFiles:createSourceFiles({files:filesForHydra,asset:activeCatalogAsset,handle,usd:USD}),getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
       sourceUrl: directory === undefined ? path : undefined,
       containers: window.usdWorkbench?.containers,
@@ -2706,6 +2708,7 @@ async function init() {
   camera.position.x = params.get('cameraX') || 0;
 
   const scene = window.scene = new Scene();
+  scene.matrixAutoUpdate = false;
   window.__usdViewerThreeDiagnostics = { Box3, Vector3, AgXToneMapping };
   // scene.background = new Color(0xffffff);
   
@@ -4749,7 +4752,10 @@ async function animate() {
   }
   if (viewerMode === VIEWER_MODE_THREE && currentHydraHandle && ready) currentHydraHandle.update(elapsed);
   viewerPhysics?.update(dt);
-  render();
+  // A seek presents its completed sample immediately. Leave the next display
+  // slot free instead of submitting a second Beauty frame for that same sample.
+  if (!presentedSeek || presentedSeek !== currentHydraHandle || currentHydraHandle.isPlaying()) render();
+  presentedSeek = undefined;
   requestAnimationFrame( animate.bind(null, timeout, endTimeCode) );
 }
 
@@ -4770,8 +4776,30 @@ function resizeBeforeRender() {
   window.usdRenderModes?.resize();
 }
 
+async function seekViewportTime(handle, time, signal) {
+  if (!renderModes) return handle.setTime(time);
+
+  preparingTimelineFrame = signal;
+  try {
+    await handle.setTime(time);
+    signal.throwIfAborted();
+    // Keep the composed scene alive and stable while Three prepares its visible
+    // pipelines and texture bindings. Present the previous frame until it finishes.
+    await handle.readStage(async () => {
+      signal.throwIfAborted();
+      resizeBeforeRender();
+      suiteControls?.updateCamera();
+      const camera = window.usdViewportCamera || window.usdRenderCamera || window.camera;
+      await renderModes.prepareFrame(camera, signal);
+    });
+  } finally {
+    if (preparingTimelineFrame === signal) preparingTimelineFrame = undefined;
+  }
+  if (!signal.aborted && currentHydraHandle === handle) { render(); presentedSeek = handle; }
+}
+
 function render() {
-  if (awaitingShotCamera === loadGeneration || currentHydraHandle?.isUpdating) return;
+  if (preparingTimelineFrame || awaitingShotCamera === loadGeneration || currentHydraHandle?.isUpdating) return;
   resizeBeforeRender();
   if (window.usdViewportVisible === false) return;
   if (window.renderer.render && window.scene){
@@ -4783,11 +4811,12 @@ function render() {
       const dynamicCasters = Boolean(viewerPhysics) || nativeGltfMixers.length > 0;
       const layers = activeCamera.layers.mask;
       const invalidate = usdShadowMapsDirty || layers !== usdShadowCameraLayers;
-      currentHydraHandle.scene.traverse(object => {
-        if (!object.shadow || object.userData.usdShadowEnabled === undefined) return;
+      const primitives = currentHydraHandle.scene.children.find(child => child.userData.usdScenePrimitiveRoot);
+      for (const object of primitives?.children || []) {
+        if (!object.shadow || object.userData.usdShadowEnabled === undefined) continue;
         if (invalidate || object.shadow.autoUpdate !== dynamicCasters) object.shadow.needsUpdate = true;
         object.shadow.autoUpdate = dynamicCasters;
-      });
+      }
       usdShadowCameraLayers = layers;
       usdShadowMapsDirty = false;
     }

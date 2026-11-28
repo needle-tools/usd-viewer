@@ -14,6 +14,7 @@ export class UsdSceneShadows {
         this.activeLights = [];
         this.bounds = new Box3();
         this.meshBounds = new Box3();
+        this.worldBounds = new WeakMap();
         this.cameraInverse = new Matrix4();
         this.corner = new Vector3();
     }
@@ -73,13 +74,23 @@ export class UsdSceneShadows {
             if (!object.isMesh || !object.geometry || !object.userData.usdPath) return;
             // Helpers and external host meshes must not expand the USD shadow frustum.
             if (object.userData.usdHelperFor) return;
-            if (object.isInstancedMesh || object.isSkinnedMesh) {
-                object.computeBoundingBox();
-                if (object.boundingBox) this.bounds.union(this.meshBounds.copy(object.boundingBox).applyMatrix4(object.matrixWorld));
-            } else {
-                if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
-                if (object.geometry.boundingBox) this.bounds.union(this.meshBounds.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld));
+            const source = object.isInstancedMesh || object.isSkinnedMesh ? object : object.geometry;
+            // Hydra invalidates its instance bounds on matrix and geometry changes.
+            // Other skinned/instanced objects can move independently of Hydra.
+            if (!source.boundingBox || (source === object && !object.userData.usdInstanced)) source.computeBoundingBox();
+            const local = source.boundingBox;
+            if (!local || local.isEmpty()) return;
+            let cached = this.worldBounds.get(object);
+            if (!cached || !cached.local.equals(local) || !cached.matrix.equals(object.matrixWorld)) {
+                if (!cached) {
+                    cached = {local: new Box3(), matrix: new Matrix4(), world: new Box3()};
+                    this.worldBounds.set(object, cached);
+                }
+                cached.local.copy(local);
+                cached.matrix.copy(object.matrixWorld);
+                cached.world.copy(local).applyMatrix4(object.matrixWorld);
             }
+            this.bounds.union(cached.world);
         });
         for (const light of activeLights) {
             light.castShadow = !this.bounds.isEmpty();

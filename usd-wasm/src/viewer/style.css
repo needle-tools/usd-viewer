@@ -39,11 +39,27 @@
 .usd-time-transport { display: flex; flex: none; gap: 2px; }
 .usd-timeline button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 4px; border: 1px solid #bbc4c8; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
 .usd-timeline button:disabled { opacity: .45; cursor: default; }
-.usd-timeline input[type=number] { width: 64px; min-width: 0; height: 26px; box-sizing: border-box; font: inherit; }
-.usd-time-track { display: flex; flex: 1; flex-direction: column; min-width: 60px; gap: 2px; width: min(28vw, 300px); }
-.usd-time-track input[type=range] { width: 100%; min-width: 0; margin: 0; }
-.usd-time-ticks { position: relative; display: block; height: 13px; margin-inline: 4px; overflow: hidden; color: #647578; font-size: 9px; }
-.usd-time-ticks > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.usd-timeline input[type=number] { width: 10ch; min-width: 0; height: 26px; box-sizing: border-box; font: inherit; }
+.usd-time-track { display: flex; flex: 1; flex-direction: column; min-width: 60px; width: min(28vw, 300px); gap: 4px; font: 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; user-select: none; }
+.usd-time-ruler { position: relative; height: 25px; cursor: ew-resize; }
+.usd-time-ticks, .usd-time-playhead { position: absolute; inset: 0 4px; pointer-events: none; }
+.usd-time-ticks { overflow: hidden; border-bottom: 1px solid currentColor; }
+.usd-time-ticks > :is(span,i) { position: absolute; bottom: 0; height: 4px; border-left: 1px solid currentColor; opacity: .48; }
+.usd-time-ticks > span { height: 9px; opacity: 1; }
+.usd-time-ticks b { position: absolute; bottom: 100%; left: -1px; font-weight: 500; transform: translateX(-50%); }
+.usd-time-playhead::after { content: ''; position: absolute; bottom: 0; left: var(--usd-playhead); width: 8px; height: 15px; transform: translateX(-50%); background: var(--usd-ruler-accent,currentColor); clip-path: polygon(0 0,100% 0,100% 28%,62% 51%,62% 100%,38% 100%,38% 51%,0 28%); }
+.usd-time-ruler input[type=range] { position: absolute; inset: 0; appearance: none; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; opacity: 0; cursor: ew-resize; }
+.usd-time-ruler input[type=range]::-webkit-slider-thumb { appearance: none; width: 8px; height: 25px; }
+.usd-time-ruler input[type=range]::-moz-range-thumb { width: 8px; height: 25px; border: none; }
+.usd-time-ruler:has(:focus-visible) { outline: 1px solid currentColor; outline-offset: 1px; }
+.usd-time-navigator { display: flex; gap: 3px; align-items: center; }
+.usd-time-navigator small { flex: none; font: inherit; font-size: 9px; }
+.usd-time-overview { position: relative; flex: 1; height: 10px; margin-inline: 3px; border-radius: 3px; background: color-mix(in srgb, currentColor 15%, transparent); touch-action: none; cursor: grab; }
+.usd-time-region { position: absolute; top: 0; bottom: 0; border-radius: 3px; box-sizing: border-box; border: 1px solid color-mix(in srgb,currentColor 55%,transparent); background: color-mix(in srgb,currentColor 21%,transparent); }
+.usd-time-region::before, .usd-time-region::after { content: ''; position: absolute; top: 1px; bottom: 1px; width: 4px; border-inline: 1px solid currentColor; cursor: ew-resize; }
+.usd-time-region::before { left: 1px; } .usd-time-region::after { right: 1px; }
+.usd-time-position { position: absolute; inset-block: 0; border-left: 2px solid var(--usd-ruler-accent,currentColor); pointer-events: none; }
+
 .viewer-render-modes[data-layout=settings] { display: block; }
 .viewer-render-modes[data-layout=settings] label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
 .viewer-render-modes[data-layout=settings] input { box-sizing: border-box; width: 58%; min-width: 0; font: inherit; }

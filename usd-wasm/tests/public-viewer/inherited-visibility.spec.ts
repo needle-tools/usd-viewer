@@ -49,3 +49,56 @@ test('unloaded payloads retain and visibly mark referenced children in the hiera
  await page.getByRole('checkbox',{name:'Load /World',exact:true}).check();await expect(root).toHaveAttribute('data-loaded','true');
  await expect(root.locator('.usd-tree-load-state')).toBeHidden();
 });
+
+test('timeline drags settle on the released pose and update inherited visibility in both directions', async ({page}) => {
+  const url = '/test-fixtures/animated-hierarchy-visibility.usda';
+  const source = `#usda 1.0
+(
+    startTimeCode = 1
+    endTimeCode = 100
+)
+def Xform "World" {
+    token visibility.timeSamples = {1: "inherited", 50: "invisible"}
+    def Cube "Child" {
+        double size.timeSamples = {1: 1, 100: 4}
+    }
+}`;
+  await page.context().route(request => request.pathname === url, route => route.fulfill({contentType: 'text/plain', body: source}));
+  await page.goto(`/?workspace=studio&viewer=three&render=basic&file=${url}`);
+  await stageReady(page);
+  await openAppMenu(page, 'window');
+  await page.getByRole('checkbox', {name: 'Show Timeline', exact: true}).check();
+  await page.keyboard.press('Escape');
+  const slider = page.getByRole('slider', {name: 'Time code', exact: true});
+  await expect(slider).toBeVisible();
+  const box = (await slider.boundingBox())!;
+  const x = (fraction: number) => box.x + fraction * box.width;
+  const y = box.y + box.height / 2;
+  const child = page.locator('[data-prim-path="/World/Child"]').locator('..');
+  const action = child.locator('[data-prim-action=visibility]');
+  await page.evaluate(() => (window as any).usdWorkbench.openPanel('stage'));
+  await child.getByRole('treeitem').click();
+  const size = page.locator('[data-property-path="/World/Child.size"] td');
+  for (const [from, to] of [[0.15, 0.85], [0.85, 0.2]]) {
+    await page.mouse.move(x(from), y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x((from + to) / 2), y, {steps: 6});
+      const middle = Number(await slider.inputValue());
+      await expect.poll(() => page.evaluate(() => (window as any).usdHydra.renderedTime)).toBeCloseTo(middle, 4);
+      await page.mouse.move(x(to), y, {steps: 6});
+    } finally {
+      await page.mouse.up();
+    }
+    const target = Number(await slider.inputValue());
+    expect(Math.abs(target - to * 100)).toBeLessThan(3);
+    await expect.poll(() => page.evaluate(() => (window as any).usdHydra.renderedTime)).toBeCloseTo(target, 4);
+    const visible = to < 0.5;
+    await expect(child).toHaveAttribute('data-visible', String(visible));
+    await expect(action).toHaveAttribute('data-inherited', String(!visible));
+    await expect.poll(async () => Number(await size.textContent())).toBeCloseTo(1 + (target - 1) * 3 / 99, 2);
+    await child.hover();
+    await expect(action).toHaveAccessibleName(`${visible ? 'Hide' : 'Show'} /World/Child`);
+    if (!visible) await expect(action).toHaveAttribute('title', /Hidden by \/World$/);
+  }
+});

@@ -8,6 +8,7 @@ import { traa as runtimeTraa } from 'three/addons/tsl/display/TRAANode.js';
 const needle185 = /^185\.2-alpha\.(\d+)$/.exec(REVISION);
 const needle186 = /^186\.[12](?:-alpha\.\d+)?$/.test(REVISION);
 const traa = Number.parseInt(REVISION, 10) >= 187 || needle186 || needle185 && Number(needle185[1]) >= 9 ? runtimeTraa : legacyTraa;
+import { prepareScenePass } from './prepareScenePass.js';
 import { createBloomPresentation } from './bloom.js';
 
 /** Surface GI is resolved before transparent objects. Volumes composite once over linear HDR color/depth. */
@@ -84,11 +85,15 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
   const volumeDepth = TSL.texture(pass.renderTarget.depthTexture, TSL.screenUV).r, volumeColor = TSL.texture(resolved.renderTarget.texture, TSL.screenUV), volumes = new Map();
   function bindVolumeDepth() {
     const current = new Set();
-    scene.traverse(object => { for (const material of [object.material].flat()) {
-      if (!material?.isBoundedVolumeNodeMaterial) continue;
-      current.add(material); if (volumes.has(material)) continue;
+    function bind(material) {
+      if (!material?.isBoundedVolumeNodeMaterial) return;
+      current.add(material); if (volumes.has(material)) return;
       volumes.set(material, {depth: material.opaqueDepthNode, color: material.opaqueColorNode}); material.opaqueDepthNode = volumeDepth; material.opaqueColorNode = volumeColor; material.needsUpdate = true;
-    } });
+    }
+    scene.traverse(({material}) => {
+      if (Array.isArray(material)) material.forEach(bind);
+      else bind(material);
+    });
     for (const [material, previous] of volumes) if (!current.has(material)) { restoreVolume(material, previous); volumes.delete(material); }
   }
   function restoreVolume(material, previous) {
@@ -97,8 +102,25 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
   }
   let disposed = false;
   let transparentContext, hostContext, hostContextVersion;
+  function transparencyContext(context) {
+    if (hostContext !== context || hostContextVersion !== context.version) {
+      hostContext = context;
+      hostContextVersion = context.version;
+      transparentContext = TSL.context(context.value);
+    }
+    return transparentContext;
+  }
   return {
     camera,
+    async prepare(signal, root) {
+      bindVolumeDepth();
+      await prepareScenePass(renderer, scene, camera, signal, {
+        root, target: pass.renderTarget, mrt: pass.getMRT(), opaque: pass.opaque, transparent: pass.transparent,
+      });
+      await prepareScenePass(renderer, scene, camera, signal, {
+        root, target, opaque: false, context: transparencyContext(renderer.contextNode),
+      });
+    },
     // Native Hydra presentation retains scene-linear HDR and its depth AOV.
     // The host owns the display transform and selection/picking presentation.
     get depthTexture() { return target.depthTexture; },
@@ -131,12 +153,7 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
         renderer.opaque = false; renderer.transparent = true; scene.background = null; scene.backgroundNode = null;
         // This pass samples its own framebuffer for refraction. Give its shader
         // bindings a separate context from direct rendering and other cameras.
-        if (hostContext !== previous.context || hostContextVersion !== previous.context.version) {
-          hostContext = previous.context;
-          hostContextVersion = hostContext.version;
-          transparentContext = TSL.context(hostContext.value);
-        }
-        renderer.contextNode = transparentContext;
+        renderer.contextNode = transparencyContext(previous.context);
         renderer.render(scene, camera);
         renderer.contextNode = previous.context;
         renderer.opaque = previous.opaque; renderer.transparent = previous.transparent;

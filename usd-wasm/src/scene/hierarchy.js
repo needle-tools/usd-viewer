@@ -1,11 +1,14 @@
 /** Resolve local visibility in traversal order, including non-imageable ancestors. */
-export function resolveHierarchyVisibility(prims) {
+export function resolveHierarchyVisibility(prims, onChange) {
   const byPath = new Map();
   for (const prim of prims) {
     const parent = byPath.get(prim.path.slice(0, prim.path.lastIndexOf('/')));
     prim.localVisible ??= prim.visible;
-    prim.hiddenBy = !prim.localVisible ? prim.path : parent?.hiddenBy || '';
-    prim.visible = !prim.hiddenBy;
+    const hiddenBy = !prim.localVisible ? prim.path : parent?.hiddenBy || '';
+    const changed = prim.hiddenBy !== hiddenBy;
+    prim.hiddenBy = hiddenBy;
+    prim.visible = !hiddenBy;
+    if (changed) onChange?.(prim);
     byPath.set(prim.path, prim);
   }
   return prims;
