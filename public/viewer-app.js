@@ -2301,6 +2301,8 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   // composes a tour can allocate textures for every gallery before the first frame.
   if (initialCamera && viewerMode === VIEWER_MODE_THREE) awaitingShotCamera = generation;
   try {
+    await usdModuleReadyPromise;
+    if (generation !== loadGeneration) return;
     if (viewerMode === VIEWER_MODE_NEEDLE_LOADER) {
       const result = await loadNeedleEngineFile(filename, path, filesForHydra, generation);
       if (!result) return;

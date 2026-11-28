@@ -11,3 +11,5 @@ const loader = (await stat(entry)).isDirectory() ? resolve(entry, 'loader.mjs') 
 const { getUsdModule } = await import(pathToFileURL(loader));
 const USD = await getUsdModule({ asyncRuntime });
 await checkBalance(USD, await readFile(new URL('../../tests/fixtures/coverage/openexec/balance.usda', import.meta.url)));
+// The standalone CLI owns the Emscripten pthread pool.
+process.stdout.write('', () => process.exit(0));

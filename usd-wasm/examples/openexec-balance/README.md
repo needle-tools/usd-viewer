@@ -2,7 +2,7 @@
 
 Two weights sit one metre either side of a pivot. One C++ computation calculates torque at the level position from the mass difference. Another drives a calibrated indicator at two degrees per newton-metre. The USD stage connects the beam’s rotation to that angle. In USD Viewer, choose **Examples → Needle → OpenExec → Balance Scale** and scrub the timeline to change the load.
 
-The [computation](balance.cpp) registers attribute expressions for the applied schema in [resources](resources). The standard viewer links this computation into both Wasm profiles. The same source also builds as an independent plugin for the [general plugin host](../../../README.md#compiled-openusd-plugins).
+The [computation](balance.cpp) registers attribute expressions for the applied schema in [resources](resources). The standard viewer links this computation into both Wasm profiles.
 
 ## Native
 
@@ -37,7 +37,7 @@ for ext in js wasm; do
   cp "$JSPI_BUILD/pxr/usdImaging/hdEmscripten/emHdBindings.jspi.$ext" "$runtime/"
   cp "$ASYNCIFY_BUILD/pxr/usdImaging/hdEmscripten/emHdBindings.$ext" "$runtime/"
 done
-node --experimental-wasm-jspi "$example/node.mjs" "$runtime" jspi
+node "$example/node.mjs" "$runtime" jspi
 node "$example/node.mjs" "$runtime" asyncify
 ```
 

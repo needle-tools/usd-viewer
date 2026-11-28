@@ -115,6 +115,10 @@ package. Code and Console load when opened. Embedded viewers can use `/runtime`,
 `/three` and `/viewer/inspect`, then import `/editing`, `/viewer/repl` or
 `/viewer/download` on demand; see the package README for the loading boundary.
 
+## Build a custom OpenExec computation
+
+The viewer includes Balance Scale as a statically linked C++ computation. Open **Examples → Needle → OpenExec → Balance Scale** and scrub to frame 24 to see the load tilt the beam. The [worked example](usd-wasm/examples/openexec-balance/) includes the schema, C++ registration, CMake setup for both Wasm runtimes, and a Node check that edits the load.
+
 ## Examples and render settings
 
 Use **Examples** to browse Needle coverage fixtures, executable JavaScript lessons,

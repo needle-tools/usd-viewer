@@ -44,30 +44,49 @@ test('the Beacon console lights the lens as the timeline advances', async ({page
   expect(bright.color[2]).toBeCloseTo(1);
   expect(await stateAt(48)).toEqual(dim);
 });
-test('the Balance Scale gallery sample tilts and rewinds in the viewer', async ({app}) => {
-  const {page, errors} = await app('viewer=three&workspace=studio&render=basic');
-  await openSamples(page);
-  await selectExampleFolder(page, 'needle');
-  await page.locator('[data-sample-group="needle:OpenExec"]').click();
-  const card = page.locator('.gallery-card[data-name="Balance Scale"]');
-  await card.scrollIntoViewIfNeeded();
-  await expect.poll(() => card.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await card.click();
-  await stageReady(page);
-  const heights = await page.evaluate(async () => {
-    const viewer = window as any;
-    viewer.usdHydra.setPlaying(false);
-    const weight = viewer.usdRoot.getObjectByName('RightWeight');
-    const heights = [];
-    for (const frame of [0, 24, 72, 0]) {
-      await viewer.usdHydra.setTime(frame);
-      heights.push(weight.getWorldPosition(weight.position.clone()).y);
+
+for (const profile of ['auto', 'asyncify']) {
+  test(`the Balance Scale tilts and rewinds with the ${profile} runtime`, async ({page}) => {
+    let releaseRuntime: (() => void) | undefined;
+    if (profile === 'asyncify') {
+      const runtimeGate = new Promise<void>(resolve => { releaseRuntime = resolve; });
+      await page.route('**/emHdBindings.wasm*', async route => {
+        await runtimeGate;
+        await route.continue();
+      });
+      await page.addInitScript(() => Object.defineProperty(WebAssembly, 'Suspending', {value: undefined}));
     }
-    return heights;
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/?viewer=three&workspace=studio&render=basic');
+    await openSamples(page);
+    await selectExampleFolder(page, 'needle');
+    await page.locator('[data-sample-group="needle:OpenExec"]').click();
+    const card = page.locator('.gallery-card[data-name="Balance Scale"]');
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await card.click();
+    releaseRuntime?.();
+    await stageReady(page);
+    if (profile === 'asyncify') {
+      expect(await page.evaluate(() => performance.getEntriesByType('resource')
+        .some(entry => new URL(entry.name).pathname.endsWith('/emHdBindings.js')))).toBe(true);
+    }
+    const heights = await page.evaluate(async () => {
+      const viewer = window as any;
+      viewer.usdHydra.setPlaying(false);
+      const weight = viewer.usdRoot.getObjectByName('RightWeight');
+      const heights = [];
+      for (const frame of [0, 24, 72, 0]) {
+        await viewer.usdHydra.setTime(frame);
+        heights.push(weight.getWorldPosition(weight.position.clone()).y);
+      }
+      return heights;
+    });
+    expect(heights[0]).toBeCloseTo(0.97);
+    expect(heights[1]).toBeCloseTo(0.62435);
+    expect(heights[2]).toBeCloseTo(1.13790);
+    expect(heights[3]).toBeCloseTo(heights[0]);
+    expect(errors).toEqual([]);
   });
-  expect(heights[0]).toBeCloseTo(0.97);
-  expect(heights[1]).toBeCloseTo(0.62435);
-  expect(heights[2]).toBeCloseTo(1.13790);
-  expect(heights[3]).toBeCloseTo(heights[0]);
-  expect(errors).toEqual([]);
-});
+}
