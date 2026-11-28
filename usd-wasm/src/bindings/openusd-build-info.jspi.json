@@ -3,7 +3,7 @@
   "openusd": {
     "version": "0.26.11",
     "pxrVersion": 2611,
-    "gitSha": "f93701b41adef73c3e6eba16e9f39a7297d1edca",
+    "gitSha": "2baaba26628f496b0a2df4e3cd387e9c5b7ea2ad",
     "gitDirty": false
   },
   "toolchain": {
@@ -13,6 +13,7 @@
     "asyncRuntime": "JSPI"
   },
   "modules": {
+    "openExec": true,
     "usdImaging": true,
     "hydraBridge": true,
     "materialX": true,
