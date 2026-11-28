@@ -95,8 +95,9 @@ export function sampleStrokeCurves(data, subdivisions = 16) {
             varyingOffset += 2;
         } else {
             const cubic = data.type === 'cubic';
+            const pinned = cubic && data.wrap === 'pinned' && (data.basis === 'bspline' || data.basis === 'catmullRom');
             const stride = cubic && data.basis === 'bezier' ? 3 : data.wrap === 'segmented' ? 2 : 1;
-            const segmentCount = cubic ? (closed ? count / stride : (count - 4) / stride + 1)
+            const segmentCount = cubic ? (closed ? count / stride : (count + (pinned ? 2 : 0) - 4) / stride + 1)
                 : data.wrap === 'segmented' ? count / 2 : closed ? count : count - 1;
             if (!Number.isInteger(segmentCount) || segmentCount < 1) throw new Error('USD curve vertex count does not match its basis');
             for (let segment = 0; segment < segmentCount; segment++) {
@@ -104,7 +105,18 @@ export function sampleStrokeCurves(data, subdivisions = 16) {
                 for (let step = segment && data.wrap !== 'segmented' ? 1 : 0; step <= steps; step++) {
                     const t = step / steps;
                     const basis = cubic ? cubicWeights(data.basis, t) : [1 - t, t];
-                    const weights = basis.map((weight, j) => [pointIndex((segment * stride + j) % count), weight]);
+                    const weights = [];
+                    for (const [j, weight] of basis.entries()) {
+                        const index = segment * stride + j - (pinned ? 1 : 0);
+                        if (pinned && (index < 0 || index === count)) {
+                            // USD extrapolates a phantom point beyond each pinned endpoint.
+                            const end = index < 0 ? 0 : count - 1;
+                            const neighbor = index < 0 ? 1 : count - 2;
+                            weights.push([pointIndex(end), 2 * weight], [pointIndex(neighbor), -weight]);
+                        } else {
+                            weights.push([pointIndex(index % count), weight]);
+                        }
+                    }
                     const varying = [[varyingOffset + segment, 1 - t], [varyingOffset + ((segment + 1) % (closed ? segmentCount : segmentCount + 1)), t]];
                     add(weights, varying);
                 }

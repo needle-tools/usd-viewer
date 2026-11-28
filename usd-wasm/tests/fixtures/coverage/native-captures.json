@@ -1855,6 +1855,110 @@
       ],
       "image": "thumbnails/lesson-collection-excludes.png",
       "sha256": "dbbfc28ac8d6cf53ad51e8286d748c51bd54a5ec4c772ca9a709b02841aa24d1"
+    },
+    {
+      "id": "lesson-pinned-ends",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-pinned-ends.png",
+      "sha256": "75e08c103abfb807b61126c95c8c19c4ac76aee03bd00ab1f80919f689420fc0"
+    },
+    {
+      "id": "lesson-hermite-trajectory",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-hermite-trajectory.png",
+      "sha256": "8eb2937760eda7b7ada910d3b9de4c4500155098db3e2a4024a5e967795d310f"
+    },
+    {
+      "id": "lesson-exposure-stops",
+      "renderer": "Storm",
+      "camera": "/World/Metered",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-exposure-stops.png",
+      "sha256": "9fa466629c2cd361403a0ad992490c05d2e40eaf653a4b37920953d8cbbc1974"
+    },
+    {
+      "id": "lesson-remove-binding-api",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-remove-binding-api.png",
+      "sha256": "88b1d82335e8fe750783cae3bfb2f1b22b306d70ee8ee13b46bfdba78309af9e"
+    },
+    {
+      "id": "lesson-linked-proxy",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-linked-proxy.png",
+      "sha256": "356d2bf78aabd3340dda3ce54b1e915fd3960e0e7f32382b012c077ba4fab94c"
+    },
+    {
+      "id": "lesson-indexed-instance-colors",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-indexed-instance-colors.png",
+      "sha256": "94162018cb24c132b12c98db48e14cb349af201045e9ed4ec1d810dd137ebffd"
+    },
+    {
+      "id": "lesson-shader-sources",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-shader-sources.png",
+      "sha256": "55b68cc4f1cb6fb09fd92639aad01acd1f7c1bf26ed2f45af07465c9a0a6a259"
+    },
+    {
+      "id": "lesson-project-variants",
+      "renderer": "Storm",
+      "camera": "/World/Front",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-project-variants.png",
+      "sha256": "bfb1eb70958ee1b4854c4b0d46720da70b2974e08c77c692051a64235188de4b"
     }
   ]
 }

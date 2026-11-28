@@ -4,6 +4,7 @@
 - Prefer incremental rebuilds, focused tests, metadata inspection, or narrowly updating generated metadata when behavior is already proven and only bookkeeping changed.
 - Before starting any full rebuild, state why it is necessary and check whether a cheaper verification path would answer the same question.
 - Generate USD fixture thumbnails/reference captures with the local native OpenUSD/Storm path, not the web viewer. Use local `usdview` for visual reference and the local thumbnail helper plus `usdrecord --renderer Storm` for card thumbnails so images match USD reference behavior.
+- When a USD Museum exhibit reveals a gap in the sample collection, add a small, independently authored fixture that teaches the concept. Give it an observable expected result and reuse it in the relevant regression test.
 
 - Do not remove, narrow or weaken product, marketing or support claims without explicit user approval. Report the exact wording and evidence first; treat implementation gaps as bugs to investigate rather than silently reducing the claims.
 

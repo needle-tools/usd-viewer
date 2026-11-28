@@ -32,7 +32,7 @@ export interface WebGpuSupport {
       degree: number; coefficients: Float32Array; projectionModeHint: string; sortingModeHint: string;
     }): Promise<Object3D & { dispose(): void }>;
     createMaterialXMaterial: MaterialXVolumeFactory;
-    createAtlasTextures?(): { configure(material: Material): void; dispose(): void } | undefined;
+    createAtlasTextures?(shareImages?: boolean): { configure(material: Material): void; dispose(): void } | undefined;
     configurePreviewPrimvars(material: Material): void;
     configureStrokeMaterial?(material: Material): void;
     /** Screen-sized instanced markers for WebGPU, whose native points are limited to one pixel. */

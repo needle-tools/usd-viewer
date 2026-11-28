@@ -18,6 +18,19 @@ inspect the composed prims, and use **Timeline** for the animated comparisons.
 | [Where Do Relative Paths Start?](relative-paths/relative-paths.usda) | Open each `badge.usda` in Code and follow its `./tile.usdc` reference. | Each reference starts from the layer that authored it. One crate contributes a cube and the other contributes a sphere. |
 | [Near and Far Clipping](clipping-range.usda) | In **View**, switch from **FullRange** to **MiddleOnly**. | The camera holds its pose. The tighter clipping interval removes the near orange sphere and the far violet sphere. |
 | [Excluding a Collection Member](collections.usda) | Inspect `collection:Painted:includes` and `collection:Painted:excludes` on **World**. | The collection expands through **Tray** and excludes **Bare**. Only its other child gets enamel. |
+| [Where Does the Cable End?](pinned-ends.usda) | Compare the cable ends with the brass terminals. | Pinning adds the outer spans to the teal cable. The coral cable starts and ends at the inner control points. |
+| [A Trajectory in Two Bases](hermite-trajectory.usda) | Compare the tangent vectors and the Bezier controls in Code. | Both describe the same arch. The violet flight path is the renderable curve. |
+| [One Stop of Exposure](exposure-stops.usda) | Select **OneStopUnder**, **Metered**, then **OneStopOver**. | The meter keeps its framing. Each step doubles linear exposure before tone mapping. |
+| [Remove the Glaze](remove-binding-api.usda) | Inspect the applied schemas and the binding targets on both beads. | Both have the glaze relationship. Removing the binding API on the right bead reveals its teal display color. |
+| [A Lens and Its Proxy](linked-proxy.usda) | Switch **Purpose** between **Default + render** and **Default + proxy**. | The lens and halo share the teal box as their proxy. The stand appears in both views. |
+| [Reverse the Bead Palette](indexed-instance-colors.usda) | Compare the color values and indices of the two instancers. | Reversing the indices exchanges the outer beads while the center keeps its brass color. |
+| [Two Ways to Supply a Shader](shader-sources.usda) | Compare the file-backed rim shader and inline coral shader. | Storm executes the GLSLFX sources. Three.js draws both chips with their teal display color. |
+| [Who Chooses the Dial?](project-variants.usda) | Change the selection on **Unselected** and compare it with **Selected**. | The left housing starts empty under ordinary USD settings. The right shows its authored needle. |
+
+For the project variant lesson, launch a fresh native USD process with
+`PXR_PLUGINPATH_NAME` pointing to [project-resources](project-resources/plugInfo.json).
+The first available fallback selects the green beacon on the left. The right
+dial keeps its authored needle. Opening the USDA alone uses ordinary project settings.
 
 ## Coverage compared with USD Museum
 
@@ -30,11 +43,11 @@ validation separately.
 | Area | Where to start in the collection | Topics still needing a focused lesson |
 | --- | --- | --- |
 | Layers and paths | Relative paths above, **Layer Stack**, **Attribute Resolve Info**, and **USDZ Package** in the JS examples | Crate version changes, layered dictionary merging, timecode- and duration-valued attributes, resolver contexts, layer muting, and flattening |
-| Composition | The strength, target-list, relocation, and loading lessons above, plus the [composition workshop](../composition-workshop/README.md) | Implied inherits across references, sub-root arcs, variant fallbacks, relocates across variants or payloads, sparse array opinions, and recoverable composition errors |
+| Composition | The strength, target-list, relocation, loading, and project variant lessons above, plus the [composition workshop](../composition-workshop/README.md) | Implied inherits across references, sub-root arcs, relocates across variants or payloads, sparse array opinions, and recoverable composition errors |
 | Stage and instancing | Activation and collections above, **Native Instances**, **Instanced Grove**, and the **Imageable purposes** fixture | Nested and skinned instancing, prototype splits caused by differing variants, collection expressions, population masks, and schema type fallbacks |
 | Animation and rigging | Spline, block, and ID lessons above, **Value clip**, the offset examples, and **Skeletal animation** | Spline extrapolation, blocked intervals, clip time reversal, clip manifests with missing samples, and clip-set ordering |
 | Geometry and materials | **Geometry**, **Primvars**, **Subdivision**, **NURBS**, and **UsdShade** fixtures | A per-rule teaching example for subset family validity, value color-space inheritance, and UDIM tile addressing |
-| Cameras, lights and physics | [Camera and lighting studies](../cinematography/README.md), clipping above, and **Lights** and **Physics** | Camera exposure, aperture offsets, authored clipping planes, render passes, and physics material effects |
+| Cameras, lights and physics | [Camera and lighting studies](../cinematography/README.md), the exposure and clipping lessons above, and **Lights** and **Physics** | Aperture offsets, authored clipping planes, render passes, and physics material effects |
 
 OpenExec is disabled in the browser runtime. A teaching example for live
 computed values needs an executable OpenExec path. Render products, spatial

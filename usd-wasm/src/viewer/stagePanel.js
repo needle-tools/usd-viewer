@@ -403,7 +403,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     }
     selectCamera(activeCamera);
     dropdown(view, 'Pick', [['prim', 'Prims'], ['instance', 'Instances'], ['subset', 'Mesh subsets']], saved.pickMode || 'prim', value => {saved.pickMode = value; persist(); onPickModeChange(value);}); onPickModeChange(saved.pickMode || 'prim');
-    const purposes = [['default,render', 'Default + render'], ['default,render,guide','Default + render + guides'], ['default', 'Default'], ['render', 'Render'], ['proxy', 'Proxy'], ['guide', 'Guide'], ['default,render,proxy,guide', 'All']];
+    const purposes = [['default,render', 'Default + render'], ['default,proxy', 'Default + proxy'], ['default,render,guide','Default + render + guides'], ['default', 'Default'], ['render', 'Render'], ['proxy', 'Proxy'], ['guide', 'Guide'], ['default,render,proxy,guide', 'All']];
     const included = handle.includedPurposes || handle.driver?.GetIncludedPurposes?.(); let purpose = currentPurpose;
     if (included) try { purpose = (Array.isArray(included) ? included : Array.from({ length: included.size() }, (_, i) => included.get(i))).join(','); } finally { included.delete?.(); }
     if(!purposes.some(([value])=>value===purpose))purposes.push([purpose,purpose.split(',').map(value=>value[0].toUpperCase()+value.slice(1)).join(' + ')]);

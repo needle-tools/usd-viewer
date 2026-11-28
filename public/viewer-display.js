@@ -9,3 +9,18 @@ export function mountDisplayControl(parent,renderer,getNeedleRenderer){
   select.onchange=()=>{const mode=modes.find(mode=>mode[0]===select.value);renderer.toneMapping=mode[2];const needle=getNeedleRenderer();if(needle)needle.toneMapping=mode[2];saveRenderSettings({toneMapping:mode[0]});};
   row.append(select);parent.append(row);return row;
 }
+
+export function renderWithCameraExposure(renderer, camera, draw) {
+  const scale = camera?.userData.usdExposureScale ?? 1;
+  if (scale === 1) return draw();
+  const exposure = renderer.toneMappingExposure;
+  const toneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMappingExposure = exposure * scale;
+    if (toneMapping === NoToneMapping) renderer.toneMapping = LinearToneMapping;
+    return draw();
+  } finally {
+    renderer.toneMappingExposure = exposure;
+    renderer.toneMapping = toneMapping;
+  }
+}

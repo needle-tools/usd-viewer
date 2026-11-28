@@ -37,7 +37,7 @@ declare type UsdSchemaConstructor<T> = {
 }
 
 declare type USD = {
-    FS_createDataFile: (parent: string, filepath: string, data: Uint8Array, canRead: boolean, canWrite: boolean, canOwn: boolean) => FSNode,
+    FS_createDataFile: (parent: string, filepath: string, data: Uint8Array, canRead: boolean, canWrite: boolean, canOwn?: boolean) => FSNode,
     FS_createPath: (parent: string, path: string, canRead: boolean, canWrite: boolean) => FSNode,
     FS_unlink: (path: string) => void,
     FS_readdir: (path: string) => string[],
@@ -633,6 +633,8 @@ declare type HydraDriver = {
 }
 
 export type GetUsdModuleOptions = {
+    /** Mount project resources before OpenUSD initializes its plugin registry. */
+    preRun?: Array<(module: Pick<USD, "FS_createPath" | "FS_createDataFile">) => void>,
     debug?: boolean,
     /** Defaults to `auto`: JSPI where `WebAssembly.Suspending` and `WebAssembly.promising` exist, otherwise Asyncify. Both have the same API. The first call selects the shared runtime. */
     asyncRuntime?: "auto" | "jspi" | "asyncify",

@@ -1,0 +1,89 @@
+#usda 1.0
+# Try: Compare the two cables. The upper teal cable reaches both brass terminals. The lower coral cable uses the same five control points and stops at the inner pair.
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "Front"
+    {
+        float focalLength = 38
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        double3 xformOp:translate = (0, 0, 7.2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def BasisCurves "Pinned"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "catmullRom"
+        uniform token wrap = "pinned"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-2, 0, 0), (-1, 0.43, 0), (0, -0.38, 0), (1, 0.43, 0), (2, 0, 0)]
+        float[] widths = [0.11] (interpolation = "constant")
+        color3f[] primvars:displayColor = [(0.06, 0.57, 0.48)]
+        double3 xformOp:translate = (0, 0.55, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def BasisCurves "Unpinned"
+    {
+        uniform token type = "cubic"
+        uniform token basis = "catmullRom"
+        uniform token wrap = "nonperiodic"
+        int[] curveVertexCounts = [5]
+        point3f[] points = [(-2, 0, 0), (-1, 0.43, 0), (0, -0.38, 0), (1, 0.43, 0), (2, 0, 0)]
+        float[] widths = [0.11] (interpolation = "constant")
+        color3f[] primvars:displayColor = [(0.87, 0.17, 0.36)]
+        double3 xformOp:translate = (0, -0.65, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "UpperTerminals"
+    {
+        double3 xformOp:translate = (0, 0.55, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Sphere "Left"
+        {
+            double radius = 0.14
+            color3f[] primvars:displayColor = [(0.96, 0.46, 0.09)]
+            double3 xformOp:translate = (-2, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "Right"
+        {
+            double radius = 0.14
+            color3f[] primvars:displayColor = [(0.96, 0.46, 0.09)]
+            double3 xformOp:translate = (2, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "LowerTerminals"
+    {
+        double3 xformOp:translate = (0, -0.65, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Sphere "Left"
+        {
+            double radius = 0.14
+            color3f[] primvars:displayColor = [(0.96, 0.46, 0.09)]
+            double3 xformOp:translate = (-2, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "Right"
+        {
+            double radius = 0.14
+            color3f[] primvars:displayColor = [(0.96, 0.46, 0.09)]
+            double3 xformOp:translate = (2, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}

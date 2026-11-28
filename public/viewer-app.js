@@ -3,8 +3,8 @@ import {showViewportHelpers,syncViewportHelpers} from './viewer-helpers.js';
 import {loadSimreadyResources,simreadyLocation,warmSimreadyComposition} from './viewer-simready.js';
 import {preferredRenderMode, preferredDetail, readRenderSettings, saveRenderSettings} from './viewer-preferences.js';
 import {createPathTracingTextureSources, createViewerTextureCompressor, supportsViewerTextureCompression} from './viewer-texture-compression.js';
-import {viewerUsdReady, startupSimreadyReady, assetDownloads, startupPackageAbort, takeStartupPackage} from './viewer-startup.js';
-import {viewerToneMapping,mountDisplayControl} from './viewer-display.js';
+import {museumProject, viewerUsdReady, startupSimreadyReady, assetDownloads, startupPackageAbort, takeStartupPackage} from './viewer-startup.js';
+import {viewerToneMapping,mountDisplayControl,renderWithCameraExposure} from './viewer-display.js';
 import {counterToneMapBackdrop} from './viewer-backdrop.js';
 import {
   Vector3,
@@ -45,7 +45,7 @@ import { replExamples, apiExampleAssets } from '/test-fixtures/api/examples.js';
 import { viewerIcon } from './usd/viewer/icons.js';
 import { createSimreadyLibrary } from './viewer-simready.js';
 import {createCollectionLibrary,parseCollection,DEFAULT_COLLECTIONS} from './viewer-collections.js';
-import { usdMuseumAssetForUrl, usdMuseumCards, usdMuseumSource, usdMuseumWingCards } from './viewer-usd-museum.js';
+import { isUsdMuseumFile, usdMuseumAssetForUrl, usdMuseumCards, usdMuseumSource, usdMuseumWingCards } from './viewer-usd-museum.js';
 import { setupViewerPhysics } from './viewer-physics.js';
 import {createGltfPhysicsSource} from './viewer-gltf-physics.mjs';
 import {registerSimreadyLoader} from '@needle-tools/simready/gltf';
@@ -1309,6 +1309,7 @@ if (messageLog) messageLog.textContent = "Initializing...";
 if (window.setViewerLoading) window.setViewerLoading(true, { lockClear: true });
 const startupFilename = filename, startupGeneration = loadGeneration;
 const downloadStartupZip = params.get('download') === 'zip';
+let reopenedFiles = history.state?.usdLocalFiles;
 const initPromise = init();
 let startupPackagePromise;
 
@@ -1335,7 +1336,11 @@ try {
     window.__usdViewerRuntimeReady = true;
     if (messageLog) messageLog.innerHTML = '<svg class="log-icon notranslate" translate="no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Loading done. Drop a USD file and its dependencies to view it, or select a sample above.';
     animate();
-    if (startupFilename && loadGeneration === startupGeneration) {
+    if (reopenedFiles?.length && loadGeneration === startupGeneration) {
+      const entries = reopenedFiles.map(({file, path}) => droppedFileToEntry(file, path));
+      reopenedFiles = undefined;
+      await handleFilesystemEntries(entries);
+    } else if (startupFilename && loadGeneration === startupGeneration) {
       console.log("Loading File...");
       if (messageLog) messageLog.textContent = "Loading File " + filename;
       if (window.setViewerLoading) window.setViewerLoading(true);
@@ -2316,6 +2321,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
         autoPlay: true,
         requestRender: () => { usdShadowMapsDirty = true; },
         waitForMaterials,
+        includedPurposes: activeCatalogAsset?.includedPurposes,
         complexity: complexity ?? activeCatalogAsset?.complexity ?? DEFAULT_DETAIL,
         rasterShadows: !useCameraLight(),
         scenePrimitiveLightIntensityScale: activeCatalogAsset?.scenePrimitiveLightIntensityScale ?? 1,
@@ -2783,10 +2789,10 @@ async function init() {
     renderModesUi = await mountRenderModes({ renderer, scene, camera, controls, preference: renderPreference, pathTracingTextureSources });
     ({ modes: renderModes, start: startRenderMode } = renderModesUi);
     window.usdRenderModes = renderModes;
-    window.renderUsdFrame = () => {
+    window.renderUsdFrame = () => renderWithCameraExposure(renderer, window.usdRenderCamera, () => {
       updateBackdrop(renderer);
       renderModes.render(window.usdViewportCamera || window.usdRenderCamera || window.camera);
-    };
+    });
   } else if (window.usdWorkbench?.containers.settings) {
     const label = document.createElement('label'); label.className = 'usd-settings-row'; label.textContent = 'Exposure';
     const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.max = '32'; input.step = '0.1';
@@ -4633,6 +4639,10 @@ async function init() {
     }
     catch {}
     const requestedFilename = params.get("file");
+    if (isUsdMuseumFile(requestedFilename) !== museumProject) {
+      location.assign(projectNavigationUrl(params));
+      return;
+    }
     const requestedTextures=params.get('textures');
     const textureChanged=['preview','original'].includes(requestedTextures) && requestedTextures!==textureResolution;
     if(textureChanged)textureResolution=requestedTextures;
@@ -4897,52 +4907,18 @@ async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined) {
   }
 }
 
-async function testAndLoadFile(file) {
-  if (debugFileHandling) console.log(file.name + ", " + file.size + ", " + extOf(file.name));
-  if(isUsdFileName(file.name)) {
-    track('load_file', {
-      method: 'drop',
-      files: 1,
-      size: bucketBytes(file.size),
-      types: extOf(file.name),
-      name: safeName(file.name),
-    });
-    await clearStage();
-    // Clear console output when loading a new file
-    if (window.clearMessageLog) {
-      window.clearMessageLog();
-    }
-    await loadFile(file);
-  } else if (isGltfFileName(file.name)) {
-    track('load_file', {
-      method: 'drop',
-      files: 2,
-      size: bucketBytes(file.size),
-      types: extOf(file.name) + ',usda',
-      name: safeName(file.name),
-    });
-    await clearStage();
-    if (window.clearMessageLog) {
-      window.clearMessageLog();
-    }
-    await loadGltfFileAsUsd(file, `/${file.name}`);
-  } else if (isMaterialXFileName(file.name)) {
-    track('load_file', {
-      method: 'drop',
-      files: 2,
-      size: bucketBytes(file.size),
-      types: extOf(file.name) + ',usda',
-      name: safeName(file.name),
-    });
-    await clearStage();
-    if (window.clearMessageLog) {
-      window.clearMessageLog();
-    }
-    await loadMaterialXFileAsUsd(file, `/${file.name}`);
-  } else {
-    // Surface attempts to view a format we don't support.
-    track('load_unsupported', { method: 'drop', type: extOf(file.name), name: safeName(file.name) });
-  }
+function projectNavigationUrl(targetParams) {
+  const url = new URL(location.href);
+  for (const key of ['file', 'stageVariant', 'download', 'cameraX', 'cameraY', 'cameraZ']) url.searchParams.delete(key);
+  for (const [key, value] of targetParams) url.searchParams.set(key, value);
+  return url;
+}
+
+function reopenLocalFiles(files) {
+  // File objects are structured-cloneable. Startup consumes the history
+  // entry before composing and clears it when normalizing the viewer URL.
+  history.pushState({usdLocalFiles: files}, '', projectNavigationUrl([]));
+  location.reload();
 }
 
 async function loadGltfFileAsUsd(file, fullPath) {
@@ -5056,6 +5032,11 @@ async function handleFilesystemEntries(entries) {
         allFiles.push(file);
       }
     }
+  }
+
+  if (museumProject && allFiles.length) {
+    const files = await Promise.all(allFiles.map(async entry => ({path: entry.fullPath, file: await getFile(entry)})));
+    return reopenLocalFiles(files);
   }
 
   // clear current set of files
@@ -5233,77 +5214,36 @@ function dropHandler(ev) {
   // Prevent default behavior (Prevent file from being opened)
   ev.preventDefault();
 
-  if (ev.dataTransfer?.items)
-  {
-    /** @type {FileSystemEntry[]} */
-    const allEntries = [];
-
-    let haveGetAsEntry = false;
-    if (ev.dataTransfer.items.length > 0)
-      haveGetAsEntry = ("getAsEntry" in ev.dataTransfer.items[0]) || ("webkitGetAsEntry" in ev.dataTransfer.items[0]);
-
-    if (haveGetAsEntry) {
-      for (var i = 0; i < ev.dataTransfer.items.length; i++)
-      {
-        let item = ev.dataTransfer.items[i];
-        if (item.kind !== 'file') continue;
-        /** @type {FileSystemEntry} */
-        let entry = ("getAsEntry" in item) ? item.getAsEntry() : item.webkitGetAsEntry();
-        if (entry) {
-          allEntries.push(entry);
-        } else {
-          const file = item.getAsFile();
-          if (file) allEntries.push(droppedFileToEntry(file));
-        }
-      }
-      if (allEntries.length > 0) {
-        handleFilesystemEntries(allEntries).catch(error => console.error("Failed to load dropped file entries", error));
-      }
-      return;
+  const transfer = ev.dataTransfer;
+  if (!transfer) return;
+  const entries = [];
+  for (const item of transfer.items || []) {
+    if (item.kind === 'directory' && item.createReader) {
+      entries.push({isDirectory: true, name: item.name, createReader: () => item.createReader()});
+      continue;
     }
-
-    for (var i = 0; i < ev.dataTransfer.items.length; i++)
-    {
-      let item = ev.dataTransfer.items[i];
-      
-      // API when there's no "getAsEntry" support
-      console.log(item.kind, item);
-      if (item.kind === 'file')
-      {
-        var file = item.getAsFile();
-        testAndLoadFile(file).catch(error => console.error("Failed to load dropped USD file", error));
-      }
-      // could also be a directory
-      else if (item.kind === 'directory')
-      {
-        var dirReader = item.createReader();
-        dirReader.readEntries(function(entries) {
-          for (var i = 0; i < entries.length; i++) {
-            console.log(entries[i].name);
-            var entry = entries[i];
-            if (entry.isFile) {
-              entry.file(function(file) {
-                testAndLoadFile(file).catch(error => console.error("Failed to load dropped USD file", error));
-              });
-            }
-          }
-        });
-      }
+    if (item.kind !== 'file') continue;
+    const entry = item.getAsEntry?.() || item.webkitGetAsEntry?.();
+    if (entry) entries.push(entry);
+    else {
+      const file = item.getAsFile();
+      if (file) entries.push(droppedFileToEntry(file));
     }
-  } else {
-    for (var i = 0; i < ev.dataTransfer.files.length; i++) {
-      let file = ev.dataTransfer.files[i];
-      testAndLoadFile(file).catch(error => console.error("Failed to load dropped USD file", error));
-    }
+  }
+  if (!entries.length) {
+    for (const file of transfer.files) entries.push(droppedFileToEntry(file));
+  }
+  if (entries.length) {
+    handleFilesystemEntries(entries).catch(error => console.error("Failed to load dropped files", error));
   }
 }
 
-function droppedFileToEntry(file) {
+function droppedFileToEntry(file, fullPath = `/${file.name}`) {
   return {
     isFile: true,
     isDirectory: false,
     name: file.name,
-    fullPath: `/${file.name}`,
+    fullPath,
     file: resolve => resolve(file),
   };
 }

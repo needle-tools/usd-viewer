@@ -4,7 +4,7 @@ import { packSparkSphericalHarmonics } from './sparkSphericalHarmonics.js';
 import { HydraStroke } from './HydraStroke.js';
 import { HydraNurbsPatch } from './HydraNurbsPatch.js';
 import { mdlToPreview } from './mdlPreview.js';
-import { configurePreviewPrimvars, installPreviewPrimvarShader, preparePreviewPrimvars, configureMaterialXPrimvars, prepareMaterialXPrimvars, prepareUvSets } from './materialPrimvars.js';
+import { configurePreviewPrimvars, installPreviewPrimvarShader, preparePreviewPrimvars, getInstancePrimvar, updateInstancePrimvars, configureMaterialXPrimvars, prepareMaterialXPrimvars, prepareUvSets } from './materialPrimvars.js';
 import { remapNormalTextureSamples, remapTextureSamples, padImageWithBlackBorder } from './textureChannels.js';
 import { createEncodedPng, decodeEncodedTexture, getEncodedImage } from './encodedTexture.js';
 import { textureFileType, imageEncoding, stripImageColorMetadata, flipRows } from './textureFileType.js';
@@ -481,7 +481,7 @@ class TextureRegistry {
     this.exportRecipes = new WeakMap();
     this.objectUrls = new Set();
     this.bitmaps = new Set();
-    this.atlasTextures = config.renderer?.backend?.isWebGPUBackend ? config.webGpuSupport?.createAtlasTextures?.() : undefined;
+    this.atlasTextures = config.webGpuSupport?.createAtlasTextures?.(Boolean(config.renderer?.backend?.isWebGPUBackend));
     this.materialXDefinitionCache = new Map();
     this.disposed = false;
     this.loader = new TextureLoader();
@@ -1128,6 +1128,7 @@ class HydraScenePrimitive {
     this._object.userData.usdPath = this._id;
     this._object.userData.usdTypeName = "Camera";
     this._object.userData.usdFilmbackAspect = aspect;
+    this._object.userData.usdExposureScale = state?.exposureScale ?? 1;
     applyHydraTransform(this._object, state?.transform);
     this._object.updateProjectionMatrix?.();
     this._syncHelper();
@@ -1577,6 +1578,8 @@ function normalizeKtx2Orientation(texture, topFirst) {
   texture.userData.usdTopFirst = false;
 }
 
+const fallbackMeshColor = 0xf2f2f2;
+
 class HydraMesh {
   static PRIMARY_UV_NAMES = new Set(['uv', 'UVMap', 'uvmap', 'uv0', 'UVW', 'uvw', 'map1']);
 
@@ -1614,7 +1617,7 @@ class HydraMesh {
 
     let material = new MeshStandardMaterial({
       side: DoubleSide,
-      color: new Color(0xf2f2f2),
+      color: new Color(fallbackMeshColor),
       roughness: 0.65,
       metalness: 0,
       // envMap: hydraInterface.config.envMap,
@@ -1914,9 +1917,28 @@ class HydraMesh {
     }
   }
 
-  setInstanceTransforms(matrices, count = 0, instanced = count > 0 || !!this._isInstanced) {
+  setInstanceTransforms(matrices, count = 0, instanced = count > 0 || !!this._isInstanced, primvars = []) {
     if (!this._mesh) return;
     this._isInstanced = Boolean(instanced);
+    if (updateInstancePrimvars(this._geometry, primvars)) {
+      // Only fallback materials read displayColor implicitly. A primvar on
+      // the prototype takes precedence over the instancer at any interpolation.
+      if (!this._primvars.has('displayColor')) {
+        const color = getInstancePrimvar(this._geometry, 'displayColor');
+        if (color?.itemSize === 3) {
+          this._geometry.setAttribute('color', color);
+          this._ownedMaterial.color.setRGB(1, 1, 1);
+          this._ownedMaterial.vertexColors = true;
+          this._ownedMaterial.needsUpdate = true;
+        } else if (this._geometry.getAttribute('color')?.isInstancedBufferAttribute) {
+          this._geometry.deleteAttribute('color');
+          this._ownedMaterial.color.setHex(fallbackMeshColor);
+          this._ownedMaterial.vertexColors = false;
+          this._ownedMaterial.needsUpdate = true;
+        }
+      }
+      this._interface.prepareMeshMaterialGeometry(this._mesh);
+    }
     const instanceCount = Number(count) || 0;
     if (instanceCount <= 0) {
       this._disposeInstancedMesh();
@@ -1991,7 +2013,11 @@ class HydraMesh {
     if (positionCount <= 0) return false;
 
     for (const attribute of Object.values(this._geometry?.attributes || {})) {
-      if (attribute && attribute.count < positionCount) {
+      if (!attribute) continue;
+      const required = attribute.isInstancedBufferAttribute
+        ? Math.ceil((this._instancedMesh?.count || 0) / attribute.meshPerAttribute)
+        : positionCount;
+      if (attribute.count < required) {
         return false;
       }
     }
@@ -2311,6 +2337,7 @@ class HydraMesh {
       ...[this._mesh.material].flat().filter(material => material?.userData?.usdHydraMeshOwner === this._id),
     ]);
     this._colors = null;
+    if (this._geometry.getAttribute('color')?.isInstancedBufferAttribute) this._geometry.deleteAttribute('color');
 
     if (interpolation === 'constant') {
       this._geometry.deleteAttribute('color');

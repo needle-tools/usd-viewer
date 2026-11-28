@@ -129,3 +129,50 @@ test('WebGPU draws separate atlas regions from one GPU image and preserves both 
   expect(result).toEqual({ rendered:[[255,0,0], [0,0,255]], additional:0, offsets:[0,0.5],
     edited:[[0,0,255], [0,0,255]], replaced:[[0,0,255], [0,255,0]], remaining:[0,0,255] });
 });
+
+test('alpha-tested surfaces use the opacity mask independently of red', async ({page}) => {
+  await page.goto('/?viewer=three&render=basic');
+  const masks = await page.evaluate(async () => {
+    const T = await import('three/webgpu');
+    const {createWebGpuSupport} = await import('/usd/renderers/index.js');
+    const renderer = new T.WebGPURenderer();
+    await renderer.init();
+    const support = await createWebGpuSupport({lazyAreaLights:true});
+    const scene = new T.Scene();
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    camera.position.z = 2;
+    const target = new T.RenderTarget(16, 8);
+    const canvas = document.createElement('canvas');
+    canvas.width = 2; canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'lime'; ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = 'red'; ctx.fillRect(1, 0, 1, 1);
+    const mask = new T.CanvasTexture(canvas);
+    mask.matrixAutoUpdate = false;
+    const geometry = new T.PlaneGeometry(2, 2);
+    try {
+      renderer.setRenderTarget(target);
+      const results = [];
+      for (const shareImages of [true, false]) {
+        const pool = support.createAtlasTextures(shareImages);
+        const material = new T.MeshPhysicalNodeMaterial({color:0, emissive:0xffffff, alphaMap:mask, alphaTest:0.5});
+        const mesh = new T.Mesh(geometry, material);
+        scene.add(mesh);
+        try {
+          pool.configure(material);
+          renderer.render(scene, camera);
+          results.push(await Promise.all([4, 12].map(async x =>
+            (await renderer.readRenderTargetPixelsAsync(target, x, 4, 1, 1))[0])));
+        } finally {
+          scene.remove(mesh);
+          material.dispose(); pool.dispose();
+        }
+      }
+      return results;
+    } finally {
+      renderer.setRenderTarget(null);
+      mask.dispose(); geometry.dispose(); target.dispose(); renderer.dispose();
+    }
+  });
+  expect(masks).toEqual([[255, 0], [255, 0]]);
+});

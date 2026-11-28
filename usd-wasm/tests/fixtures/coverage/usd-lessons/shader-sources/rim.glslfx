@@ -1,0 +1,11 @@
+-- glslfx version 0.1
+-- configuration
+{
+    "techniques": { "default": { "surfaceShader": { "source": ["Enamel.Rim"] } } }
+}
+-- glsl Enamel.Rim
+vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
+{
+    float facing = abs(normalize(Neye).z);
+    return vec4(mix(vec3(0.05, 0.12, 0.18), vec3(0.98, 0.48, 0.08), facing), 1.0);
+}

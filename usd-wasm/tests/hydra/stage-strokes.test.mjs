@@ -62,6 +62,22 @@ for (const [fixture, name, assertion] of [
     });
 }
 
+test('Hermite guide points stay on the stage without generating a basis-curve tube', async () => {
+    await inspect(`#usda 1.0
+def HermiteCurves "MotionGuide" {
+    int[] curveVertexCounts = [2]
+    point3f[] points = [(0, 0, 0), (1, 1, 0)]
+    vector3f[] tangents = [(0, 1, 0), (0, 1, 0)]
+}`, async (root, handle) => {
+        await handle.readStage(stage => {
+            const prim = stage.GetPrimAtPath('/MotionGuide');
+            try { assert.equal(prim.GetTypeName(), 'HermiteCurves'); }
+            finally { prim.delete(); }
+        });
+        assert.ok(!find(root)?.visible);
+    });
+});
+
 test('real point transforms retain USD translation and scale conventions', async () => {
     await inspect(`#usda 1.0
 (upAxis = "Y")

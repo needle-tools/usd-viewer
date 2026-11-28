@@ -1,0 +1,84 @@
+#usda 1.0
+# Try: Compare the GLSLFX sources in Code. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color.
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "Front"
+    {
+        float focalLength = 38
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        double3 xformOp:translate = (0, 0, 7.2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Material "Rim"
+    {
+        token outputs:surface.connect = </World/Rim/Surface.outputs:surface>
+
+        def Shader "Surface"
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:glslfx:sourceAsset = @./shader-sources/rim.glslfx@
+            token outputs:surface
+        }
+    }
+
+    def Sphere "RimSample" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 0.73
+        double3 xformOp:translate = (-1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(0.06, 0.57, 0.48)]
+        rel material:binding = </World/Rim>
+    }
+
+    def Material "Coral"
+    {
+        token outputs:surface.connect = </World/Coral/Surface.outputs:surface>
+
+        def Shader "Surface"
+        {
+            uniform token info:implementationSource = "sourceCode"
+            uniform string info:glslfx:sourceCode = '''-- glslfx version 0.1
+-- configuration
+{
+    "techniques": { "default": { "surfaceShader": { "source": ["Enamel.Coral"] } } }
+}
+-- glsl Enamel.Coral
+vec4 surfaceShader(vec4 Peye, vec3 Neye, vec4 color, vec4 patchCoord)
+{
+    return vec4(0.82, 0.12, 0.22, 1.0);
+}
+'''
+            token outputs:surface
+        }
+    }
+
+    def Sphere "CoralSample" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 0.73
+        double3 xformOp:translate = (1, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(0.06, 0.57, 0.48)]
+        rel material:binding = </World/Coral>
+    }
+
+    def Cube "TestStrip"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.047, 0.083, 0.14)]
+        double3 xformOp:translate = (0, -0.85, 0)
+        double3 xformOp:scale = (4.2, 0.26, 1.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+}

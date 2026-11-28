@@ -35,6 +35,18 @@ test('periodic B-splines close smoothly and interpolate varying widths separatel
     near(samples.at(-1).width, 0.1);
 });
 
+test('pinned cubic curves reach both authored endpoints, including two-point indexed curves', () => {
+    for (const basis of ['catmullRom', 'bspline']) {
+        const curves = sampleStrokeCurves({ type: 'cubic', basis, wrap: 'pinned', counts: [2, 3],
+            indices: [1, 0, 0, 2, 1], points: [[2, 0, 0], [0, 0, 0], [1, 1, 0]],
+            primvars: {widths: primvar([1, 2, 3, 4, 5], 'varying')} });
+        const line = curves[0].samples, arch = curves[1].samples;
+        near(line[0].position.x, 0); near(line[8].position.x, 1); near(line.at(-1).position.x, 2);
+        near(arch[0].position.x, 2); near(arch.at(-1).position.x, 0);
+        near(arch[0].width, 3); near(arch.at(-1).width, 5);
+    }
+});
+
 test('rational NURBS uses knots and weights and honors trimmed parameter ranges', () => {
     const data = { type: 'nurbs', counts: [3], order: [3], knots: [0, 0, 0, 1, 1, 1],
         ranges: [[0, 1]], points: [[1, 0, 0], [1, 1, 0], [0, 1, 0]], weights: [1, Math.SQRT1_2, 1] };

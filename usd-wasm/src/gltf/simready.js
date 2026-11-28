@@ -91,6 +91,7 @@ export async function exportSimreadyGltf({handle,exporter,snapshot,semantics,onP
   physics.set(node,body.rigidBodyEnabled===false?{}:{motion});
   bindings.push({object:node,path:body.path});
  }
+ const instanceColorMaterials = new WeakMap();
  const owners=[...bodies.keys()].sort((a,b)=>b.length-a.length);
  for(const {object,matrix,instances} of objects){
   if(object.isSkinnedMesh||object.morphTargetInfluences?.length)throw new Error('SimReady export currently requires rigid visuals.');
@@ -158,6 +159,26 @@ export async function exportSimreadyGltf({handle,exporter,snapshot,semantics,onP
    };
    const sourceMaterials=object.material?[object.material].flat():[];
    const resolvedMaterials=await Promise.all(sourceMaterials.map(resolveMaterial));
+   // glTF COLOR_0 is per vertex. Bake an instanced color into each material
+   // that reads it and share the material across instances of the same color.
+   const drawColors = object.geometry?.getAttribute('color');
+   if (drawColors?.isInstancedBufferAttribute) {
+    const tint = new Color().fromBufferAttribute(drawColors, i);
+    const key = tint.toArray().join(',');
+    for (const [slot, material] of resolvedMaterials.entries()) {
+     if (!material.vertexColors) continue;
+     let variants = instanceColorMaterials.get(material);
+     if (!variants) instanceColorMaterials.set(material, variants = new Map());
+     if (!variants.has(key)) {
+      const copy = material.clone();
+      copy.vertexColors = false;
+      copy.color.multiply(tint);
+      variants.set(key, copy);
+      ownedMaterials.add(copy);
+     }
+     resolvedMaterials[slot] = variants.get(key);
+    }
+   }
    const plans=resolvedMaterials.map(material=>{
     const textures=materialTextures(material).map(([,texture])=>texture),udims=textures.filter(texture=>texture.userData?.usdUdim);
     if(textureResolution!=='original'||!udims.some(needsUdimTiles))return null;
@@ -355,7 +376,7 @@ export async function exportSimreadyGltf({handle,exporter,snapshot,semantics,onP
 }
 function projectGeometry(source){
  const supported=new Set(['position','normal','tangent','color','uv','uv1','uv2','uv3']);
- const unknown=Object.keys(source.attributes).filter(name=>!supported.has(name));
+ const unknown=Object.keys(source.attributes).filter(name=>!supported.has(name)||source.attributes[name].isInstancedBufferAttribute);
  if(!unknown.length&&!Object.keys(source.userData).length)return{geometry:source};
  const geometry=copyGeometry(source);geometry.userData={};
  for(const name of unknown)geometry.deleteAttribute(name);

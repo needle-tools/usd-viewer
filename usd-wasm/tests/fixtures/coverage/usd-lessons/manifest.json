@@ -292,5 +292,200 @@
       "Only Painted resolves the enamel binding"
     ],
     "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-pinned-ends",
+    "label": "Where Does the Cable End?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/pinned-ends.usda",
+    "files": [
+      "coverage/usd-lessons/pinned-ends.usda"
+    ],
+    "features": [
+      "BasisCurves",
+      "Catmull-Rom",
+      "pinned wrap",
+      "nonperiodic wrap"
+    ],
+    "expected": {
+      "needle": "Compare the two cables. The upper teal cable reaches both brass terminals. The lower coral cable uses the same five control points and stops at the inner pair."
+    },
+    "assertions": [
+      "Both cables have identical control points",
+      "Pinned spans reach both outer terminals"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-hermite-trajectory",
+    "label": "A Trajectory in Two Bases",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/hermite-trajectory.usda",
+    "files": [
+      "coverage/usd-lessons/hermite-trajectory.usda"
+    ],
+    "features": [
+      "HermiteCurves",
+      "tangents",
+      "Bezier conversion",
+      "guide purpose"
+    ],
+    "expected": {
+      "needle": "Inspect the guide tangents in Code. The violet arch uses the equivalent Bezier controls, one third of each tangent from its endpoint."
+    },
+    "assertions": [
+      "The Bezier and Hermite curves agree along the entire span"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-exposure-stops",
+    "label": "One Stop of Exposure",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/exposure-stops.usda",
+    "files": [
+      "coverage/usd-lessons/exposure-stops.usda"
+    ],
+    "features": [
+      "camera exposure",
+      "stops",
+      "linear exposure scale"
+    ],
+    "expected": {
+      "needle": "Switch between the three cameras. The gray steps hold their framing. OneStopOver doubles their linear exposure and OneStopUnder halves it."
+    },
+    "assertions": [
+      "Camera framing and optics match",
+      "Linear exposure scales are 1, 0.5 and 2"
+    ],
+    "initialCamera": "/World/Metered",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-remove-binding-api",
+    "label": "Remove the Glaze",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/remove-binding-api.usda",
+    "files": [
+      "coverage/usd-lessons/remove-binding-api.usda"
+    ],
+    "features": [
+      "apiSchemas list editing",
+      "MaterialBindingAPI",
+      "displayColor",
+      "inherits"
+    ],
+    "expected": {
+      "needle": "Inspect both beads. The left uses the coral glaze. The right removes MaterialBindingAPI and shows the teal display color, even though its binding relationship is still composed."
+    },
+    "assertions": [
+      "Only the coated bead has the applied schema",
+      "Both retain the same relationship target"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-linked-proxy",
+    "label": "A Lens and Its Proxy",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/linked-proxy.usda",
+    "files": [
+      "coverage/usd-lessons/linked-proxy.usda"
+    ],
+    "features": [
+      "render purpose",
+      "proxy purpose",
+      "proxyPrim relationship",
+      "purpose inheritance"
+    ],
+    "expected": {
+      "needle": "Switch Purpose from Default + render to Default + proxy. The violet lens and brass halo become a single teal box on the same stand. Inspect proxyPrim on Optics."
+    },
+    "assertions": [
+      "The halo inherits render purpose",
+      "The optics assembly identifies its proxy"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high",
+    "includedPurposes": [
+      "default",
+      "render"
+    ]
+  },
+  {
+    "id": "lesson-indexed-instance-colors",
+    "label": "Reverse the Bead Palette",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/indexed-instance-colors.usda",
+    "files": [
+      "coverage/usd-lessons/indexed-instance-colors.usda"
+    ],
+    "features": [
+      "PointInstancer",
+      "indexed primvars",
+      "per-instance displayColor"
+    ],
+    "expected": {
+      "needle": "Compare both rows. The two instancers share the same three palette values. Reversing the color indices swaps the teal and violet ends; the brass center stays put."
+    },
+    "assertions": [
+      "Flattening the lower palette reverses the upper palette",
+      "Each row instances one sphere three times"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-shader-sources",
+    "label": "Two Ways to Supply a Shader",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/shader-sources.usda",
+    "files": [
+      "coverage/usd-lessons/shader-sources.usda",
+      "coverage/usd-lessons/shader-sources/rim.glslfx"
+    ],
+    "features": [
+      "UsdShade implementationSource",
+      "sourceAsset",
+      "sourceCode",
+      "GLSLFX",
+      "displayColor fallback"
+    ],
+    "expected": {
+      "needle": "Compare the GLSLFX sources in Code. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color."
+    },
+    "assertions": [
+      "Both shader sources resolve through UsdShade",
+      "The authored fallback is the same on both meshes"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
+  },
+  {
+    "id": "lesson-project-variants",
+    "label": "Who Chooses the Dial?",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/project-variants.usda",
+    "files": [
+      "coverage/usd-lessons/project-variants.usda"
+    ],
+    "features": [
+      "variant fallback order",
+      "resource plugin",
+      "authored variant selection"
+    ],
+    "expected": {
+      "needle": "The left dial has no authored selection. Select beacon on it in Stage. The right dial always opens with its authored brass needle. The companion project resource can supply beacon as the startup fallback."
+    },
+    "assertions": [
+      "A clean project has a blank left dial",
+      "With the companion resource OpenUSD selects the first available fallback",
+      "An authored selection wins in either project"
+    ],
+    "initialCamera": "/World/Front",
+    "thumbnailComplexity": "high"
   }
 ]

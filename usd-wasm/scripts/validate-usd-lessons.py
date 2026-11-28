@@ -132,7 +132,106 @@ def collection_excludes(stage):
         assert bool(material) == coated
 
 
+def pinned_ends(stage):
+    cable = UsdGeom.BasisCurves.Get(stage, '/World/Pinned')
+    free = UsdGeom.BasisCurves.Get(stage, '/World/Unpinned')
+    points = cable.GetPointsAttr().Get()
+    assert points == free.GetPointsAttr().Get()
+    assert cable.GetWrapAttr().Get() == 'pinned' and free.GetWrapAttr().Get() == 'nonperiodic'
+    time = Usd.TimeCode.Default()
+    for curve, row, spans in [(cable, 'Upper', 4), (free, 'Lower', 2)]:
+        assert list(curve.ComputeSegmentCounts(time)) == [spans]
+        transform = curve.ComputeLocalToWorldTransform(time)
+        for name, end in [('Left', points[0]), ('Right', points[-1])]:
+            terminal = UsdGeom.Sphere.Get(stage, f'/World/{row}Terminals/{name}')
+            assert Gf.IsClose(transform.Transform(Gf.Vec3d(end)), terminal.ComputeLocalToWorldTransform(time).ExtractTranslation(), 1e-6)
+
+
+def hermite_path(stage):
+    guide = UsdGeom.HermiteCurves.Get(stage, '/World/Trajectory')
+    curve = UsdGeom.BasisCurves.Get(stage, '/World/FlightPath')
+    p0, p1 = guide.GetPointsAttr().Get()
+    t0, t1 = guide.GetTangentsAttr().Get()
+    assert curve.GetBasisAttr().Get() == 'bezier' and guide.ComputePurpose() == 'guide'
+    controls = curve.GetPointsAttr().Get()
+    for actual, expected in zip(controls, [p0, p0 + t0 / 3, p1 - t1 / 3, p1], strict=True):
+        assert Gf.IsClose(actual, expected, 1e-6)
+
+
+def exposure_stops(stage):
+    baseline = UsdGeom.Camera.Get(stage, '/World/Metered').GetCamera()
+    for name, scale in [('Metered', 1), ('OneStopUnder', .5), ('OneStopOver', 2)]:
+        camera = UsdGeom.Camera.Get(stage, '/World/' + name)
+        assert camera.GetCamera().frustum == baseline.frustum
+        assert math.isclose(camera.ComputeLinearExposureScale(Usd.TimeCode.Default()), scale)
+
+
+def remove_binding(stage):
+    for name, coated in [('Glazed', True), ('Unglazed', False)]:
+        bead = stage.GetPrimAtPath('/World/' + name)
+        assert bead.HasAPI(UsdShade.MaterialBindingAPI) == coated
+        assert bead.GetRelationship('material:binding').GetTargets() == [Sdf.Path('/World/Glaze')]
+        material, _ = UsdShade.MaterialBindingAPI(bead).ComputeBoundMaterial(supportLegacyBindings=False)
+        assert (material.GetPath() if material else None) == (Sdf.Path('/World/Glaze') if coated else None)
+
+
+def linked_proxy(stage):
+    assembly = stage.GetPrimAtPath('/World/Optics')
+    envelope = stage.GetPrimAtPath('/World/Envelope')
+    assert UsdGeom.Imageable(envelope).ComputePurpose() == 'proxy'
+    for prim in assembly.GetChildren():
+        image = UsdGeom.Imageable(prim)
+        assert image.ComputePurpose() == 'render' and image.ComputeProxyPrim() == (envelope, assembly)
+    assert UsdGeom.Imageable(stage.GetPrimAtPath('/World/Stand')).ComputePurpose() == 'default'
+
+
+def indexed_instance_colors(stage):
+    rows = [UsdGeom.PointInstancer.Get(stage, '/World/' + name) for name in ('Forward', 'Reversed')]
+    palettes = []
+    for row in rows:
+        assert list(row.GetProtoIndicesAttr().Get()) == [0, 0, 0]
+        proto, = row.GetPrototypesRel().GetTargets()
+        assert stage.GetPrimAtPath(proto).IsA(UsdGeom.Sphere)
+        palettes.append(UsdGeom.PrimvarsAPI(row).GetPrimvar('displayColor'))
+    forward, reverse = palettes
+    assert forward.Get() == reverse.Get() and len(set(forward.Get())) == 3
+    assert list(forward.ComputeFlattened()) == list(reversed(reverse.ComputeFlattened()))
+
+
+def shader_sources(stage):
+    colors = []
+    for name, source_type in [('Rim', 'sourceAsset'), ('Coral', 'sourceCode')]:
+        chip = stage.GetPrimAtPath('/World/' + name + 'Sample')
+        material, _ = UsdShade.MaterialBindingAPI(chip).ComputeBoundMaterial()
+        shader, _, _ = material.ComputeSurfaceSource()
+        assert shader.GetImplementationSource() == source_type
+        if source_type == 'sourceAsset':
+            source = Path(shader.GetSourceAsset('glslfx').resolvedPath).read_text()
+        else:
+            source = shader.GetSourceCode('glslfx')
+        assert source.startswith('-- glslfx version') and '\n-- glsl ' in source
+        colors.append(color(chip))
+    assert colors[0] == colors[1]
+
+
+def project_variants(stage):
+    for name, marker in [('Unselected', ''), ('Selected', 'needle')]:
+        dial = stage.GetPrimAtPath('/World/' + name)
+        variants = dial.GetVariantSet('dialMarker')
+        assert variants.GetVariantSelection() == marker
+        assert bool(dial.GetChild('Needle')) == bool(marker)
+        assert variants.SetVariantSelection('beacon') and dial.GetChild('Beacon')
+
+
 CHECKS = {
+    'pinned-ends': pinned_ends,
+    'hermite-trajectory': hermite_path,
+    'exposure-stops': exposure_stops,
+    'remove-binding-api': remove_binding,
+    'linked-proxy': linked_proxy,
+    'indexed-instance-colors': indexed_instance_colors,
+    'shader-sources': shader_sources,
+    'project-variants': project_variants,
     'layer-strength': layer_strength,
     'reference-payload': payload,
     'relocated-lens': relocated,

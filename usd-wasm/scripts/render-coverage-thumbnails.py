@@ -39,6 +39,7 @@ def render(task):
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
     helper.args = SimpleNamespace(width=options.width, height=round(options.width * .75), dome_light=None, verbose=False)
+    purposes = entry.get('includedPurposes', ['default', 'render', 'proxy'])
     source = str(FIXTURES / entry['root'])
     stage = Usd.Stage.Open(source)
     particle_fields = [prim for prim in stage.Traverse() if prim.GetTypeName() == 'ParticleField3DGaussianSplat']
@@ -106,7 +107,7 @@ def render(task):
         camera_path = '/Root' + camera_path if authored_camera else 'MainCamera'
     helper.setup_camera(stage, source)
     if not authored_camera:
-        bounds = particle_bounds if particle_bounds is not None else UsdGeom.BBoxCache(Usd.TimeCode(frame) if frame is not None else Usd.TimeCode.Default(), ['default', 'render', 'proxy']).ComputeWorldBound(stage.GetPseudoRoot()).ComputeAlignedRange()
+        bounds = particle_bounds if particle_bounds is not None else UsdGeom.BBoxCache(Usd.TimeCode(frame) if frame is not None else Usd.TimeCode.Default(), purposes).ComputeWorldBound(stage.GetPseudoRoot()).ComputeAlignedRange()
         center = (bounds.GetMin() + bounds.GetMax()) * .5
         radius = max((bounds.GetMax() - bounds.GetMin()).GetLength() * .5, .01)
         camera_stage = Usd.Stage.Open('camera.usda')
@@ -122,7 +123,7 @@ def render(task):
         camera_stage.GetRootLayer().Save()
     output.parent.mkdir(exist_ok=True)
     command = [sys.executable, options.usdrecord, '--renderer', 'Storm', '--camera', camera_path,
-               '--imageWidth', str(options.width), '--purposes', 'default,render,proxy', 'camera.usda', str(output)]
+               '--imageWidth', str(options.width), '--purposes', ','.join(purposes), 'camera.usda', str(output)]
     if entry.get('thumbnailComplexity'):
         command[-2:-2] = ['--complexity', entry['thumbnailComplexity']]
     if entry.get('thumbnailFrame') is not None:
@@ -147,7 +148,7 @@ def render(task):
         model = UsdGeom.ModelAPI.Apply(world)
         model.CreateModelDrawModeAttr().Set('bounds')
         model.CreateModelApplyDrawModeAttr().Set(True)
-        bounds = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ['default', 'render', 'proxy']).ComputeWorldBound(stage.GetPseudoRoot()).ComputeAlignedRange()
+        bounds = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes).ComputeWorldBound(stage.GetPseudoRoot()).ComputeAlignedRange()
         model.SetExtentsHint([Gf.Vec3f(bounds.GetMin()), Gf.Vec3f(bounds.GetMax())])
         bounds_layer.Save()
         fallback_command = command[:-2] + ['--sessionLayer', str(work / 'bounds.usda')] + command[-2:]

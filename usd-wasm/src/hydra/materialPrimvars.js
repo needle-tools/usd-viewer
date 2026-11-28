@@ -1,4 +1,4 @@
-import { Float32BufferAttribute } from 'three';
+import { Float32BufferAttribute, InstancedBufferAttribute } from 'three';
 
 // Direct PreviewSurface primvar inputs use geometry attributes so a shared USD
 // material can read different values on every mesh (and on every vertex).
@@ -10,6 +10,32 @@ const inputs = {
     opacity: { size: 1, property: 'opacity', chunk: 'color_fragment', target: 'diffuseColor.a' },
 };
 const preparedPreviewAttributes = new WeakMap();
+const instancePrimvars = new WeakMap();
+
+export function getInstancePrimvar(geometry, name) {
+    return instancePrimvars.get(geometry)?.get(name);
+}
+
+export function updateInstancePrimvars(geometry, samples = []) {
+    const previous = instancePrimvars.get(geometry);
+    if (!samples.length) return instancePrimvars.delete(geometry);
+
+    const next = new Map();
+    let layoutChanged = previous?.size !== samples.length;
+    for (const {name, dimension, values} of samples) {
+        let attribute = previous?.get(name);
+        if (!attribute || attribute.itemSize !== dimension || attribute.array.length !== values.length) {
+            attribute = new InstancedBufferAttribute(new Float32Array(values), dimension);
+            layoutChanged = true;
+        } else if (!values.every((value, i) => value === attribute.array[i])) {
+            attribute.array.set(values);
+            attribute.needsUpdate = true;
+        }
+        next.set(name, attribute);
+    }
+    if (layoutChanged) instancePrimvars.set(geometry, next);
+    return layoutChanged;
+}
 
 export function configurePreviewPrimvars(material, surface) {
     const bindings = [];
@@ -76,6 +102,9 @@ function primvarAttribute(mesh, name, size, fallback, attributeName) {
     const named = namedPrimvar(mesh, name);
     const source = named?.itemSize === size && named.count === count ? named : undefined;
     const constant = mesh.userData.usdPrimvars?.[name];
+    // Hydra resolves a prototype's own primvar before its instancer's value.
+    const instance = getInstancePrimvar(mesh.geometry, name);
+    if (!source && constant?.length !== size && instance?.itemSize === size) return instance;
     const fill = source ? undefined : constant?.length === size ? constant : fallback;
     if (!source && !fill) return null;
 
@@ -137,6 +166,7 @@ export function prepareMaterialXPrimvars(material, mesh) {
     const names = new Set([
         ...(mesh.userData.usdUvSource ? [mesh.userData.usdUvSource] : []),
         ...Object.keys(mesh.userData.usdPrimvars || {}),
+        ...(instancePrimvars.get(mesh.geometry)?.keys() || []),
         ...Object.keys(mesh.geometry.attributes).filter(name => name.startsWith('primvars:')).map(name => name.slice(9)),
     ]);
     for (const [, type, shaderName, geomprop] of declarations) {

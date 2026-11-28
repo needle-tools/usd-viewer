@@ -60,6 +60,61 @@ test('real Hydra honors face subsets over a mesh binding and retains uncovered f
     }
 });
 
+test('removing MaterialBindingAPI opts out even when older meshes can still bind without it', async () => {
+    const USD = await getUsdModule(), scene = new Group();
+    const buffer = new TextEncoder().encode(`#usda 1.0
+def Material "Red" {
+    token outputs:surface.connect = </Red/Surface.outputs:surface>
+    def Shader "Surface" {
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor = (1, 0, 0)
+        token outputs:surface
+    }
+}
+class Cube "Base" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+    rel material:binding = </Red>
+    color3f[] primvars:displayColor = [(0, 1, 0)]
+}
+def Cube "Removed" (inherits = </Base>; delete apiSchemas = ["MaterialBindingAPI"]) {}
+def Cube "Legacy" {
+    rel material:binding = </Red>
+}
+`);
+    const handle = await createThreeHydra({USD, scene, url: 'binding-schema.usda', buffer});
+    try {
+        await handle.ready();
+        await handle.materialsReady();
+        assert.deepEqual(scene.getObjectByName('Removed').material.color.toArray(), [0, 1, 0]);
+        assert.deepEqual(scene.getObjectByName('Legacy').material.color.toArray(), [1, 0, 0]);
+    } finally { await handle.dispose(); }
+});
+
+test('a shader without a supported render network leaves bound geometry visible', async () => {
+    const USD = await getUsdModule();
+    const scene = new Group();
+    const buffer = new TextEncoder().encode(`#usda 1.0
+def Material "Look" {
+    token outputs:surface.connect = </Look/Surface.outputs:surface>
+    def Shader "Surface" {
+        uniform token info:implementationSource = "sourceCode"
+        uniform string info:glslfx:sourceCode = ""
+        token outputs:surface
+    }
+}
+def Cube "Cube" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+    color3f[] primvars:displayColor = [(0.1, 0.2, 0.3)]
+    rel material:binding = </Look>
+}`);
+    const handle = await createThreeHydra({ USD, scene, url: 'custom-shader.usda', buffer });
+    try {
+        await handle.ready();
+        await handle.materialsReady();
+        const cube = scene.children.find(object => object.isMesh);
+        assert.ok(cube?.visible);
+        assert.ok(Math.abs(cube.material.color.g - 0.2) < 1e-6);
+    } finally { await handle.dispose(); }
+});
+
 test('real Hydra keeps MDL-only geometry visible with face-varying fallback display colors', async () => {
     const USD = await getUsdModule({ print() {}, printErr() {} });
     const scene = new Group();

@@ -43,7 +43,7 @@ export async function createWebGpuSupport({ lazyAreaLights = false, renderer = n
     prepareRenderer: releaseDisposedGeometryAttributes,
     prepareMaterial: prepareInstancedMaterialUpdates,
     SurfaceMaterial: MeshPhysicalNodeMaterial,
-    createAtlasTextures: () => createAtlasTextures(webgpu, TSL),
+    createAtlasTextures: shareImages => createAtlasTextures(webgpu, TSL, shareImages),
     createPointHelper(positions, options) {
       // Native WebGPU point primitives are limited to one pixel. Instanced
       // billboards keep inspection markers legible at every zoom level.

@@ -1,7 +1,7 @@
 // A USD texture view carries both an image and a UV transform. WebGPU allocates
 // one GPU image per Three texture, even when many views share a TextureSource.
 // Bind the image once and sample it with the material's original UV transform.
-export function createAtlasTextures({ MaterialNode, MaterialReferenceNode }, TSL) {
+export function createAtlasTextures({ MaterialNode, MaterialReferenceNode }, TSL, shareImages = true) {
   if (!MaterialNode?.prototype.getTexture || !MaterialReferenceNode?.prototype.getValueFromReference) return;
   const sources = new WeakMap();
   const bindings = new Map();
@@ -60,20 +60,33 @@ export function createAtlasTextures({ MaterialNode, MaterialReferenceNode }, TSL
       this.map.node = TSL.texture(null, coords);
     }
 
-    // Retain Three's own material factors, channel selection and color conversion.
     getTexture() { return this.map; }
   }
+
+  // Three's alphaMap convention stores opacity in green. Selecting it explicitly
+  // also keeps node materials from narrowing an RGBA sample to its red component.
+  const opacityFrom = sample => TSL.Fn(builder => {
+    const opacity = TSL.materialReference('opacity', 'float');
+    return builder.context.material.alphaMap ? opacity.mul(sample.g) : opacity;
+  })();
+  const alphaOpacity = opacityFrom(TSL.materialReference('alphaMap', 'texture'));
 
   const inputs = new Map();
   return {
     configure(material) {
       for (const [slot, scope] of [['emissiveMap', 'emissive'], ['alphaMap', 'opacity']]) {
         const view = material[slot], property = scope + 'Node';
-        if (view && !view.matrixAutoUpdate && !view.isDataTexture && !view.isCompressedTexture &&
-            !view.isRenderTargetTexture && !view.isVideoTexture && !view.mipmaps.length && !material[property]) {
+        if (!view || material[property]) continue;
+        if (shareImages && !view.matrixAutoUpdate && !view.isDataTexture && !view.isCompressedTexture &&
+            !view.isRenderTargetTexture && !view.isVideoTexture && !view.mipmaps.length) {
           eligible.add(view);
-          if (!inputs.has(slot)) inputs.set(slot, new AtlasMaterialNode(scope, slot));
+          if (!inputs.has(slot)) {
+            const input = new AtlasMaterialNode(scope, slot);
+            inputs.set(slot, slot === 'alphaMap' ? opacityFrom(input.map) : input);
+          }
           material[property] = inputs.get(slot);
+        } else if (slot === 'alphaMap') {
+          material[property] = alphaOpacity;
         }
       }
     },

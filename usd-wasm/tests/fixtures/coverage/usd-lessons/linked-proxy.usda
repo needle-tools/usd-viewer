@@ -1,0 +1,62 @@
+#usda 1.0
+# Try: Switch Purpose from Default + render to Default + proxy. The violet lens and brass halo become a single teal box on the same stand. Inspect proxyPrim on Optics.
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Camera "Front"
+    {
+        float focalLength = 38
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        double3 xformOp:translate = (0, 0, 7.2)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Optics"
+    {
+        uniform token purpose = "render"
+        rel proxyPrim = </World/Envelope>
+
+        def Sphere "Lens"
+        {
+            double radius = 0.8
+            color3f[] primvars:displayColor = [(0.46, 0.34, 0.87)]
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def BasisCurves "Halo"
+        {
+            uniform token type = "cubic"
+            uniform token basis = "bezier"
+            uniform token wrap = "nonperiodic"
+            int[] curveVertexCounts = [4]
+            point3f[] points = [(-1.15, -0.5, 0), (-1.8, 1.5, 0), (1.8, 1.5, 0), (1.15, -0.5, 0)]
+            float[] widths = [0.13] (interpolation = "constant")
+            color3f[] primvars:displayColor = [(0.96, 0.46, 0.09)]
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Cube "Envelope"
+    {
+        uniform token purpose = "proxy"
+        double size = 1.65
+        color3f[] primvars:displayColor = [(0.06, 0.57, 0.48)]
+    }
+
+    def Cube "Stand"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.047, 0.083, 0.14)]
+        double3 xformOp:translate = (0, -1.04, 0)
+        double3 xformOp:scale = (3, 0.35, 1.95)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+}

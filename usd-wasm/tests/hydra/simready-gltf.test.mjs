@@ -518,3 +518,43 @@ test('authored body gravity and CCD survive export and gravity reaches standard 
  }
  const validation=await validateBytes(new Uint8Array(bytes));assert.equal(validation.issues.numErrors,0,JSON.stringify(validation.issues));
 });
+
+test('unbound point instances draw and export the indexed display color at each position', async () => {
+ const buffer = await readFile(new URL('../fixtures/coverage/usd-lessons/indexed-instance-colors.usda', import.meta.url));
+ const USD = await getUsdModule();
+ const handle = await createThreeHydra({USD, scene: new Group(), url: 'beads.usda', buffer});
+ const palette = [[0.06, 0.57, 0.48], [0.96, 0.46, 0.09], [0.46, 0.34, 0.87]].map(rgb => rgb.map(Math.fround));
+ function assertRowColors(beads) {
+  assert.equal(beads.length, 6);
+  for (const {x, y, rgb} of beads) {
+   const column = Math.round(x / 1.4) + 1;
+   assert.deepEqual(rgb, palette[y > 0 ? column : 2 - column]);
+  }
+ }
+ try {
+  await handle.ready();
+  const drawn = [];
+  handle.scene.traverseVisible(mesh => {
+   if (!mesh.isInstancedMesh) return;
+   const attr = mesh.geometry.getAttribute('color');
+   assert.ok(mesh.material.vertexColors && attr.isInstancedBufferAttribute);
+   for (let i = 0; i < mesh.count; i++) {
+    const m = new Matrix4(); mesh.getMatrixAt(i, m);
+    drawn.push({x: m.elements[12], y: m.elements[13], rgb: new Color().fromBufferAttribute(attr, i).toArray()});
+   }
+  });
+  assertRowColors(drawn);
+
+  const bytes = await exportSimreadyGltf({handle, exporter: new GLTFExporter()});
+  const validation = await validateBytes(new Uint8Array(bytes));
+  assert.equal(validation.issues.numErrors, 0, JSON.stringify(validation.issues));
+  const {scene} = await new GLTFLoader().parseAsync(bytes, '');
+  const exported = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse(mesh => {
+   if (!mesh.isMesh || Math.abs(mesh.matrixWorld.elements[14]) > 0.01) return;
+   exported.push({x: mesh.matrixWorld.elements[12], y: mesh.matrixWorld.elements[13], rgb: mesh.material.color.toArray()});
+  });
+  assertRowColors(exported);
+ } finally { await handle.dispose(); }
+});

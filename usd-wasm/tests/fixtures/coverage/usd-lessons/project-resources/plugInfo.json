@@ -1,0 +1,16 @@
+{
+  "Plugins": [
+    {
+      "Type": "resource",
+      "Name": "dialLessonResources",
+      "Info": {
+        "UsdVariantFallbacks": {
+          "dialMarker": [
+            "engraved",
+            "beacon"
+          ]
+        }
+      }
+    }
+  ]
+}

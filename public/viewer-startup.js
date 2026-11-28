@@ -1,3 +1,4 @@
+import {isUsdMuseumFile, mountUsdMuseumResources} from './viewer-usd-museum.js';
 import {loadSimreadyResources,warmSimreadyComposition,simreadyLocation} from './viewer-simready.js';
 import {getUsdModule} from './usd/bindings/index.js';
 import {fetchAsset} from './usd/assetFetch.js';
@@ -46,7 +47,9 @@ export const startupSimreadyReady = simreadyLocation(file)
   : Promise.resolve();
 
 // Start the runtime independently of the renderer, examples and workbench.
+export const museumProject = isUsdMuseumFile(file);
 const runtimeOptions = {
+  ...(museumProject && {preRun: [mountUsdMuseumResources]}),
   printErr: (...args) => {
     const text = args.join(' ');
     if (/^Warning(?:\b|:| \()/.test(text)) console.warn(...args);
