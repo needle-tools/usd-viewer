@@ -1767,7 +1767,7 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   apiExampleAbort?.abort(); apiExampleAbort = null;
   compositionWarmupAbort?.abort();compositionWarmupAbort=null;
   loadGeneration++;
-  // Revoke the Code pane's stage listener before the Hydra handle is disposed.
+  // Revoke the Files pane's stage listener before the Hydra handle is disposed.
   window.usdWorkbench?.code.show(null);
   viewportInteraction?.clear();
   suiteControls?.dispose(); suiteControls = null; window.usdStagePanel = null;
@@ -2267,6 +2267,32 @@ async function loadNativeGltfFile(filename, path) {
   }
 }
 
+async function openCodeRoot(source, files) {
+  const file = source.file;
+  // Catalog files also have a public URL. Use normal viewer navigation for
+  // addressable layers so the selected stage can be bookmarked and reloaded.
+  if (source.url || (!file && loadedSourceUrl)) {
+    const sourceUrl = source.url || new URL(source.path, new URL(loadedSourceUrl, location.href)).href;
+    const url = projectNavigationUrl([['file', sourceUrl]]);
+    return requestFileLinkLoad({href: url.href, dataset: {name: source.label}});
+  }
+  if (!file || !files?.includes(file)) return;
+
+  const uploadFiles = capturedFiles;
+  const clearing = clearStage();
+  const generation = loadGeneration;
+  await clearing;
+  if (generation !== loadGeneration) return;
+  capturedFiles = uploadFiles;
+  capturedRootFilename = file.path;
+  filename = '';
+  history.replaceState({}, '', projectNavigationUrl([]));
+  const path = '/' + file.path;
+  const slash = path.lastIndexOf('/');
+  await loadUsdFile(path.slice(0, slash + 1), path.slice(slash + 1), path, true,
+    [file, ...files.filter(other => other !== file)]);
+}
+
 async function loadUsdFile(directory, filename, path, isRootFile = true, filesForHydra = undefined, packagePromise = undefined) {
   setFilenameText(filename);
   if (debugFileHandling) console.warn("loading " + path, isRootFile, directory, filename);
@@ -2431,7 +2457,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     awaitingShotCamera = undefined;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
-    window.usdWorkbench?.code.show({ stage, usd: USD, handle, edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles: createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD}), isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
+    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles: createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD}), isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     viewportInteraction?.select(suiteControls.selection);
     await lightingReady;
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;

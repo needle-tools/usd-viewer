@@ -1,5 +1,5 @@
 #usda 1.0
-# Try: Compare the GLSLFX sources in Code. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color.
+# Try: Compare the GLSLFX sources in Files. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color.
 (
     defaultPrim = "World"
     metersPerUnit = 1

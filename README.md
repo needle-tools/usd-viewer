@@ -21,7 +21,7 @@ For commercial use of the source code, please contact [hi@needle.tools](mailto:h
 - Render meshes, Gaussian particle fields and bounded volumes together with WebGPURenderer. Choose Basic, Beauty or MuTracer path tracing; MuTracer loads when selected.
 - Evaluate uniform or adaptive OpenSubdiv surfaces, including animated creases, corners and holes.
 - Inspect and follow individual properties, pick native/point instances, select multiple objects and run the embedded JavaScript REPL.
-- Arrange Stage, Examples, Properties, Layers, Code, Timeline and Console in a persistent workspace. The viewer preserves user-chosen timeline placement and open/closed state.
+- Arrange Stage, Examples, Properties, Layers, Files, Timeline and Console in a persistent workspace. The viewer preserves user-chosen timeline placement and open/closed state.
 - Package/export authored stages as USDZ through the OpenUSD wasm API.
 
 The viewer uses **OpenUSD 26.11.1**, **MaterialX 1.39.5** and **OpenSubdiv 3.6.1**.
@@ -111,7 +111,7 @@ builds its own texture atlas.
 
 The app owns its workspace, catalogs, URL state and input policy. Reusable USD
 loading, scene operations, source reads, editing commands and export live in the
-package. Code and Console load when opened. Embedded viewers can use `/runtime`,
+package. Files and Console load when opened. Embedded viewers can use `/runtime`,
 `/three` and `/viewer/inspect`, then import `/editing`, `/viewer/repl` or
 `/viewer/download` on demand; see the package README for the loading boundary.
 
@@ -149,7 +149,7 @@ view-dependent Gaussian splats. Each example has a short exercise in the guide.
 
 **Examples → Needle → USD Concepts** includes [short exercises](usd-wasm/tests/fixtures/coverage/usd-lessons/README.md)
 for opinion strength, payloads, relocates, animation blocks, and other USD rules.
-Open **Code** for the USDA behind each exercise.
+Open **Files** for the USDA behind each exercise.
 
 **Examples → Needle → OpenExec** includes a signal rail, tide dial, and desk
 lamp with connected transforms. The Beacon scene uses the same evaluation to
@@ -159,25 +159,27 @@ Generate fixture reference captures with local OpenUSD/Storm using
 `usd-wasm/scripts/render-coverage-thumbnails.py` and
 `usd-wasm/scripts/render-api-thumbnails.py`.
 
-**Window → Code** shows the current JavaScript lesson or USDA for any composed
+**Window → Files** shows the current JavaScript lesson or USDA for any composed
 layer. Layer text comes from the USD API, includes unsaved authored edits and
 updates when the stage changes. A filterable file tree appears when the pane
 is wide enough, with an adjustable sidebar; narrow panes use a source picker.
 Supplied files, JS helpers, material source and loaded textures are available
 alongside the layers. Text can be copied, raster images can be previewed, and
-other binary files show metadata. Selecting a file preserves the loaded root.
+other binary files show metadata. Click a file to inspect it. Double-click a USD
+file in the tree or drag it into the viewport to open it as the stage root.
+Files from a dropped folder stay available when switching roots.
 Selection and sidebar preferences are remembered. Layer and texture references,
 JavaScript imports and USD prim/property paths are clickable. Relative file
 references resolve from the containing layer, and Back/Forward restores source
 locations. Following a USD target also updates the stage inspector while keeping
-Code visible.
+Files visible.
 
 Literal arrays collapse to compact controls. Open one to inspect named columns,
 color swatches or matrix grids in a paged table in the resizable right sidebar.
 **Expand arrays** shows their values inline; **Compact arrays** restores the
 table links. This toggle appears only for sources containing expandable arrays.
 
-Large geometry layers export on a native worker. Code keeps their numeric arrays
+Large geometry layers export on a native worker. The Files panel keeps their numeric arrays
 compact and reads raw text in bounded pages; opening a data table decodes that
 array on demand. Copy uses the complete authored source.
 

@@ -11,6 +11,10 @@ export async function openAppMenu(page:Page,name:'file'|'view'|'window'|'help') 
   const menu=page.locator(`[data-usd-menu=${name}]`);
   if(await menu.getAttribute('open')===null){await menu.locator(':scope > summary').hover();if(await menu.getAttribute('open')===null)await menu.locator(':scope > summary').click();}
 }
+export async function openFiles(page:Page) {
+  await page.locator('.usd-dock-caption').filter({hasText:/^Files$/}).click();
+  await expect(page.locator('.usd-code')).toBeVisible();
+}
 export async function openSamples(page:Page) {
   await showMenubar(page);
   if (await page.locator('#usd-workbench').getAttribute('data-mode') === 'studio') {

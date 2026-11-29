@@ -16,7 +16,7 @@ const timelineHeight = dimension('timeline-height', 84), consoleHeight = dimensi
 const definitions = {
   viewport: ['Viewport', inspectorMinimum, 160], stage: ['Stage', navigationMinimum, 120], properties: ['Properties', inspectorMinimum, 120],
   settings: ['Settings', inspectorMinimum, 180], layers: ['Layers', navigationMinimum, 120], timeline: ['Timeline', inspectorMinimum, timelineHeight], console: ['Console', inspectorMinimum, 100],
-  simulation: ['Simulation', inspectorMinimum, 120], examples: ['Examples', dimension('examples-min-width',240), 180], code: ['Code', inspectorMinimum, 120],
+  simulation: ['Simulation', inspectorMinimum, 120], examples: ['Examples', dimension('examples-min-width',240), 180], code: ['Files', inspectorMinimum, 120],
 };
 function read(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } }
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
@@ -315,7 +315,7 @@ export async function mountWorkbench() {
     ],
   });
   dock.layout(desktopWidth, desktopHeight);
-  const codePane=mountLazyCodePane(hosts.code,{isVisible:()=>!restoring && isPanelVisible('code')});
+  const codePane=mountLazyCodePane(hosts.code,{viewport,isVisible:()=>!restoring && isPanelVisible('code')});
   function add(id, position, inactive = false) { const [title, minimumWidth, minimumHeight] = definitions[id]; return dock.addPanel({ id, title, component: id, minimumWidth, minimumHeight, inactive, renderer: 'always', ...(position ? { position } : {}) }); }
   function defaultKind() { return workspace.clientWidth < COMPACT_WIDTH ? 'viewport' : workspace.clientWidth < 1100 ? 'review' : 'inspect'; }
   function defaults(kind = defaultKind(), explicit = true) {
@@ -337,12 +337,17 @@ export async function mountWorkbench() {
     }
     if (kind === 'viewport' && !explicit && !awaitingStage) add('simulation',{referencePanel:'viewport',direction:'within'});
     if (kind === 'viewport' && !explicit && !new URLSearchParams(location.search).get('file')) { add('examples',{referencePanel:'viewport',direction:'left'}).api.setSize({width:state.examplesWidth||dimension('examples-width',360)}); }
+    if (kind !== 'viewport' || !explicit) {
+      const peer = dock.getPanel('properties') || dock.getPanel('stage') || dock.getPanel('examples') || dock.getPanel('viewport');
+      add('code', { referencePanel: peer.id, direction: 'within', index: 1 }, true);
+    }
     if (browsing && dock.getPanel('examples')) { dock.getPanel('examples').api.setActive(); dock.getPanel('examples').api.setSize({width:browserWidth}); }
     dock.getPanel('properties')?.api.setSize({ width: inspectorWidth });
     dock.getPanel('viewport').api.setActive(); restoring = false; layoutResponsive();
   }
   function restore(layout) {
     restoring = true;
+    if (layout?.panels?.code?.title === 'Code') layout.panels.code.title = definitions.code[0];
     try { dock.fromJSON(layout); if (!dock.getPanel('viewport')) throw new Error('Missing viewport'); dock.getPanel('settings')?.api.close(); }
     catch { defaults(undefined, false); }
     finally { restoring = false; }

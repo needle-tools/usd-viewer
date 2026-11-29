@@ -61,8 +61,8 @@ function highlight(text, language, decorate, offset = 0) {
 
 function element(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; }
 
-/** Mount Code with independent file inspection and stage ownership. */
-export function mountCodePane(container, {stateKey = 'needle-usd-code-source', isVisible = () => true} = {}) {
+/** Mount Files with independent file inspection and stage ownership. */
+export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-source', isVisible = () => true} = {}) {
   const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } };
   let saved = load(stateKey, {}), preferences = load(stateKey + ':files', {});
   const collapsed = new Set(preferences.collapsed || []), scrolls = preferences.scrolls || {};
@@ -248,7 +248,7 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
     sources = [];
     if (binding?.example) sources.push({kind:'example',label:binding.example.title,path:binding.example.path || 'examples.js',language:'javascript',read:()=>drafts.get(contextKey()+'|example')??binding.example.code});
     let layers = [];
-    try { if (binding?.stage) layers = stageLayers(binding.stage); } catch (error) { console.warn('Code pane could not list layers',error); }
+    try { if (binding?.stage) layers = stageLayers(binding.stage); } catch (error) { console.warn('Files pane could not list layers',error); }
     const paths = binding?.handle?.sourcePaths;
     const usedFiles = new Set();
     for (const layer of layers) {
@@ -256,7 +256,7 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
       const path = layer.role === 'session' ? layer.displayName : paths ? paths.path(layer.identifier) : layer.identifier;
       const file = layer.role !== 'session' && files.find(file => paths ? file.path === path : matches(layer.identifier,file.path) || matches(layer.realPath,file.path));
       if (file) usedFiles.add(file);
-      sources.push({kind:'layer',role:layer.role,identifier:layer.identifier,path:file?.path || path,label:layer.role === 'session' ? layer.displayName : basename(path),language:'usda',canOpenAsRoot:layer.role !== 'session',read:signal=>exportLayer(layer.identifier,layer.role,signal)});
+      sources.push({...file,kind:'layer',role:layer.role,identifier:layer.identifier,path:file?.path || path,label:layer.role === 'session' ? layer.displayName : basename(path),language:'usda',canOpenAsRoot:layer.role !== 'session' && /\.usd[acz]?(?:[?#]|$)/i.test(path),read:signal=>exportLayer(layer.identifier,layer.role,signal)});
     }
     for (const file of files) {
       if (usedFiles.has(file) || sources.some(source=>canonical(source.path) === canonical(file.path))) continue;
@@ -308,6 +308,17 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
     filename.title = source?.path || ''; picker.value = selected;
     for (const row of tree.querySelectorAll('[data-source-key]')) row.setAttribute('aria-selected',String(row.dataset.sourceKey === selected));
   }
+  const rootDragType = 'application/x-usd-viewer-entrypoint';
+  let draggedKey;
+  function dropRoot(event) {
+    const key = event.dataTransfer?.getData(rootDragType);
+    if (!key || key !== draggedKey) return;
+    draggedKey = undefined;
+    event.preventDefault();
+    const source = sources.find(source => sourceKey(source) === key);
+    if (source?.canOpenAsRoot && source.role !== 'root') binding?.openRoot?.(source);
+  }
+  viewport?.addEventListener('drop', dropRoot);
   function rebuildTree() {
     const focused = tree.querySelector(':focus')?.dataset.itemKey, top = tree.scrollTop;
     const query = filter.value.trim().toLocaleLowerCase(), files = sources.filter(source=>!query || `${source.path} ${source.label}`.toLocaleLowerCase().includes(query));
@@ -338,7 +349,19 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
         button.setAttribute('aria-selected',String(key === selected)); button.title = source.path;
         const disclosure=element('span','usd-code-file-disclosure');disclosure.setAttribute('aria-hidden','true');
         button.prepend(disclosure,source.kind === 'layer' || source.language === 'usda' ? viewerIcon('layers') : codeIcon('code'));
-        button.onclick = ()=>choose(key); fragment.append(button);
+        button.onclick = ()=>choose(key);
+        if (binding?.openRoot && source.canOpenAsRoot && source.role !== 'root') {
+          button.title += '\nDouble-click or drag into the viewport to open';
+          button.ondblclick = () => binding.openRoot(source);
+          button.draggable = true;
+          button.ondragstart = event => {
+            draggedKey = key;
+            event.dataTransfer.effectAllowed = 'copy';
+            event.dataTransfer.setData(rootDragType, key);
+          };
+          button.ondragend = () => { draggedKey = undefined; };
+        }
+        fragment.append(button);
       }
     }
     append(model,1); tree.replaceChildren(fragment); tree.scrollTop = top;
@@ -534,6 +557,7 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
   }
   function invalidate() { dirty = true; schedule(); }
   function unbind() {
+    draggedKey = undefined;
     followRevision++;selectionPath='';releaseSourceReader();closeArray();sourceEditing=false;sourceInput.hidden=true;editOwner?.dispose();editOwner=null;token++; readAbort?.abort(); clearTimeout(timer); timer = undefined;
     if (listener !== null && binding?.stage) { try { binding.stage.RevokeObjectsChanged(listener); } catch {} }
     listener = null; binding = null;
@@ -610,7 +634,7 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
       if(binding?.stage&&binding?.edit)editOwner=createArrayEdits({usd:binding.usd,stage:binding.stage,edit:binding.edit,isCurrent:()=>!disposed&&binding===next&&(!binding.isCurrent||binding.isCurrent())});
       if (binding?.stage) {
         try { listener = binding.stage.RegisterObjectsChanged(()=>invalidate()); }
-        catch (error) { listener = null; console.warn('Code pane could not observe stage changes',error); }
+        catch (error) { listener = null; console.warn('Files pane could not observe stage changes',error); }
       }
       text = ''; shownKey = ''; code.replaceChildren(); clearPreview(); status.textContent = ''; cache.clear(); dirty = false;
       rebuildSources(); tree.scrollTop = scrolls[contextKey()] || 0; empty.hidden = !!sources.length; view.hidden = !sources.length; preview.hidden = true;
@@ -621,6 +645,7 @@ export function mountCodePane(container, {stateKey = 'needle-usd-code-source', i
     get selected() { return selected; }, get text() { return text; }, get byteLength() { return sourceAnalysis?.originalLength ?? new TextEncoder().encode(text).length; }, select:choose,
     dispose() {
       if (disposed) return;
+      viewport?.removeEventListener('drop', dropRoot);
       saveFiles();saveDrafts();draftWindow.removeEventListener('pagehide',saveDrafts);unbind(); arrayInput.dispose(); drafts.clear();draftHistory.clear();disposed = true; clearTimeout(copiedTimer); clearTimeout(scrollTimer); resize.disconnect();
       if (resizeFrame) resizeWindow.cancelAnimationFrame(resizeFrame); finishDrag(); finishArrayDrag(); clearPreview(); cache.clear(); sources = []; text = ''; root.remove();
     },

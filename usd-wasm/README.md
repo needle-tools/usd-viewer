@@ -30,7 +30,7 @@ Built on upstream **OpenUSD 26.11.1** with Hydra imaging and **MaterialX 1.39.5*
 - **Rendering** — WebGPURenderer with Basic, Beauty and MuTracer modes.
 - **Inspection and authoring** — stage/property navigation, multi-selection,
   instance picking, JavaScript REPL with a paged array table, and serialized in-memory edits.
-  The app’s Code pane opens arrays beside the source in a resizable sidebar, with its width remembered.
+  The app’s Files pane opens arrays beside the source in a resizable sidebar, with its width remembered.
 - **glTF-in-USD** — Adobe `usdGltf` file format plugin loads glTF/GLB directly
   inside a USD stage, including Draco-compressed meshes.
 - **Compression** — `usdDraco` and `usdGltfDraco` compressed mesh payloads.
@@ -123,7 +123,7 @@ The native runtime already contains both composition and authoring support.
 ZIP/USDZ packaging code loads on the first `handle.exportUsdz()` call. Physics,
 path tracing and volume support remain separate opt-in features.
 
-The hosted viewer uses the same SDK operations. Its Code and Console panels
+The hosted viewer uses the same SDK operations. Its Files and Console panels
 load when opened, including when restored from a saved workspace. Docking,
 example catalogs, URL state and host camera/light preferences belong to the
 application; stage mutations, source resolution and export belong to the SDK.

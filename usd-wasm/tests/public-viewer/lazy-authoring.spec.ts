@@ -10,7 +10,7 @@ test.beforeEach(({page}) => {
 });
 test.afterEach(({page}) => { expect((page as any).errors).toEqual([]); });
 
-test('viewing omits authoring modules; opening and restoring Code and Console loads them', async ({page}) => {
+test('viewing omits authoring modules; opening and restoring Files and Console loads them', async ({page}) => {
   const requests: string[] = [];
   page.on('request', request => requests.push(new URL(request.url()).pathname));
   await page.goto(asset); await stageReady(page);
@@ -26,8 +26,17 @@ test('viewing omits authoring modules; opening and restoring Code and Console lo
   expect(await page.evaluate(() => (window as any).usdRepl.run('2 + 3'))).toBe(5);
   // Wait for the workspace debounce so reload tests the saved visible panels.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('needle-usd-workspace-v2'))).toContain('console');
+  // Restore a workspace saved with the old panel title.
+  await page.addInitScript(() => {
+    const key = 'needle-usd-workspace-v2';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    if (!saved?.current?.panels?.code) return;
+    saved.current.panels.code.title = 'Code';
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
   requests.length = 0;
   await page.reload(); await stageReady(page);
+  await expect(page.locator('.usd-dock-caption').filter({hasText:/^Files$/})).toBeVisible();
   await expect(page.locator('.usd-code')).toBeVisible();
   await expect(page.locator('.usd-repl')).toBeVisible();
   expect(requests).toContain('/viewer-code.js');
@@ -75,7 +84,7 @@ for (const action of ['close', 'dispose'] as const) {
   });
 }
 
-test('Code retains only the latest stage binding during import and rejects stale generations', async ({page}) => {
+test('Files retains only the latest stage binding during import and rejects stale generations', async ({page}) => {
   await page.route('**/lazy-code-test', route => route.fulfill({contentType:'text/html', body:'<main></main>'}));
   await page.goto('/lazy-code-test');
   const result = await page.evaluate(async () => {

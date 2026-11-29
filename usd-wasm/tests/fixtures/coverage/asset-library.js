@@ -752,7 +752,7 @@ export const coverageAssetLibrary = [
       "append"
     ],
     "expected": {
-      "needle": "Compare the two kits. In Code, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda."
+      "needle": "Compare the two kits. In Files, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda."
     },
     "scenePrimitiveLightIntensityScale": 1,
     "environment": "none",
@@ -870,7 +870,7 @@ export const coverageAssetLibrary = [
       "shot animation"
     ],
     "expected": {
-      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+      "needle": "Play the shot or scrub the Timeline. In Files, compare each department layer with the shared layout and asset layers."
     },
     "scenePrimitiveLightIntensityScale": 1,
     "environment": "none",
@@ -902,7 +902,7 @@ export const coverageAssetLibrary = [
       "shot animation"
     ],
     "expected": {
-      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+      "needle": "Play the shot or scrub the Timeline. In Files, compare each department layer with the shared layout and asset layers."
     },
     "scenePrimitiveLightIntensityScale": 1,
     "environment": "none",
@@ -970,7 +970,7 @@ export const coverageAssetLibrary = [
       "variant selection"
     ],
     "expected": {
-      "needle": "Inspect AFTER_DARK in Code. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once."
+      "needle": "Inspect AFTER_DARK in Files. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once."
     },
     "scenePrimitiveLightIntensityScale": 1,
     "environment": "none",
@@ -4446,7 +4446,7 @@ export const coverageAssetLibrary = [
       "relationship forwarding"
     ],
     "expected": {
-      "needle": "Select World and compare selected, replaced and forwarding in Properties. Code shows their weaker lists."
+      "needle": "Select World and compare selected, replaced and forwarding in Properties. Inspect their weaker lists in Files."
     },
     "thumbnailComplexity": "high",
     "thumbnail": "thumbnails/lesson-target-lists.png"
@@ -4574,7 +4574,7 @@ export const coverageAssetLibrary = [
       "USDC"
     ],
     "expected": {
-      "needle": "Open both badge.usda files in Code. The same ./tile.usdc path resolves from two different folders and composes different shapes."
+      "needle": "Open both badge.usda files in Files. The same ./tile.usdc path resolves from two different folders and composes different shapes."
     },
     "thumbnailComplexity": "high",
     "thumbnail": "thumbnails/lesson-anchored-paths.png"
@@ -4655,7 +4655,7 @@ export const coverageAssetLibrary = [
       "guide purpose"
     ],
     "expected": {
-      "needle": "Inspect the guide tangents in Code. The violet arch uses the equivalent Bezier controls, one third of each tangent from its endpoint."
+      "needle": "Inspect the guide tangents in Files. The violet arch uses the equivalent Bezier controls, one third of each tangent from its endpoint."
     },
     "initialCamera": "/World/Front",
     "thumbnailComplexity": "high",
@@ -4764,7 +4764,7 @@ export const coverageAssetLibrary = [
       "displayColor fallback"
     ],
     "expected": {
-      "needle": "Compare the GLSLFX sources in Code. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color."
+      "needle": "Compare the GLSLFX sources in Files. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color."
     },
     "initialCamera": "/World/Front",
     "thumbnailComplexity": "high",

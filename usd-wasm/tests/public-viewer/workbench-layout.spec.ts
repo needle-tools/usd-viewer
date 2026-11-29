@@ -13,7 +13,9 @@ test('first-run hierarchy, inspector columns and reopened panels stay coherent',
   await page.setViewportSize({width:1440,height:960});
   await page.goto('/?viewer=three');
   await page.waitForFunction(() => (window as any).__usdViewerUiReady);
-  expect(Object.keys(await layout(page))).toEqual(['viewport','examples']);
+  expect(Object.keys(await layout(page))).toEqual(['viewport','examples','code']);
+  await expect(page.locator('.usd-dock-caption').filter({hasText:/^Files$/})).toBeVisible();
+  await expect(page.locator('#sample-group-list')).toBeVisible();
   await page.screenshot({path:info.outputPath('empty.png')});
   await page.goto(`/?viewer=three&file=${fixture}`); await stageReady(page);await page.evaluate(()=>(window as any).usdWorkbench.openPanel('stage'));
   const panels = await layout(page);

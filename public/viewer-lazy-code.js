@@ -14,7 +14,7 @@ export function mountLazyCodePane(container, {isVisible = () => true, load = () 
       pane.refreshVisibility();
     } catch (error) {
       loading = null;
-      if (!disposed) console.warn('Code pane could not load', error);
+      if (!disposed) console.warn('Files pane could not load', error);
     }
   }
   return {

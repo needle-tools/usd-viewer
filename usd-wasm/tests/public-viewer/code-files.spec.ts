@@ -1,13 +1,10 @@
 import {test,expect,type Page} from './test';
-import {openAppMenu,stageReady} from './workbench-menus';
+import {openFiles,stageReady} from './workbench-menus';
 import {replExamples} from '../fixtures/api/examples.js';
 
 const sample = (path:string) => `/?viewer=three&render=beauty&assetCache=0&file=${encodeURIComponent('/test-fixtures/'+path)}`;
 const text = (page:Page) => page.evaluate(()=>(window as any).usdWorkbench.code.text);
 const sources = (page:Page) => page.evaluate(()=>(window as any).usdWorkbench.code.sources);
-async function openCode(page:Page) {
-  await openAppMenu(page,'window'); await page.getByRole('checkbox',{name:'Show Code'}).check();
-}
 async function wide(page:Page) {
   await page.evaluate(()=>(window as any).usdWorkbench.dock.getPanel('code').api.maximize());
   await expect(page.locator('.usd-code')).toHaveAttribute('data-sidebar','true');
@@ -27,7 +24,7 @@ test.afterEach(async({page})=>expect((page as any).errors).toEqual([]));
 
 test('files sidebar adjusts, persists and falls back to a picker without changing the stage',async({page},info)=>{
   await page.addInitScript(()=>localStorage.setItem('needle-usd-theme',JSON.stringify('dark')));
-  await page.goto(sample('api/examples.js#referenced-layer'));await stageReady(page);await openCode(page);await wide(page);
+  await page.goto(sample('api/examples.js#referenced-layer'));await stageReady(page);await openFiles(page);await wide(page);
   const root=await page.evaluate(()=>(window as any).usdWorkbench.code.sources.find((s:any)=>s.role==='root').identifier);
   await expect(page.getByRole('tree',{name:'Sample files'})).toBeVisible();
   await page.getByRole('treeitem',{name:'scene-helpers.js',exact:true}).click();
@@ -65,7 +62,7 @@ test('files sidebar adjusts, persists and falls back to a picker without changin
 
 test('production files deduplicate composed layers and export their live USDA in light theme',async({page},info)=>{
   await page.addInitScript(()=>localStorage.setItem('needle-usd-theme',JSON.stringify('light')));
-  await page.goto(sample('coverage/production/shot.usda'));await stageReady(page);await openCode(page);await wide(page);
+  await page.goto(sample('coverage/production/shot.usda'));await stageReady(page);await openFiles(page);await wide(page);
   const entries=await sources(page);
   for(const name of ['shot.usda','layout.usda','geometry.usda','looks.usda','model.usda','lighting.usda']) {
     expect(entries.filter((entry:any)=>entry.path===name || entry.path.endsWith('/'+name)),name).toHaveLength(1);
@@ -81,7 +78,7 @@ test('production files deduplicate composed layers and export their live USDA in
 });
 
 test('MDL sidecar text and texture previews are inspectable; compressed images stay metadata-only',async({page})=>{
-  await page.goto(sample('coverage/lighting-mdl/mdl-normal-texture.usda'));await stageReady(page);await openCode(page);await wide(page);
+  await page.goto(sample('coverage/lighting-mdl/mdl-normal-texture.usda'));await stageReady(page);await openFiles(page);await wide(page);
   const entries=await sources(page),mdl=entries.find((entry:any)=>entry.path.endsWith('.mdl')),png=entries.find((entry:any)=>entry.path.endsWith('.png'));
   expect(mdl).toBeTruthy();expect(png).toBeTruthy();
   expect(entries.filter((entry:any)=>entry.path.endsWith('pattern-normal.png'))).toHaveLength(1);
@@ -102,7 +99,7 @@ test('MDL sidecar text and texture previews are inspectable; compressed images s
 });
 
 test('slow sidecar reads cannot overwrite a newer selection',async({page})=>{
-  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openCode(page);await wide(page);
+  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openFiles(page);await wide(page);
   let intercepted!:()=>void;const reading=new Promise<void>(resolve=>intercepted=resolve);
   let release!:()=>void;const held=new Promise<void>(resolve=>release=resolve);
   await page.route('**/test-fixtures/api/scene-helpers.js',async route=>{intercepted();await held;await route.fulfill({contentType:'text/javascript',body:'// OLD SLOW FILE'}).catch(()=>{});});
@@ -113,12 +110,13 @@ test('slow sidecar reads cannot overwrite a newer selection',async({page})=>{
   expect(await text(page)).not.toContain('OLD SLOW FILE');
 });
 
-test('dropped projects retain unused root files and same-named sidecars without loading them as the stage',async({page})=>{
-  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openCode(page);await wide(page);
+test('inspect dropped files, then switch the stage by double-clicking or dragging a root',async({page})=>{
+  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openFiles(page);await wide(page);
   await page.evaluate(()=>{
     const data=[
       ['/root.usda','#usda 1.0\n def Cube "Original" {}'],
-      ['/alternates/other.usda','#usda 1.0\n def Sphere "Alternate" {}'],
+      ['/alternates/other.usda','#usda 1.0\n(subLayers = [@../geo/shared.usda@])\n def Sphere "Alternate" {}'],
+      ['/geo/shared.usda','#usda 1.0\ndef Cone "Shared" {}'],
       ['/geo/note.txt','geometry note'],['/looks/note.txt','material note'],
     ];
     const items=data.map(([fullPath,content])=>{
@@ -137,6 +135,21 @@ test('dropped projects retain unused root files and same-named sidecars without 
   await expect.poll(()=>text(page)).toContain('def Sphere "Alternate"');
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Original').IsValid())).toBe(true);
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Alternate').IsValid())).toBe(false);
+
+  await page.getByRole('treeitem',{name:'other.usda',exact:true}).dblclick();
+  const hasPrim = (path:string) => page.evaluate(path => !!(window as any).usdStage?.GetPrimAtPath(path).IsValid(), path);
+  await expect.poll(() => hasPrim('/Alternate')).toBe(true);
+  await expect.poll(() => hasPrim('/Shared')).toBe(true);
+  expect(await hasPrim('/Original')).toBe(false);
+  await page.evaluate(() => {
+    const panel = (window as any).usdWorkbench.dock.getPanel('code');
+    panel.api.exitMaximized();
+    panel.api.setSize({width:550});
+  });
+  await page.getByRole('treeitem',{name:'root.usda',exact:true}).dragTo(page.locator('#usd-viewport canvas').first());
+  await expect.poll(() => hasPrim('/Original')).toBe(true);
+  expect(await hasPrim('/Alternate')).toBe(false);
+  expect((await sources(page)).filter((entry:any)=>entry.path.endsWith('note.txt'))).toHaveLength(2);
 });
 
 test('HTTP source inventory exposes root-relative folders and real parent dependencies',async({page},info)=>{
@@ -169,7 +182,7 @@ def Material "Mat" {
     return route.fulfill({status:404,body:'Missing'});
   });
   await page.goto(`/?workspace=studio&viewer=three&render=basic&assetCache=0&file=${encodeURIComponent(root)}`);
-  await stageReady(page);await openCode(page);await wide(page);
+  await stageReady(page);await openFiles(page);await wide(page);
   await expect.poll(async()=>{await page.evaluate(()=>(window as any).usdWorkbench.code.invalidate());return (await sources(page)).map((s:any)=>s.path);}).toContain('Textures/pixel.png');
   const entries=await sources(page);
   expect(entries.map((s:any)=>s.path)).toEqual(expect.arrayContaining(['root.usda','../../Shared/shape.usda','Textures/pixel.png']));
@@ -187,10 +200,14 @@ def Material "Mat" {
   expect((await sources(page)).find((s:any)=>s.path.endsWith('notes.txt')).path).toBe('../../Shared/notes.txt');
   await choose(page,'Textures/pixel.png');await expect(page.locator('.usd-code-preview img')).toBeVisible();
   await page.screenshot({path:info.outputPath('relative-source-folders.png')});
+  await page.getByRole('treeitem',{name:'shape.usda',exact:true}).dblclick();
+  await expect.poll(async () => (await sources(page)).find((s:any)=>s.role==='root')?.path).toBe('shape.usda');
+  expect(new URL(page.url()).searchParams.get('file')).toMatch(/\/Shared\/shape\.usda$/);
+  expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Box').IsValid())).toBe(false);
 });
 
 test('file and folder labels share fixed indentation and array expansion describes its action',async({page},info)=>{
-  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openCode(page);await wide(page);
+  await page.goto(sample('api/examples.js#hello-world'));await stageReady(page);await openFiles(page);await wide(page);
   await page.evaluate(()=>{
     (window as any).usdWorkbench.code.show({
       example:{title:'Array example',path:'example.js',code:'const values = [1, 2, 3, 4, 5, 6, 7, 8];'},
@@ -223,7 +240,7 @@ test('remote USDZ sources expose public names and packaged image previews remain
  const name='NormalsTextureBiasAndScale.usdz';
  const url='https://raw.githubusercontent.com/usd-wg/assets/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/test_assets/NormalsTextureBiasAndScale/'+name;
  await page.goto('/?workspace=studio&viewer=three&render=beauty&complexity=low&background=dark&file='+encodeURIComponent(url));
- await stageReady(page);await openCode(page);await wide(page);
+ await stageReady(page);await openFiles(page);await wide(page);
  const files=await sources(page),root=files.find((file:any)=>file.role==='root');
  expect(root.path).toBe(name);expect(root.label).toBe(name);
  for(const file of files){expect(file.path).not.toMatch(/(?:^|\/)needle\/\d+|https:__|hdEmscripten-http/);expect(file.label).not.toMatch(/https:__|needle\/\d+/);}

@@ -1,6 +1,6 @@
 # Composition workshop
 
-Find these examples in **Examples** under Composition, Production, or Gaussian splats. Open **Window → Code** to inspect the root layer and its dependencies. Use **Stage** and **Properties** to select prims and change variants.
+Find these examples in **Examples** under Composition, Production, or Gaussian splats. Open **Window → Files** to inspect the root layer and its dependencies. Use **Stage** and **Properties** to select prims and change variants.
 
 | Example | Try it |
 | --- | --- |
@@ -9,8 +9,8 @@ Find these examples in **Examples** under Composition, Production, or Gaussian s
 | Field Radio | Change `Radio.configuration`. Portable exposes `Antenna.band`; BaseStation exposes `Speaker.grille`. Each inner set is authored in its own outer branch. |
 | Enamel Control Console | Select `Console/Looks/Enamel` and edit `inputs:enamelColor` or `inputs:finishRoughness`. The material interface forwards both values through two encapsulated node graphs to the surface shader. |
 | Kiln Vent | Switch `Vent.panel` among Glazed, Vented, and Service. The brass subset assigns a material to selected faces. The Vented and Service variants author `holeIndices` to open the perforations. Service also binds a safety material to a collection of backing parts. |
-| Polar Relay — Establishing and Signal Lock | Scrub the Timeline, switch a relay's `trim` variant, or unload its geometry payload. Compare the shot layers in Code. |
-| Signal Box — Variable Expressions | Inspect `AFTER_DARK` in Code. Download the USD ZIP archive, edit the flag in a copy of the root USDA, and reopen the root with its dependencies. One stage-level value selects the lens in all three referenced beacons. |
+| Polar Relay — Establishing and Signal Lock | Scrub the Timeline, switch a relay's `trim` variant, or unload its geometry payload. Compare the shot layers in Files. |
+| Signal Box — Variable Expressions | Inspect `AFTER_DARK` in Files. Download the USD ZIP archive, edit the flag in a copy of the root USDA, and reopen the root with its dependencies. One stage-level value selects the lens in all three referenced beacons. |
 | Prismatic Jelly — SH1 and DC | Orbit the jellies or switch between the Front and Back cameras. The jellies share positions, scales, opacity, and DC coefficients. The left jelly adds directional bands. |
 | Aurora Dial — SH3 and SH2 | Compare the dials from Front and Back. Both use the same quadratic bands; the cubic dial adds a band that changes sign with view direction. |
 

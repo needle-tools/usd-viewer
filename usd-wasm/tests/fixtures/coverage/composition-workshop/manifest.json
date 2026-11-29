@@ -18,7 +18,7 @@
       "append"
     ],
     "expected": {
-      "needle": "Compare the two kits. In Code, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda."
+      "needle": "Compare the two kits. In Files, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda."
     },
     "assertions": [
       "The original keeps its fuses and meter",
@@ -151,7 +151,7 @@
       "shot animation"
     ],
     "expected": {
-      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+      "needle": "Play the shot or scrub the Timeline. In Files, compare each department layer with the shared layout and asset layers."
     },
     "assertions": [
       "The asset interface survives unloading its geometry payload",
@@ -187,7 +187,7 @@
       "shot animation"
     ],
     "expected": {
-      "needle": "Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers."
+      "needle": "Play the shot or scrub the Timeline. In Files, compare each department layer with the shared layout and asset layers."
     },
     "assertions": [
       "The asset interface survives unloading its geometry payload",
@@ -264,7 +264,7 @@
       "variant selection"
     ],
     "expected": {
-      "needle": "Inspect AFTER_DARK in Code. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once."
+      "needle": "Inspect AFTER_DARK in Files. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once."
     },
     "assertions": [
       "The root variable selects the night branch in all references",

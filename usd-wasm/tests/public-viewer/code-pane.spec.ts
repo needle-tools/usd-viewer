@@ -1,4 +1,4 @@
-import {selectExampleFolder, openAppMenu, openSamples, stageReady, clearStage} from './workbench-menus';
+import {selectExampleFolder, openFiles, openAppMenu, openSamples, stageReady, clearStage} from './workbench-menus';
 import { test, expect, type Page } from './test';
 import { replExamples, apiExampleAssets } from '../fixtures/api/examples.js';
 
@@ -9,11 +9,6 @@ const paneText = (page: Page) => page.evaluate(() => (window as any).usdWorkbenc
 const revision = (page: Page) => page.locator('.usd-code').getAttribute('data-revision');
 const source = (page: Page) => page.getByRole('combobox', { name: 'Source' });
 
-async function openCode(page: Page) {
-  await openAppMenu(page, 'window');
-  await page.getByRole('checkbox', { name: 'Show Code' }).check();
-  await expect(page.locator('.usd-code')).toBeVisible();
-}
 async function selectLayer(page: Page, role: string, name?: string) {
   const value = await page.locator('.usd-code-source option').evaluateAll((options, [role, name]) =>
     (options as HTMLOptionElement[]).find(option => option.dataset.role === role && (!name || option.textContent === name))?.value, [role, name]);
@@ -27,14 +22,16 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect((page as any).errors).toEqual([]); });
 
-test('Window > Code adds a pane without rearranging the layout and shows the exact example source', async ({ page }) => {
+test('the default Files tab opens without rearranging the layout and shows the exact example source', async ({ page }) => {
   await page.goto(exampleUrl('hello-world')); await stageReady(page);
   const before = await panelIds(page);
-  expect(before).not.toContain('code');
+  expect(before).toContain('code');
+  await expect(page.locator('.usd-dock-caption').filter({hasText:/^Files$/})).toBeInViewport();
+  await expect(page.locator('.usd-code')).toHaveCount(0);
   await openAppMenu(page, 'window'); await page.getByRole('checkbox', { name: 'Show Timeline' }).check();
   const withTimeline = await panelIds(page);
-  await openCode(page);
-  expect(await panelIds(page)).toEqual([...withTimeline, 'code'].sort());
+  await openFiles(page);
+  expect(await panelIds(page)).toEqual(withTimeline);
   await expect(source(page)).toHaveValue('example');
   await expect.poll(() => paneText(page)).toBe(exampleCode('hello-world'));
   // The example body only, never the registry entry that wraps it.
@@ -47,7 +44,7 @@ test('Window > Code adds a pane without rearranging the layout and shows the exa
     body: getComputedStyle(document.body).fontFamily,
   }));
   expect(fonts.code).toMatch(/mono/i); expect(fonts.picker).toBe(fonts.body);
-  // Code scrolls inside the pane; the dock panel itself does not.
+  // Files scrolls inside the pane; the dock panel itself does not.
   const geometry = await page.evaluate(() => {
     const view = document.querySelector('.usd-code-view') as HTMLElement, panel = document.querySelector('.usd-panel-code') as HTMLElement;
     return { overflow: getComputedStyle(view).overflow, panelScroll: panel.scrollHeight - panel.clientHeight, inside: view.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom + 1 };
@@ -60,13 +57,13 @@ test('Window > Code adds a pane without rearranging the layout and shows the exa
 
   // Layout and pane choices survive a reload.
   await page.reload(); await stageReady(page);
-  expect(await panelIds(page)).toEqual([...withTimeline, 'code'].sort());
+  expect(await panelIds(page)).toEqual(withTimeline);
   await expect.poll(() => paneText(page)).toBe(exampleCode('hello-world'));
 });
 
 test('layers export through USD with live edits and omit empty session layers', async ({ page }) => {
   await page.goto(exampleUrl('referenced-layer')); await stageReady(page);
-  await openCode(page);
+  await openFiles(page);
   const roles = await page.locator('.usd-code-source option').evaluateAll(options => (options as HTMLOptionElement[]).map(option => option.dataset.role));
   expect(roles).toEqual(expect.arrayContaining(['example', 'root', 'layer']));
 
@@ -104,7 +101,7 @@ test('layers export through USD with live edits and omit empty session layers', 
 
 test('switching, stale loads and closing keep the pane consistent and release the stage', async ({ page }) => {
   await page.goto(exampleUrl('hello-world')); await stageReady(page);
-  await openCode(page);
+  await openFiles(page);
   await selectLayer(page, 'root');
   // Load two examples back to back; only the second may populate the pane.
   await openSamples(page);
@@ -131,13 +128,15 @@ test('switching, stale loads and closing keep the pane consistent and release th
   // Reopening after close shows the next stage, and closing the pane leaves nothing behind.
   await page.goto(exampleUrl('hello-world')); await stageReady(page);
   await expect.poll(() => paneText(page)).toBe(exampleCode('hello-world'));
-  await openAppMenu(page, 'window'); await page.getByRole('checkbox', { name: 'Show Code' }).uncheck();
+  await openAppMenu(page, 'window'); await page.getByRole('checkbox', { name: 'Show Files' }).uncheck();
   expect(await panelIds(page)).not.toContain('code');
   await page.evaluate(() => (window as any).usdStagePanel.edit((stage: any) => { stage.DefinePrim('/World/ClosedProbe', 'Xform'); }));
+  await page.reload(); await stageReady(page);
+  expect(await panelIds(page)).not.toContain('code');
 });
 
 test('Sun Cycle highlights both lesson code and large USDA without dropping source text', async ({page}) => {
-  await page.goto(exampleUrl('sun-cycle'));await stageReady(page);await openCode(page);
+  await page.goto(exampleUrl('sun-cycle'));await stageReady(page);await openFiles(page);
   await source(page).selectOption('example');
   await expect.poll(()=>paneText(page)).toBe(exampleCode('sun-cycle'));
   await expect(page.locator('.usd-code-keyword').first()).toBeVisible();

@@ -1,12 +1,12 @@
 # USD Concepts lessons
 
 Open **Examples → Needle → USD Concepts**. Each lesson has a short prompt at
-the top of its USDA in **Window → Code**. Open **Stage** and **Properties** to
+the top of its USDA in **Window → Files**. Open **Stage** and **Properties** to
 inspect the composed prims, and use **Timeline** for the animated comparisons.
 
 | Example | Try it | What you should see |
 | --- | --- | --- |
-| [Which Opinion Wins?](layer-strength/layer-strength.usda) | Select each sphere and inspect `primvars:displayColor`. Compare the root and `defaults.usda` in Code. | Violet comes from the specializes arc, teal from the inherits arc, and amber from the local opinion. All three get the same radius from the base class. |
+| [Which Opinion Wins?](layer-strength/layer-strength.usda) | Select each sphere and inspect `primvars:displayColor`. Compare the root and `defaults.usda` in Files. | Violet comes from the specializes arc, teal from the inherits arc, and amber from the local opinion. All three get the same radius from the base class. |
 | [Reference or Payload?](payload/reference-or-payload.usda) | Unload **Payload** in Stage and load it again. | The right canister disappears and returns. The referenced canister and the dock stay visible. Both arcs use the same asset's `defaultPrim`. |
 | [Relocating a Prim](relocates/relocated-lens.usda) | Compare `servicePart` and `feed` on **Original** and **Serviced**. | The relationship and the connection both point to the renamed **Receiver** in the serviced copy. The original still has **Lens**. |
 | [Edit or Replace a Target List?](target-lists/target-lists.usda) | Select **World** and compare `selected`, `replaced`, and `forwarding` in Properties. | The list edit prepends **Beacon**, deletes **Gauge**, and keeps **Lever**. The explicit list keeps only **Beacon**. The forwarding relationship points to `original`, which in turn targets **Gauge**. |
@@ -15,11 +15,11 @@ inspect the composed prims, and use **Timeline** for the animated comparisons.
 | [Spline or Linear Keys?](splines.usda) | Compare frames 7, 13, and 19. | The teal and orange markers share positions at the keys and midpoint. The spline eases into and out of each key. |
 | [Masking Instance IDs](stable-ids.usda) | Scrub frames 1, 17, 33, and 49. Inspect `ids` and `invisibleIds` on **Markers**. | ID 205 vanishes first, then ID 309. Both return at the loop point, with the position and prototype arrays intact. |
 | [Inheriting a Primvar](primvar-inheritance.usda) | Inspect or change `primvars:displayColor` on **World**. | The cylinder and the cone take the ancestor's constant color, including across **Intermediate**. The sphere carries its own orange value. |
-| [Where Do Relative Paths Start?](relative-paths/relative-paths.usda) | Open each `badge.usda` in Code and follow its `./tile.usdc` reference. | Each reference starts from the layer that authored it. One crate contributes a cube and the other contributes a sphere. |
+| [Where Do Relative Paths Start?](relative-paths/relative-paths.usda) | Open each `badge.usda` in Files and follow its `./tile.usdc` reference. | Each reference starts from the layer that authored it. One crate contributes a cube and the other contributes a sphere. |
 | [Near and Far Clipping](clipping-range.usda) | In **View**, switch from **FullRange** to **MiddleOnly**. | The camera holds its pose. The tighter clipping interval removes the near orange sphere and the far violet sphere. |
 | [Excluding a Collection Member](collections.usda) | Inspect `collection:Painted:includes` and `collection:Painted:excludes` on **World**. | The collection expands through **Tray** and excludes **Bare**. Only its other child gets enamel. |
 | [Where Does the Cable End?](pinned-ends.usda) | Compare the cable ends with the brass terminals. | Pinning adds the outer spans to the teal cable. The coral cable starts and ends at the inner control points. |
-| [A Trajectory in Two Bases](hermite-trajectory.usda) | Compare the tangent vectors and the Bezier controls in Code. | Both describe the same arch. The violet flight path is the renderable curve. |
+| [A Trajectory in Two Bases](hermite-trajectory.usda) | Compare the tangent vectors and the Bezier controls in Files. | Both describe the same arch. The violet flight path is the renderable curve. |
 | [One Stop of Exposure](exposure-stops.usda) | Select **OneStopUnder**, **Metered**, then **OneStopOver**. | The meter keeps its framing. Each step doubles linear exposure before tone mapping. |
 | [Remove the Glaze](remove-binding-api.usda) | Inspect the applied schemas and the binding targets on both beads. | Both have the glaze relationship. Removing the binding API on the right bead reveals its teal display color. |
 | [A Lens and Its Proxy](linked-proxy.usda) | Switch **Purpose** between **Default + render** and **Default + proxy**. | The lens and halo share the teal box as their proxy. The stand appears in both views. |

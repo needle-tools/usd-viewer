@@ -1,5 +1,5 @@
 import { test, expect } from './test';
-import { openAppMenu, stageReady } from "./workbench-menus";
+import { openFiles, stageReady } from "./workbench-menus";
 test.beforeEach(async ({ page }) => {
   (page as any).arrayErrors = [];
   page.on("pageerror", (error) =>
@@ -9,11 +9,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => {
   expect((page as any).arrayErrors).toEqual([]);
 });
-async function code(page: any) {
-  await openAppMenu(page, "window");
-  await page.getByRole("checkbox", { name: "Show Code" }).check();
-  await expect(page.locator(".usd-code")).toBeVisible();
-}
 async function root(page: any) {
   const pane = page.locator(".usd-code-source");
   const key = await pane
@@ -33,7 +28,7 @@ for (const viewer of ["three", "needle"])
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url(viewer));
     await stageReady(page);
-    await code(page);
+    await openFiles(page);
     await root(page);
     const buttons = page.getByRole("button", {
       name: "Open points array",
@@ -103,7 +98,7 @@ test("JavaScript table edits remain a draft until Run and preserve a useful sour
 }, info) => {
   await page.goto(url());
   await stageReady(page);
-  await code(page);
+  await openFiles(page);
   await page.getByRole("button", { name: "Edit source", exact: true }).click();
   const input = page.getByRole("textbox", { name: "JavaScript source" });
   const original = await input.inputValue();
@@ -184,7 +179,7 @@ def Xform "World" {
       encodeURIComponent("/array-table.usda"),
   );
   await stageReady(page);
-  await code(page);
+  await openFiles(page);
   await root(page);
   const editor = page.locator(".usd-code .usd-array-editor");
   await page
@@ -299,7 +294,7 @@ def Xform "World" {
 test("array tables stay beside source with a remembered width and flat cells", async ({ page }, info) => {
   await page.goto(url());
   await stageReady(page);
-  await code(page);
+  await openFiles(page);
   await page.evaluate(() => (window as any).usdWorkbench.dock.getPanel('code').api.maximize());
   await root(page);
   const open = page.getByRole('button', {name:'Open points array', exact:true}).first();

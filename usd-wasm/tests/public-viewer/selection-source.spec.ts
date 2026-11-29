@@ -1,7 +1,7 @@
 import {expect,test} from './test';
 import {stageReady} from './workbench-menus';
 
-test('Code links hierarchy selection to the declaring layer and remembers the toggle',async({page},info)=>{
+test('Files links hierarchy selection to the declaring layer and remembers the toggle',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?workspace=studio&viewer=three&render=basic&assetCache=0&file=/test-fixtures/coverage/production/shot.usda');await stageReady(page);
  await page.evaluate(()=>(window as any).usdWorkbench.openPanel('code'));

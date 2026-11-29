@@ -171,7 +171,7 @@ def retrofit():
     studio(edit, (3, 2.25, 6.6), (0, .34, 0), 59)
     finish(edit, 'switchyard-retrofit', 'Switchyard Retrofit', 'Composition',
            ['reference list editing', 'relationship list editing', 'collections', 'delete', 'prepend', 'append'],
-           'Compare the two kits. In Code, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda.',
+           'Compare the two kits. In Files, inspect the reference list and the inspection collection targets in issue.usda and retrofit.usda.',
            {'The original keeps its fuses and meter': lambda s: all(s.GetPrimAtPath('/World/Original/'+n) for n in ['Fuse0','Dial']),
             'The retrofit keeps its meter, gains a relay and guard, and loses its fuses': lambda s:
                 all(s.GetPrimAtPath('/World/Retrofit/'+n) for n in ['Dial','Coil','Rail0']) and not s.GetPrimAtPath('/World/Retrofit/Fuse0'),
@@ -490,7 +490,7 @@ def relay_shots():
             return rotation.GetTimeSamples() == [1,25,49] and rotation.Get(13) == (-25 + rotation.Get(25))/2
         finish(s, 'polar-relay-'+slug, label, 'Production',
                ['asset interface', 'payload', 'asset variants', 'shared sequence layout', 'shot lighting', 'shot animation'],
-               'Play the shot or scrub the Timeline. In Code, compare each department layer with the shared layout and asset layers.',
+               'Play the shot or scrub the Timeline. In Files, compare each department layer with the shared layout and asset layers.',
                {'The asset interface survives unloading its geometry payload': payload,
                 'Each instance resolves its chosen asset look': look,
                 'The animation layer supplies interpolated head rotation': motion},
@@ -628,7 +628,7 @@ def signal_expressions():
         return all(st.GetPrimAtPath(f'/World/Beacon{i}/DayLens') for i in range(3))
     finish(s, 'signal-box', 'Signal Box — Variable Expressions', 'Composition',
            ['variable expressions', 'layer metadata', 'variant selection'],
-           'Inspect AFTER_DARK in Code. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once.',
+           'Inspect AFTER_DARK in Files. Edit it in a copy of the root USDA and reopen the scene to switch all three referenced beacons at once.',
            {'The root variable selects the night branch in all references': night,
             'An override of the shared variable composes the day branches': day})
 

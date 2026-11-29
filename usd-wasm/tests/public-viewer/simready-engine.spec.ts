@@ -8,7 +8,7 @@ test('large engine stays responsive with remembered geometry source and oversize
  page.on('console',m=>{if(/Error loading USD material texture|PNG texture worker failed/.test(m.text()))badTextures.push(m.text());});
  page.on('worker',w=>{if(w.url().includes('pngDownsample.worker'))workers.push(w.url());});
  // Restore the source that triggered the real freeze, rather than testing a
- // fresh viewport with Code closed. Geometry expands to about 456 MB of USDA.
+ // fresh viewport with Files closed. Geometry expands to about 456 MB of USDA.
  await page.addInitScript(()=>{
   (window as any).__engineLongTasks=[];
   new PerformanceObserver(list=>{for(const entry of list.getEntries())(window as any).__engineLongTasks.push(entry.duration);}).observe({type:'longtask',buffered:true});

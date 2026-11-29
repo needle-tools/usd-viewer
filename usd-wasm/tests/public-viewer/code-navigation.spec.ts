@@ -1,8 +1,8 @@
 import {test,expect,type Page} from './test';
-import {openAppMenu,stageReady} from './workbench-menus';
+import {openFiles,stageReady} from './workbench-menus';
 
 async function openCode(page:Page){
-  await openAppMenu(page,'window');await page.getByRole('checkbox',{name:'Show Code'}).check();
+  await openFiles(page);
   await page.evaluate(()=>(window as any).usdWorkbench.dock.getPanel('code').api.maximize());
 }
 const code=(page:Page)=>page.locator('.usd-code-view');
@@ -97,7 +97,7 @@ def Cube "Box" {
   expect(await page.evaluate(()=>(window as any).usdStage.GetRootLayer().GetIdentifier())).toBe(stageRoot);
 });
 
-test('clicking Code does not frame its pane; keyboard focus uses a neutral cue',async({page},info)=>{
+test('clicking Files does not frame its pane; keyboard focus uses a neutral cue',async({page},info)=>{
   await page.goto('/?viewer=three&render=basic&assetCache=0&file=/test-fixtures/coverage/production/shot.usda');await stageReady(page);await openCode(page);
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);

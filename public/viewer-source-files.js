@@ -1,13 +1,14 @@
 import {readStageAsset, stageResources} from './usd/scene/sources.js';
 import {createStageSourcePaths} from './usd/scene/source-paths.js';
 
-/** File inventory for Code. Inspecting a file never changes the stage root.
- * Keep original files/URLs on the descriptors for a future explicit root-open action. */
+/** File inventory for Files. Retain the original File or URL for opening a stage from the tree. */
 export function createSourceFiles({files = [], asset, handle, usd}) {
   const entries = new Map();
   const sourcePaths = handle?.sourcePaths;
   const uploadPaths = files.length ? createStageSourcePaths('/' + (files[0].path || files[0].name).replace(/^\/+/, '')) : null;
-  const add = entry => { if (entry.path && !entries.has(entry.path)) entries.set(entry.path, entry); };
+  const add = entry => {
+    if (entry.path) entries.set(entry.path, {...entry, ...entries.get(entry.path)});
+  };
   for (const file of files) add({path:uploadPaths.path('/' + (file.path || file.name).replace(/^\/+/, '')), file, size:file.size});
   for (const path of asset?.files || []) {
     const url = new URL('/test-fixtures/' + path, location.href).href;

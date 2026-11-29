@@ -89,7 +89,7 @@
       "relationship forwarding"
     ],
     "expected": {
-      "needle": "Select World and compare selected, replaced and forwarding in Properties. Code shows their weaker lists."
+      "needle": "Select World and compare selected, replaced and forwarding in Properties. Inspect their weaker lists in Files."
     },
     "assertions": [
       "Sparse edit keeps Lever and prepends Beacon",
@@ -238,7 +238,7 @@
       "USDC"
     ],
     "expected": {
-      "needle": "Open both badge.usda files in Code. The same ./tile.usdc path resolves from two different folders and composes different shapes."
+      "needle": "Open both badge.usda files in Files. The same ./tile.usdc path resolves from two different folders and composes different shapes."
     },
     "assertions": [
       "The two references share the same relative spelling",
@@ -332,7 +332,7 @@
       "guide purpose"
     ],
     "expected": {
-      "needle": "Inspect the guide tangents in Code. The violet arch uses the equivalent Bezier controls, one third of each tangent from its endpoint."
+      "needle": "Inspect the guide tangents in Files. The violet arch uses the equivalent Bezier controls, one third of each tangent from its endpoint."
     },
     "assertions": [
       "The Bezier and Hermite curves agree along the entire span"
@@ -455,7 +455,7 @@
       "displayColor fallback"
     ],
     "expected": {
-      "needle": "Compare the GLSLFX sources in Code. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color."
+      "needle": "Compare the GLSLFX sources in Files. Storm draws an amber rim shader from a file and a flat coral shader from inline code. Three.js shows both samples in their teal display color."
     },
     "assertions": [
       "Both shader sources resolve through UsdShade",
