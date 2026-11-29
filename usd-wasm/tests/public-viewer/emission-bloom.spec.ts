@@ -65,9 +65,11 @@ for (const mode of ['basic', 'beauty']) for (const backend of ['', '&backend=web
     await page.waitForTimeout(600);
     const off = await haloPixels(page, await canvas.screenshot());
     await openSettings(page);
-    await page.getByRole('combobox', {name:'Bloom', exact:true}).selectOption('on');
+    await page.getByRole('switch', {name:'Bloom', exact:true}).check();
     const strength = page.getByRole('spinbutton', {name:'Bloom strength', exact:true});
-    await strength.fill('1'); await strength.press('Tab');
+    const strengthSlider = page.getByRole('slider', {name:'Bloom strength', exact:true});
+    await strengthSlider.fill('1');
+    await expect(strength).toHaveValue('1');
     await page.locator('[data-usd-menu=view] > summary').click();
     await page.waitForTimeout(800);
     const on = await haloPixels(page, await canvas.screenshot({path:info.outputPath('bloom.png')}));
@@ -75,12 +77,13 @@ for (const mode of ['basic', 'beauty']) for (const backend of ['', '&backend=web
     await openSettings(page);
     const threshold = page.getByRole('spinbutton', {name:'Bloom threshold', exact:true});
     await threshold.fill('100'); await threshold.press('Tab');
+    await expect(page.getByRole('slider', {name:'Bloom threshold', exact:true})).toHaveValue('100');
     await page.locator('[data-usd-menu=view] > summary').click(); await page.waitForTimeout(400);
     expect(await haloPixels(page, await canvas.screenshot())).toBeLessThan(off + 50);
     await page.setViewportSize({width:960,height:640}); await page.waitForTimeout(400);
     expect(errors).toEqual([]);
     await page.goto('/?viewer=three&file=/emission.usda'); await stageReady(page); await openSettings(page);
-    await expect(page.getByRole('combobox', {name:'Bloom',exact:true})).toHaveValue('on');
+    await expect(page.getByRole('switch', {name:'Bloom',exact:true})).toBeChecked();
     await expect(page.getByRole('spinbutton', {name:'Bloom threshold',exact:true})).toHaveValue('100');
   });
 }
@@ -126,7 +129,7 @@ test('The flat white backdrop does not seed Beauty bloom', async ({page}) => {
   const off = await surface();
   expect(off).toBeLessThan(25);
   await openSettings(page);
-  await page.getByRole('combobox', {name:'Bloom', exact:true}).selectOption('on');
+  await page.getByRole('switch', {name:'Bloom', exact:true}).check();
   await page.keyboard.press('Escape');
   await page.evaluate(async () => {
     for (let frame = 0; frame < 8; frame++) await new Promise(requestAnimationFrame);

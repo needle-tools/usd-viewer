@@ -61,8 +61,38 @@
 .usd-time-position { position: absolute; inset-block: 0; border-left: 2px solid var(--usd-ruler-accent,currentColor); pointer-events: none; }
 
 .viewer-render-modes[data-layout=settings] { display: block; }
-.viewer-render-modes[data-layout=settings] label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+.viewer-render-modes[data-layout=settings] :where(.usd-settings-row) { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
 .viewer-render-modes[data-layout=settings] input { box-sizing: border-box; width: 58%; min-width: 0; font: inherit; }
+
+.viewer-render-modes .usd-render-values {
+  flex: 0 1 60%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 4em; align-items: center; gap: 8px;
+}
+.viewer-render-modes[data-layout=settings] .usd-render-values input { width: 100%; margin: 0; }
+.viewer-render-modes .usd-render-values input[type=range] {
+  appearance: none; height: 26px; cursor: pointer; padding: 0; border: 0; background: transparent;
+  --range-accent: var(--accent-brand-deep, #568528);
+  --range-track: linear-gradient(to right, var(--range-accent) var(--usd-range-fill), var(--border-strong, #9da89d) var(--usd-range-fill));
+}
+.viewer-render-modes input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--range-track); border-radius: 2px; }
+.viewer-render-modes input[type=range]::-moz-range-track { height: 4px; background: var(--range-track); border-radius: 2px; }
+.viewer-render-modes input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; background: var(--range-accent); border-radius: 50%; }
+.viewer-render-modes input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; background: var(--range-accent); border-radius: 50%; }
+.viewer-render-modes .usd-render-values input[type=number] { text-align: end; font-variant-numeric: tabular-nums; appearance: textfield; }
+.viewer-render-modes .usd-render-values input[type=number]::-webkit-inner-spin-button { appearance: none; }
+.viewer-render-modes[data-layout=settings] .usd-settings-row > input[role=switch] {
+  appearance: none; flex: none; width: 32px; height: 18px; margin: 0; box-sizing: border-box;
+  padding: 2px; border: 1px solid var(--border-strong, #879187); border-radius: 12px;
+  background: var(--surface-panel-muted, #ddd); color: var(--text-secondary, #465046); cursor: pointer;
+}
+.viewer-render-modes input[role=switch]::before { content: ''; display: block; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.viewer-render-modes[data-layout=settings] .usd-settings-row > input[role=switch]:checked { background: var(--accent-brand-deep, #568528); border-color: transparent; color: white; }
+.viewer-render-modes input[role=switch]:checked::before { transform: translateX(14px); }
+.viewer-render-modes input[role=switch]:disabled { opacity: .65; }
+@media (forced-colors: active) {
+  .viewer-render-modes .usd-render-values input[type=range] { --range-track: CanvasText; --range-accent: Highlight; forced-color-adjust: none; }
+  .viewer-render-modes[data-layout=settings] .usd-settings-row > input[role=switch] { appearance: auto; }
+  .viewer-render-modes input[role=switch]::before { display: none; }
+}
 
 @media (max-width: 760px) { .usd-suite { top: 135px; } .usd-timeline { bottom: 100px; } .viewer-render-modes [role=status] { max-width: 45vw; font-size: 11px; } }
 

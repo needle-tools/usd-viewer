@@ -12,7 +12,7 @@ export async function mountRenderModePicker({ container = document.body, style =
   }
   const status = document.createElement('span'); status.setAttribute('role', 'status');
   label.append(select); panel.append(label, status); container.append(panel);
-  let sampleInput, bounceInput, denoiserInput, pathFields, bloomFields;
+  let denoiserInput, pathFields, bloomFields;
   const modes = await createRenderModes({ ...options, onStatus(info) {
     panel.dataset.status = info.status;
     if (info.error) { status.textContent = info.error; panel.dataset.error = 'true'; }
@@ -25,30 +25,84 @@ export async function mountRenderModePicker({ container = document.body, style =
     select.value = info.mode; options.onStatus?.(info);
   } });
   function field(title, input) {const label=document.createElement('label');label.className='usd-settings-row';label.append(document.createTextNode(title),input);return label;}
-  function number(title,value,min,max,change) {const input=document.createElement('input');input.type='number';input.value=value;input.min=min;input.max=max;input.step='1';input.setAttribute('aria-label',title);input.onchange=()=>void change(Number(input.value)).catch(error=>{status.textContent=error.message;panel.dataset.error='true';});return input;}
+  function showError(error) {
+    status.textContent = error.message;
+    panel.dataset.error = 'true';
+  }
+  function number(title, value, min, max, change, step = 1) {
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = min; input.max = max; input.step = step; input.value = value;
+    input.setAttribute('aria-label', title);
+    input.onchange = () => void change(input.valueAsNumber).catch(showError);
+    return input;
+  }
+  function sliderField(label, title, value, min, max, step, change, typicalMax = max) {
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.min = min; slider.step = step;
+    // Give dragging useful precision around ordinary HDR values. A typed or
+    // restored value above that range extends the track to include it.
+    function setSlider(next) {
+      slider.max = Math.max(typicalMax, next);
+      slider.value = next;
+      updateFill();
+    }
+    function updateFill() {
+      const fraction = (slider.valueAsNumber - min) / (Number(slider.max) - min);
+      slider.style.setProperty('--usd-range-fill', fraction * 100 + '%');
+    }
+    setSlider(value);
+    slider.setAttribute('aria-label', title);
+    const exact = number(title, value, min, max, async next => {
+      await change(next);
+      setSlider(next);
+    }, step);
+    slider.oninput = () => {
+      updateFill();
+      exact.value = slider.value;
+      void change(slider.valueAsNumber).catch(showError);
+    };
+    const controls = document.createElement('span');
+    controls.className = 'usd-render-values'; controls.append(slider, exact);
+    const row = document.createElement('div');
+    row.className = 'usd-settings-row'; row.append(document.createTextNode(label), controls);
+    return row;
+  }
   if (layout === 'settings') {
-    const exposure=number('Exposure',options.renderer.toneMappingExposure,0,32,async value=>{if(!Number.isFinite(value)||value<0||value>32)throw new Error('Exposure must be between 0 and 32.');options.renderer.toneMappingExposure=value;onSettingsChange({...modes.settings,exposure:value});});exposure.step='0.1';panel.insertBefore(field('Exposure',exposure),status);
+    const exposure = sliderField('Exposure', 'Exposure', options.renderer.toneMappingExposure, 0, 32, 0.01, async value => {
+      if (!Number.isFinite(value) || value < 0 || value > 32) throw new Error('Exposure must be between 0 and 32.');
+      options.renderer.toneMappingExposure = value;
+      onSettingsChange({...modes.settings, exposure:value});
+    }, 4);
+    panel.insertBefore(exposure, status);
     pathFields=document.createElement('div');pathFields.className='usd-path-settings';pathFields.hidden=true;
     const change=async next=>{await modes.setSettings(next);onSettingsChange({...modes.settings,exposure:options.renderer.toneMappingExposure});};
     if (options.renderer.isWebGPURenderer) {
       bloomFields = document.createElement('div');
-      const enabled = document.createElement('select'); enabled.setAttribute('aria-label', 'Bloom');
-      for (const [value, title] of [['off', 'Off'], ['on', 'On']]) { const option = document.createElement('option'); option.value = value; option.textContent = title; enabled.append(option); }
-      enabled.value = modes.settings.bloom ? 'on' : 'off';
-      const parameters = document.createElement('div'); parameters.hidden = !modes.settings.bloom;
-      enabled.onchange = () => void change({bloom: enabled.value === 'on'}).then(() => { parameters.hidden = !modes.settings.bloom; }).catch(error => { enabled.value = modes.settings.bloom ? 'on' : 'off'; status.textContent = error.message; panel.dataset.error = 'true'; });
-      for (const [key, title, max, step] of [['bloomStrength', 'Bloom strength', 10, '0.1'], ['bloomRadius', 'Bloom radius', 1, '0.05'], ['bloomThreshold', 'Bloom threshold', 100, '0.1']]) {
-        const input = number(title, modes.settings[key], 0, max, value => change({[key]: value})); input.step = step;
-        parameters.append(field(title.replace('Bloom ', ''), input));
+      const enabled = document.createElement('input');
+      enabled.type = 'checkbox'; enabled.setAttribute('role', 'switch'); enabled.setAttribute('aria-label', 'Bloom');
+      enabled.checked = modes.settings.bloom;
+      const parameters = document.createElement('div'); parameters.hidden = !enabled.checked;
+      enabled.onchange = async () => {
+        enabled.disabled = true;
+        try { await change({bloom:enabled.checked}); }
+        catch (error) { showError(error); }
+        finally {
+          enabled.checked = modes.settings.bloom;
+          parameters.hidden = !enabled.checked;
+          enabled.disabled = false;
+        }
+      };
+      for (const [key, label, max, step, typicalMax] of [['bloomStrength', 'Strength', 10, 0.01, 2], ['bloomRadius', 'Radius', 1, 0.01, 1], ['bloomThreshold', 'Threshold', 100, 0.1, 4]]) {
+        parameters.append(sliderField(label, 'Bloom ' + label.toLowerCase(), modes.settings[key], 0, max, step, value => change({[key]:value}), typicalMax));
       }
       bloomFields.append(field('Bloom', enabled), parameters); panel.insertBefore(bloomFields, status);
     }
-    sampleInput=number('Samples',modes.settings.maxSamples,1,65536,value=>change({maxSamples:value}));
-    bounceInput=number('Bounces',modes.settings.bounces,1,20,value=>change({bounces:value}));
+    const sampleInput=number('Samples',modes.settings.maxSamples,1,65536,value=>change({maxSamples:value}));
+    const bounces = sliderField('Bounces', 'Bounces', modes.settings.bounces, 1, 20, 1, value => change({bounces:value}));
     denoiserInput=document.createElement('select');denoiserInput.setAttribute('aria-label','Denoiser');
     for(const [value,title] of [['jnlm','JNLM'],['oidn-fast','OIDN · Fast'],['oidn','OIDN · Quality'],['none','Off']]){const option=document.createElement('option');option.value=value;option.textContent=title;denoiserInput.append(option);}denoiserInput.value=modes.settings.denoiser||'none';
     denoiserInput.onchange=()=>void change({denoiser:denoiserInput.value==='none'?null:denoiserInput.value}).catch(error=>{status.textContent=error.message;panel.dataset.error='true';});
-    pathFields.append(field('Samples',sampleInput),field('Bounces',bounceInput),field('Denoiser',denoiserInput));panel.insertBefore(pathFields,status);
+    pathFields.append(field('Samples',sampleInput),bounces,field('Denoiser',denoiserInput));panel.insertBefore(pathFields,status);
   }
   async function choose(mode) {
     select.disabled = true;

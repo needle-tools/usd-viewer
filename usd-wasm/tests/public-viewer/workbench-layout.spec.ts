@@ -24,9 +24,11 @@ test('first-run hierarchy, inspector columns and reopened panels stay coherent',
   const header = await bounds(page, '#container'), viewport = await bounds(page, '#usd-viewport');
   expect(viewport.top).toBe(header.bottom); expect(Math.abs(viewport.width-(header.width-panels.stage.width-panels.properties.width))).toBeLessThan(3);
   await openSettings(page);
-  const fields = await page.locator('[data-usd-menu=view] .usd-settings-row > :is(select,input):visible').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+  const fields = await page.locator('[data-usd-menu=view] .usd-settings-row > :is(select,input:not([type=checkbox]),.usd-render-values):visible').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
   expect(fields.length).toBeGreaterThan(3);
   for (const field of fields) { expect(field.height).toBe(28); expect(Math.abs(field.left-fields[0].left)).toBeLessThan(1); expect(Math.abs(field.right-fields[0].right)).toBeLessThan(1); }
+  const bloom = await bounds(page, 'input[role=switch][aria-label=Bloom]');
+  expect(bloom.width).toBeGreaterThan(bloom.height); expect(Math.abs(bloom.right-fields[0].right)).toBeLessThan(1);
   await page.keyboard.press('Escape');
   await page.evaluate(()=>(window as any).usdWorkbench.dock.getPanel('viewport').api.maximize());
   await openSettings(page); await expect(page.getByRole('spinbutton',{name:'Exposure',exact:true})).toBeVisible();
