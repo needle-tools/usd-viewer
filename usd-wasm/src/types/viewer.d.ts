@@ -29,7 +29,7 @@ export function createSelection(options?: {items?: readonly (string | SelectionI
   prune(predicate: (item: SelectionItem) => boolean): boolean; clear(): boolean;
 };
 export function mountPropertyInspector(options: {stage: USDStage; handle: Pick<NeedleThreeHydraHandle, 'getTime' | 'stageMetadata' | 'readStage'>; container: HTMLElement; isCurrent?: () => boolean; onNavigate?: (target: string, options: NavigationOptions) => void}): {
-  show(target: string, options?: NavigationOptions): boolean; refresh(): Promise<void>; readonly target: string; dispose(): void;
+  show(target: string, options?: NavigationOptions): boolean; refresh(): Promise<void>; readonly target: string; dispose(remove?: (element: HTMLElement) => void): void;
 };
 export interface StagePanel {
   readonly selectedPath: string;
@@ -45,7 +45,8 @@ export interface StagePanel {
   edit<T>(action: (stage: USDStage, driver: NeedleThreeHydraHandle['driver']) => T | Promise<T>): Promise<T | undefined>;
   /** Return to the free camera without modifying an authored USD camera. */
   useFreeCamera(): void;
-  dispose(): void;
+  /** Detach stage bindings immediately. The host may defer removing the rendered elements. */
+  dispose(remove?: (element: HTMLElement) => void): void;
 }
 /** Read-only paged array and expandable dictionary presentation. */
 export function renderStructuredValue(value: unknown, label: string): HTMLElement;

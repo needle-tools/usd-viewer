@@ -18,11 +18,12 @@ export function mountLazyCodePane(container, {isVisible = () => true, load = () 
     }
   }
   return {
-    show(next) {
+    show(next, retain = false) {
       if (disposed) return;
       binding = next; selection = undefined; followed = undefined;
-      if (pane) pane.show(next); else void ensure();
+      if (pane) pane.show(next, retain); else if (!retain) void ensure();
     },
+    finishReplacement() { pane?.finishReplacement(); },
     invalidate() { if (!disposed) pane?.invalidate(); },
     refreshVisibility() { if (disposed) return; if (pane) pane.refreshVisibility(); else void ensure(); },
     select(key) { if (disposed) return false; if (pane) return pane.select(key); selection = key; void ensure(); return false; },

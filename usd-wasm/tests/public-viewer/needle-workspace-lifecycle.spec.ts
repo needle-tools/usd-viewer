@@ -1,5 +1,17 @@
 import {expect,test} from './test';
-import {clearStage} from './workbench-menus';
+import {clearStage,stageReady} from './workbench-menus';
+
+test('Needle opens replacement files with the same filename',async({page})=>{
+  await page.goto('/?viewer=needle');
+  const input=page.locator('input[type=file]');
+  await expect(input).toBeEnabled();
+  for(const name of ['Original','Replacement']) {
+    await input.setInputFiles({name:'model.usda',mimeType:'text/plain',buffer:Buffer.from(`#usda 1.0\ndef Cube "${name}" {}\n`)});
+    await page.waitForFunction(path=>(window as any).usdStage?.GetPrimAtPath(path).IsValid(),'/'+name);
+    await stageReady(page);
+  }
+  expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Original').IsValid())).toBe(false);
+});
 
 for(const legacyMoves of [false,true])test(`Needle keeps the loaded context through workspace moves${legacyMoves?' without state-preserving DOM moves':''}`,async({page},info)=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));

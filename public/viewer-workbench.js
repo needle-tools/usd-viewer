@@ -271,6 +271,19 @@ export async function mountWorkbench() {
   state ||= read('needle-usd-workspace-v1', { current: null, presets: {} });
   let awaitingStage = state.awaitingStage ?? !state.current;
   let stageInfo = null;
+  const retiredElements = new Set();
+  function retainPanelElement(element) {
+    if (!element.isConnected) return;
+    element.inert = true;
+    element.dataset.stageRetired = '';
+    retiredElements.add(element);
+  }
+  function releasePanelElements() {
+    if (!retiredElements.size) return;
+    for (const element of retiredElements) element.remove();
+    retiredElements.clear();
+    if (simulationControls && !simulationControls.hidden && !simulationControls.childElementCount) simulationControls.hidden = true;
+  }
   let desktopWidth = state.current?.grid?.width || Math.max(1100, workspace.clientWidth);
   let desktopHeight = state.current?.grid?.height || workspace.clientHeight;
   const dock = createDockview(dockHost, {
@@ -617,8 +630,15 @@ export async function mountWorkbench() {
       awaitingStage = false; defaults(defaultKind(), false);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     },
+    retainPanelElement,
+    finishPanelReplacement() {
+      if (retiredElements.size) { releasePanelElements(); api.setStage(stageInfo); }
+      codePane.finishReplacement();
+    },
     setStage(info) {
       stageInfo = info;
+      if (!info && retiredElements.size) return;
+      releasePanelElements();
       for (const [id, placeholder] of placeholders) placeholder.hidden = !!info;
       if (productMode === 'studio' && info && awaitingStage) { awaitingStage = false; defaults(defaultKind(), false); }
       // Stage metadata updates content only. Timeline visibility and placement
@@ -627,7 +647,7 @@ export async function mountWorkbench() {
     },
     setPhysics(controller,path=selectedPrim) { physicsController=controller;selectedPrim=path;updatePhysicsShortcut();updateSimulation(); },
     selectPrim(path) { selectedPrim=path;updatePhysicsShortcut();codePane.follow(path); if(productMode === 'studio' && path && !isCompact && !isPanelVisible('code')) openPanel('properties'); },
-    dispose() { if (disposed) return; disposed = true; fullscreen.dispose(); examplesDialog.close(); for (const callback of disposeListeners) callback(); disposeListeners.clear(); visibilityListeners.clear(); downloadControl.dispose(); document.removeEventListener('pointerdown', onOutsideMenu); document.removeEventListener('keydown', onMenuKey); media.removeEventListener('change', applyTheme); cancelAnimationFrame(layoutFrame); cancelAnimationFrame(resizeFrame); cancelAnimationFrame(stageRevealFrame); clearTimeout(persistTimer); observer.disconnect(); viewportObserver.disconnect(); loadedObserver.disconnect(); examplesBrowser.dispose(); codePane.dispose(); simulationObserver.disconnect(); subscriptions.forEach(s => s.dispose()); dock.dispose(); },
+    dispose() { if (disposed) return; disposed = true; releasePanelElements(); fullscreen.dispose(); examplesDialog.close(); for (const callback of disposeListeners) callback(); disposeListeners.clear(); visibilityListeners.clear(); downloadControl.dispose(); document.removeEventListener('pointerdown', onOutsideMenu); document.removeEventListener('keydown', onMenuKey); media.removeEventListener('change', applyTheme); cancelAnimationFrame(layoutFrame); cancelAnimationFrame(resizeFrame); cancelAnimationFrame(stageRevealFrame); clearTimeout(persistTimer); observer.disconnect(); viewportObserver.disconnect(); loadedObserver.disconnect(); examplesBrowser.dispose(); codePane.dispose(); simulationObserver.disconnect(); subscriptions.forEach(s => s.dispose()); dock.dispose(); },
   };
   window.addEventListener('pagehide', () => { if (!disposed && productMode === 'studio') saveStudioLayout(); }, { once: true });
   return api;

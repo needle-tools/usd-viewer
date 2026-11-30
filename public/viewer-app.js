@@ -578,7 +578,7 @@ onDomReady(function() {
     try {
       // Drawing buffers are cleared after presentation unless preservation is
       // enabled. Draw through the active presentation before copying its frame.
-      suiteControls?.updateCamera();
+      window.usdStagePanel?.updateCamera();
       if (window.needleEngineContext) window.needleEngineContext.renderNow();
       else if (window.renderUsdFrame) window.renderUsdFrame();
       else window.renderer.render(window.scene,window.usdViewportCamera || window.usdRenderCamera || window.camera);
@@ -624,6 +624,7 @@ onDomReady(function() {
     // invalidates this reveal, including rapid clicks through several examples.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (version!==loadPresentation) return;
+      window.usdWorkbench?.finishPanelReplacement();
       if (loadingOverlay) loadingOverlay.classList.remove('visible');
       if (window.updateLoadingOverlayProgress) window.updateLoadingOverlayProgress(null);
       if (loadFrame) { loadFrame.remove(); loadFrame.width=loadFrame.height=0; loadFrame=null; }
@@ -1763,7 +1764,7 @@ async function showUsdVariants(stage, handle) {
   container.hidden = variants.length === 0;
 }
 
-async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = false, preserveView = false } = {}) {
+async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = false, preserveView = false, replacing = false } = {}) {
   if (!preserveStartupPackage) {
     reloadView = preserveView ? captureView() : undefined;
     startupPackageAbort.abort();
@@ -1773,11 +1774,14 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   compositionWarmupAbort?.abort();compositionWarmupAbort=null;
   loadGeneration++;
   // Revoke the Files pane's stage listener before the Hydra handle is disposed.
-  window.usdWorkbench?.code.show(null);
+  if (!replacing) window.usdWorkbench?.finishPanelReplacement();
+  window.usdWorkbench?.code.show(null, replacing);
   viewportInteraction?.clear();
-  suiteControls?.dispose(); suiteControls = null; window.usdStagePanel = null;
+  const remove = replacing ? window.usdWorkbench?.retainPanelElement : undefined;
+  suiteControls?.dispose(remove); suiteControls = null; window.usdStagePanel = null;
+  window.usdWorkbench?.setStage(null);
   ready = false;
-  viewerPhysics?.dispose(); setViewerPhysics(null);
+  viewerPhysics?.dispose(remove); setViewerPhysics(null);
   viewerLighting?.dispose(); viewerLighting = null;
   const variantControls = document.getElementById('usd-variant-controls');
   if (variantControls) { variantControls.replaceChildren(); variantControls.hidden = true; }
@@ -2073,9 +2077,12 @@ function sameBounds(a, b) {
 
 async function loadNeedleEngineFile(filename, path, filesForHydra, generation) {
   const element = await ensureNeedleEngineLoader();
+  if (generation !== loadGeneration) return null;
   needleLoaderFiles = filesForHydra || [];
   const source = sourceForNeedleEngine(path, filesForHydra);
   if (!source) throw new Error("Needle Engine USD load requires a source path");
+  // Different dropped files can share a path. The element skips an unchanged src.
+  if (element.getAttribute('src') === source) element.setAttribute('src', '');
   applyNeedleEngineEnvironment(element, resolveEnvironment('none'));
 
   const loadPromise = new Promise((resolve, reject) => {
@@ -2319,7 +2326,8 @@ async function restoreLocalRoot(state) {
   const {file,path:rootPath} = project.files.find(entry=>entry.path===state.usdLocalRoot);
   const files = project.files.map(entry=>entry.file);
   const uploadFiles = capturedFiles;
-  const clearing = clearStage();
+  window.showLoadingOverlay?.(rootPath);
+  const clearing = clearStage({replacing:true});
   const generation = loadGeneration;
   await clearing;
   if (generation !== loadGeneration) return;
@@ -2475,7 +2483,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     const { mountUsdSuite } = await import('./viewer-suite.js');
     let followingSource=false;
     const getFiles = createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD});
-    suiteControls = await mountUsdSuite({ handle, stage,
+    const panel = await mountUsdSuite({ handle, stage,
       seekTime: viewerMode === VIEWER_MODE_THREE ? (time, signal) => seekViewportTime(handle, time, signal) : undefined,
       usd: USD, getFiles, getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
       sourceUrl: directory === undefined ? path : undefined,
@@ -2488,7 +2496,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       onHover: path => viewportInteraction?.hover(path),
       onPickModeChange: mode => viewportInteraction?.setPickMode(mode),
       onOpen: () => window.usdWorkbench?.openPanel('stage'),
-      onStage: info => window.usdWorkbench?.setStage(info),
+      onStage: info => { if (generation === loadGeneration) window.usdWorkbench?.setStage(info); },
       scene: needleContext?.scene || window.scene, camera: window.camera, controls: window._controls, beforeEdit: () => { viewerPhysics?.dispose(); setViewerPhysics(null); }, afterEdit: async () => {
       if (generation !== loadGeneration || currentHydraHandle !== handle) return;
       await applyStageLighting(handle, needleContext, stage, generation);
@@ -2496,7 +2504,8 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       await showUsdVariants(stage, handle);
       syncViewportHelpers(window.usdWorkbench?.containers.helpers);
     }, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
-    if (generation !== loadGeneration) { suiteControls?.dispose(); return; }
+    if (generation !== loadGeneration) { panel.dispose(); return; }
+    suiteControls = panel;
     awaitingShotCamera = undefined;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
@@ -2539,13 +2548,15 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   } catch (err) {
     try {
       await handle?.dispose?.();
-      if (generation === loadGeneration) currentHydraHandle = null;
+      if (generation !== loadGeneration) return;
+      currentHydraHandle = null;
       window.usdHydra = undefined;
       window.driver = undefined;
       window.usdStage = undefined;
     } catch (disposeError) {
       console.warn("Failed to clean up failed USD load", disposeError);
     }
+    if (generation !== loadGeneration) return;
     // A USD parse/render failure here is otherwise un-awaited, so it would only
     // reach the footer log via the global handler — never Rybbit. Report it with
     // the file context so these crashes are actually visible in analytics.
@@ -2580,6 +2591,7 @@ async function fetchCatalogFile(path, onProgress) {
 
 async function loadCatalogAssetBundle(asset, displayName) {
   if (asset.executable) return loadApiExample(asset);
+  const generation = loadGeneration;
   activeCatalogAsset = asset;
   if (window.scene) window.scene.environment = asset.environment === 'none' ? null : hostEnvironmentTexture;
   const rootPath = asset.root;
@@ -2594,11 +2606,13 @@ async function loadCatalogAssetBundle(asset, displayName) {
       const path = dependencyPaths[i];
       if (messageLog) messageLog.textContent = "Downloading " + asset.label + " dependency " + (i + 1) + " / " + totalFiles + "...";
       const file = await fetchCatalogFile(path, (loaded, total) => updateLoadingByteProgress(loaded, total, asset.label || displayName));
+      if (generation !== loadGeneration) return;
       await loadFile(file, false, path);
     }
 
     if (messageLog) messageLog.textContent = "Opening " + asset.label + "...";
     const rootFile = await fetchCatalogFile(rootPath, (loaded, total) => updateLoadingByteProgress(loaded, total, asset.label || displayName));
+    if (generation !== loadGeneration) return;
     await loadFile(rootFile, true, rootPath);
 
     track('load_test_asset_bundle', {
@@ -2608,6 +2622,7 @@ async function loadCatalogAssetBundle(asset, displayName) {
       rootIndex,
     });
   } catch (err) {
+    if (generation !== loadGeneration) return;
     console.error("Failed to load test asset bundle:", err);
     trackError('load_test_asset_bundle', err, { name: safeName(rootPath), files: totalFiles });
     if (window.setViewerLoading) window.setViewerLoading(false);
@@ -2623,7 +2638,8 @@ async function runEditedApiExample(asset,source){
   try {
     const result=await runApiExample(asset.executable,controller.signal,source);
     if(generation!==loadGeneration||controller.signal.aborted)throw new Error('Example changed.');
-    await clearStage();apiExampleDrafts.set(asset.executable,source);
+    window.showLoadingOverlay?.(asset.label);
+    await clearStage({replacing:true});apiExampleDrafts.set(asset.executable,source);
     await loadApiExample(asset,result);
   }finally{if(apiExampleAbort===controller)apiExampleAbort=null;}
 }
@@ -4770,7 +4786,7 @@ async function init() {
     const el = document.querySelector("#container");
     el.classList.toggle("have-custom-file", !!filename);
 
-    await clearStage({ clearNeedleEngine: !filename || sameAsset, preserveView:sameAsset });
+    await clearStage({ clearNeedleEngine: !filename || sameAsset, preserveView:sameAsset, replacing:!!filename });
 
     if (filename) {
       el.classList.add("have-custom-file");
@@ -4979,6 +4995,7 @@ async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined, l
     await loadingPromise;
   }
   catch(ex) {
+    if (generation !== loadGeneration) return;
     if (window.setViewerLoading) window.setViewerLoading(false);
     if (window.hideLoadingOverlay) window.hideLoadingOverlay();
     console.error("Error loading file " + (fileOrHandle && fileOrHandle.name ? fileOrHandle.name : "") + ": " + ex);
@@ -5121,11 +5138,6 @@ async function handleFilesystemEntries(entries, restore) {
     return reopenLocalFiles(files);
   }
 
-  const clearing = clearStage();
-  const generation = loadGeneration;
-  await clearing;
-  if (generation !== loadGeneration) return;
-
   // determine which of these is likely the root file
   let rootFileCandidates = [];
   let usdaCandidates = [];
@@ -5188,6 +5200,13 @@ async function handleFilesystemEntries(entries, restore) {
   console.log("Assuming this is the root file: " + rootFile?.name); // + ". Total: " + allFiles.length, allFiles.map(f => f.fullPath).join('\n'));
 
   if (restore?.usdLocalRoot) rootFile = allFiles.find(entry=>entry.fullPath === '/'+restore.usdLocalRoot) || rootFile;
+  const replacing = rootFile && (isUsdFileName(rootFile.name) || isGltfFileName(rootFile.name) || isMaterialXFileName(rootFile.name));
+  if (replacing) window.showLoadingOverlay?.(rootFile.name);
+  const clearing = clearStage({replacing});
+  const generation = loadGeneration;
+  await clearing;
+  if (generation !== loadGeneration) return;
+
   // remove the root file from the list of all files, we load it last
   if (rootFile) {
     allFiles.splice(allFiles.indexOf(rootFile), 1);

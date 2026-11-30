@@ -20,6 +20,7 @@ for (const viewer of ['three', 'needle']) {
     await expect(error).toBeVisible();
     await expect(error).toContainText('Couldn\'t read “invalid.usda”');
     await expect(error).not.toContainText('404');
+    await expect(page.locator('[data-stage-retired], .usd-prim-tree [data-prim-path]')).toHaveCount(0);
     expect(probes.filter(url => url.includes('invalid.usda'))).toEqual([]);
     await openSamples(page);
     await selectExampleFolder(page,'needle');

@@ -641,7 +641,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }
   async function render() {
     clearTimeout(timer); timer = undefined; firstNotice = 0;
-    if (disposed) return;
+    if (disposed || root.inert) return;
     const current = ++token, bound = binding;
     readAbort?.abort(); readAbort = new AbortController();
     const {signal} = readAbort;
@@ -804,9 +804,21 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }); resize.observe(root);
   measureSplit(); rebuildSources(); empty.hidden = !!sources.length; view.hidden = !sources.length; preview.hidden = true;
   return {
-    show(next) {
+    finishReplacement() { if (root.inert) this.show(null); },
+    show(next, retain = false) {
       if (disposed) return;
-      saveFiles(); unbind(); readingPositions.clear(); sourceHistory=[];historyIndex=-1;selected = ''; binding = next && (next.stage || next.example) ? next : null; visibleSessionLayers.clear();
+      if (!root.inert) saveFiles();
+      unbind();
+      if (!next && retain && (sources.length || root.inert)) {
+        root.inert = true;
+        root.dataset.stageRetired = '';
+        // The rows and document stay painted after releasing their stage listener.
+        closeArray();
+        return;
+      }
+      root.inert = false;
+      delete root.dataset.stageRetired;
+      readingPositions.clear(); sourceHistory=[];historyIndex=-1;selected = ''; binding = next && (next.stage || next.example) ? next : null; visibleSessionLayers.clear();
       if(binding?.stage&&binding?.edit)editOwner=createArrayEdits({usd:binding.usd,stage:binding.stage,edit:binding.edit,isCurrent:()=>!disposed&&binding===next&&(!binding.isCurrent||binding.isCurrent())});
       if (binding?.stage) {
         try { listener = binding.stage.RegisterObjectsChanged(()=>invalidate()); }

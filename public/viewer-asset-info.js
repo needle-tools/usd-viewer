@@ -77,5 +77,5 @@ export function mountAssetInfo(container, source, {handle,usd,getFiles=()=>[],ge
   if(links)link(links.huggingface ? 'Hugging Face' : 'Source file', links.source);
   if (links?.simreadyPath) link('NVIDIA SimReady', nvidiaAssetLink(links.simreadyPath,{repository:links.simreadyRepository}));
   container.append(section);
-  return {refresh,refreshFiles,dispose() {disposed=true;revision++;controller?.abort();section.remove();}};
+  return {refresh,refreshFiles,dispose(remove = element => element.remove()) {disposed=true;revision++;controller?.abort();remove(section);}};
 }

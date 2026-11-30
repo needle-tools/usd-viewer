@@ -370,5 +370,5 @@ export function mountPropertyInspector({ stage, handle, container, isCurrent = (
   }
   filter.oninput = applyFilter;
   buttons(); show('', { recordHistory: false });
-  return { show, refresh, get target() { return current; }, dispose() { disposed = true; revision++; closeArray(); rows.clear(); history = []; snapshot = null; root.remove(); } };
+  return { show, refresh, get target() { return current; }, dispose(remove = element => element.remove()) { disposed = true; revision++; closeArray(); rows.clear(); history = []; snapshot = null; remove(root); } };
 }

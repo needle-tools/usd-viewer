@@ -55,7 +55,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   const content = node('div'); content.id = 'usd-suite-content'; content.hidden = !embedded;
   const heading = node('div', 'usd-suite-heading'); heading.append(node('strong', '', 'Stage'));
   const close = node('button'); close.append(viewerIcon('close')); close.type = 'button'; close.title = 'Close stage'; close.setAttribute('aria-label', 'Close stage'); heading.append(close); content.append(heading);
-  panel.append(content); (containers?.stage || container).append(panel); if (!embedded) panel.prepend(toggle);
+  panel.append(content); if (!embedded) panel.prepend(toggle);
   function open(value) { content.hidden = !value; toggle.setAttribute('aria-expanded', String(value)); if (value) onOpen(); }
   toggle.onclick = () => open(embedded || content.hidden); close.onclick = () => open(false);
   const status = node('div', 'usd-stage-status'); status.setAttribute('role', 'status'); content.append(status);
@@ -65,7 +65,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     const summary = node('summary','section-rail-group-summary'); summary.append(viewerIcon('chevron_right'), document.createTextNode(title));
     group.append(summary); parent.append(group); sections.push(group); return group;
   }
-  const propertyHost = containers?.properties || content;
+  const propertyHost = containers?.properties ? document.createDocumentFragment() : content;
+  const layerHost = containers?.layers ? document.createDocumentFragment() : content;
   const view = containers?.view || section('View', true, propertyHost), variants = section('Variants', true, propertyHost), payloads = section('Payloads', true, propertyHost);
   // An embedded hierarchy needs a real flex container, not details' anonymous content box.
   const hierarchy = embedded ? node('section', 'usd-stage-section') : section('Prims');
@@ -88,7 +89,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   expandProperties(saved.propertiesExpanded !== false);
   propertiesToggle.onclick = () => {expandProperties(propertiesBody.hidden); persist();};
   properties.append(propertiesToggle, propertiesBody); propertyHost.append(properties); sections.push(properties);
-  const layers = section('Layers', !!containers, containers?.layers || content);
+  const layers = section('Layers', !!containers, layerHost);
   if (containers) layers.firstElementChild.hidden = true;
   const search = node('input', 'usd-prim-filter'); search.type = 'search'; search.placeholder = 'Filter prims'; search.setAttribute('aria-label', 'Filter prims'); search.value = typeof saved.search === 'string' ? saved.search : '';
   const columns = node('div', 'usd-tree-columns'); columns.append(node('span', '', 'Prim'), node('span', '', 'Type'));
@@ -387,6 +388,12 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     });
     if (nextInfo && usd) nextInfo.layers = await readStageLayers(handle, usd);
     if (disposed || !isCurrent() || revision !== refreshRevision || !nextInfo) return;
+    // Attach the initial panel contents together once stage inspection has finished.
+    if (!panel.parentNode) {
+      (containers?.stage || container).append(panel);
+      containers?.properties?.append(propertyHost);
+      containers?.layers?.append(layerHost);
+    }
     info = nextInfo; animatedVisibility = info.prims.filter(item => item.visibilityMayVary); inspectedTime = time; primPaths = new Set(info.prims.map(prim => prim.path)); updateTimeline(info.time); onStage(info);
     if (!saved.initialized) { if (!saved.collapsed) for (const prim of info.prims) if (['Looks', 'Materials'].includes(prim.name)) collapsed.add(prim.path); saved.initialized = true; }
     for (const group of [view, variants, payloads, layers]) group.replaceChildren(...(group === containers?.view ? [] : [group.firstElementChild]));
@@ -511,8 +518,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   }
   await refresh();
   return { refresh, selectPrim, selectMany, navigate, edit: action => edit(() => authoringHandle.editStage(action), {rethrow: true}),
-    get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); }, get selectedPath(){return selectedPath;}, dispose() {
+    get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); }, get selectedPath(){return selectedPath;}, dispose(remove = element => element.remove()) {
     if (disposed) return; disposed = true; activeSeek?.abort(); cancelAnimationFrame(frame); ruler?.dispose(); selectCamera('');
-    inspector.dispose(); panel.remove(); toggle.remove(); timeline.remove(); containers?.view?.replaceChildren(); for (const group of sections) group.remove(); setCamera(camera); onStage(null);
+    inspector.dispose(remove); remove(panel); toggle.remove(); remove(timeline); containers?.view?.replaceChildren(); for (const group of sections) remove(group); setCamera(camera); onStage(null);
   } };
 }

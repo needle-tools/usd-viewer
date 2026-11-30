@@ -1,5 +1,5 @@
 import {expect, test} from './test';
-import {openAppMenu, openSamples, selectExampleFolder, stageReady} from './workbench-menus';
+import {openAppMenu, openFiles, openSamples, selectExampleFolder, stageReady} from './workbench-menus';
 
 const initial='/test-fixtures/coverage/lighting-mdl/studio-variants.usda';
 test('folder changes retain previews until their replacement is ready and prevent opening stale results',async({page})=>{
@@ -23,6 +23,8 @@ test('folder changes retain previews until their replacement is ready and preven
 for (const viewer of ['three','needle']) test(`${viewer}: replacing an example retains the last frame without a drop-prompt flash`, async ({page}, info) => {
   const errors:string[]=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`/?viewer=${viewer}&file=${initial}`); await stageReady(page);
+  await openFiles(page);
+  await expect(page.locator('.usd-code-view')).toContainText('#usda');
   await openSamples(page); await selectExampleFolder(page,'needle');
   await page.locator('[data-sample-group="needle:Lights"]').click();
   const card=page.locator('.gallery-card[data-name="Shaped spotlight"]');
@@ -32,14 +34,37 @@ for (const viewer of ['three','needle']) test(`${viewer}: replacing an example r
   page.on('request',request=>requests.push(request.url()));
   await page.context().route(url=>url.pathname===file,async route=>{blocked=true;await gate;await route.continue();});
   await page.evaluate(()=>{
-    const w=window as any; w.__oldDriver=w.usdHydra.driver; w.__loadFrames=[]; w.__recordLoad=true;
-    function record(){if(!w.__recordLoad)return;w.__loadFrames.push({loaded:document.querySelector('#container')!.classList.contains('have-custom-file'),drop:getComputedStyle(document.querySelector('#dropzone')!).display,cover:document.querySelectorAll('.usd-load-frame').length});requestAnimationFrame(record);}record();
+    const w=window as any;
+    w.__oldDriver=w.usdHydra.driver;
+    w.__oldRow=document.querySelector('.usd-prim-tree [data-prim-path]');
+    w.__oldSource=document.querySelector('.usd-code-view')?.textContent;
+    w.__loadFrames=[];
+    w.__recordLoad=true;
+    function record() {
+      if(!w.__recordLoad)return;
+      w.__loadFrames.push({
+        loaded:document.querySelector('#container')!.classList.contains('have-custom-file'),
+        drop:getComputedStyle(document.querySelector('#dropzone')!).display,
+        cover:document.querySelectorAll('.usd-load-frame').length,
+        hasHierarchy:!!document.querySelector('.usd-prim-tree [data-prim-path]'),
+        hasFiles:!!document.querySelector('.usd-code-files [data-source-key]'),
+      });
+      requestAnimationFrame(record);
+    }
+    record();
   });
   try {
-    await card.click(); await expect(page.locator('.usd-load-frame')).toBeVisible();
+    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy','false');
+    await card.click();
+    await expect(page.locator('.usd-load-frame')).toBeVisible();
     await expect(page.locator('#loading-overlay')).toBeVisible();
     await expect.poll(()=>blocked,{timeout:3000,message:JSON.stringify({file,requests,errors})}).toBe(true);
-    await page.waitForTimeout(120);
+    await expect(page.locator('#loading-overlay')).toHaveCSS('opacity','1');
+    expect(await page.evaluate(()=>{
+      const w=window as any;
+      return w.__oldDriver.isDeleted() && w.__oldRow.isConnected && !!w.__oldRow.closest('[inert]')
+        && document.querySelector('.usd-code-view')?.textContent===w.__oldSource;
+    })).toBe(true);
     expect(errors).toEqual([]);
     const colors=await page.locator('.usd-load-frame').evaluate((el:HTMLCanvasElement)=>{
       const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
@@ -55,7 +80,8 @@ for (const viewer of ['three','needle']) test(`${viewer}: replacing an example r
   await stageReady(page); await expect(page.locator('.usd-load-frame')).toHaveCount(0);
   const frames=await page.evaluate(()=>{const w=window as any;w.__recordLoad=false;return w.__loadFrames;});
   expect(frames.length).toBeGreaterThan(3);
-  expect(frames.every((frame:any)=>frame.loaded && frame.drop==='none' && frame.cover<=1)).toBe(true);
+  expect(frames.every((frame:any)=>frame.loaded && frame.drop==='none' && frame.cover<=1 && frame.hasHierarchy && frame.hasFiles)).toBe(true);
+  await expect(page.locator('[data-stage-retired]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

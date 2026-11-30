@@ -338,10 +338,13 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     toggleInteraction,
     async interact() { if (!disposed && !interact.disabled && !(simulationMode==='interaction'&&simulation?.isPlaying())) await start('interaction'); },
     get simulation() { return simulation; },
-    dispose() {
+    dispose(remove = element => element.remove()) {
       disposed = true; stop(); snapshots.clear(); snapshot = null;
       pointerDrag.dispose();
-      if (container.physicsOwner === owner) { container.replaceChildren(); container.hidden = true; }
+      if (container.physicsOwner === owner) {
+        for (const child of [...container.children]) remove(child);
+        container.hidden = !container.childElementCount;
+      }
     },
   };
 }

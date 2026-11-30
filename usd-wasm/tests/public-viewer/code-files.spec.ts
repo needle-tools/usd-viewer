@@ -270,8 +270,30 @@ test('browser history restores URL roots and their titles',async({page})=>{
   await stageReady(page);await openFiles(page);await wide(page);
   const hasAssembly=()=>page.evaluate(()=>!!(window as any).usdStage?.GetPrimAtPath('/Assembly').IsValid());
   await expect(page).toHaveTitle('scene A.usda — USD Studio — Needle');
+  // Record what could actually paint during a local-server root switch.
+  await expect(page.locator('.usd-code-view')).toContainText('Assembly');
+  await page.evaluate(()=>{
+    const w=window as any;
+    w.rootSwitchFrames=[];
+    function sample() {
+      const tree=document.querySelector('.usd-prim-tree [data-prim-path]');
+      const file=document.querySelector('.usd-code-files [data-source-key]');
+      const code=document.querySelector('.usd-code-view')?.textContent;
+      w.rootSwitchFrames.push(Boolean(tree && file && code));
+      w.rootSwitchFrame=requestAnimationFrame(sample);
+    }
+    sample();
+  });
   await page.getByRole('treeitem',{name:'shape.usda',exact:true}).dblclick();
   await expect(page).toHaveTitle('shape.usda — USD Studio — Needle');await stageReady(page);
+  await expect(page.locator('.usd-code-view')).toContainText('def Cube "Shape"');
+  const frames=await page.evaluate(()=>{
+    const w=window as any;
+    cancelAnimationFrame(w.rootSwitchFrame);
+    return w.rootSwitchFrames as boolean[];
+  });
+  expect(frames.length).toBeGreaterThan(1);
+  expect(frames.every(Boolean)).toBe(true);
   expect(await hasAssembly()).toBe(false);
   expect(new URL(page.url()).searchParams.has('stageVariant')).toBe(false);
   const length=await page.evaluate(()=>history.length);

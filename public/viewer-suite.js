@@ -42,11 +42,11 @@ export async function mountUsdSuite(options) {
     ? mountAssetInfo(options.containers.properties, options.sourceUrl, options) : null;
   panel.refreshInfoFiles=()=>info?.refreshFiles();
   const dispose = panel.dispose;
-  panel.dispose = () => {
+  panel.dispose = remove => {
     const index = context?.pre_render_callbacks.indexOf(updateCamera);
     if (index >= 0) context.pre_render_callbacks.splice(index, 1);
-    info?.dispose();
-    dispose();
+    info?.dispose(remove);
+    dispose(remove);
     framing.dispose();
   };
   return panel;
