@@ -2,6 +2,14 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## [2.4.0] - 2026-11-30
+
+- WebGPU prepares visible materials in batches on large stages. Browser opacity maps sourced from image alpha avoid a synchronous pixel readback.
+- Hydra evaluates authored point velocities and accelerations between keys.
+- MaterialX 1.8.2 fixes KTX2 row orientation, image fallback colors, and USD primvar names passed through MaterialX graph inputs.
+- The stage timeline accepts minutes, seconds and frames as well as raw USD time codes.
+- Hosts replacing a stage can defer removing its stage panel and property inspector from the DOM while disposing their stage bindings immediately.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added

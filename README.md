@@ -171,7 +171,12 @@ is wide enough, with an adjustable sidebar; narrow panes use a source picker.
 Supplied files, JS helpers, material source and loaded textures are available
 alongside the layers. Text can be copied, raster images can be previewed, and
 other binary files show metadata. Click a file to inspect it. Double-click a USD
-file in the tree or drag it into the viewport to open it as the stage root.
+file in the tree, drag it into the viewport, or click its home icon to open it
+as the stage root and select its source. Use the home and link filters to show
+loadable files and referenced files, respectively.
+Files lists project paths as they are discovered during loading. Roots in the same
+project share this inventory. Opening a root or selecting a variant can bring
+additional dependencies into the stage.
 Browser Back and Forward reopen the previous and next roots. The tab title shows
 the active filename. For dropped projects, the viewer keeps a temporary local
 copy so it can restore the root and its dependencies after a reload. Single-file
@@ -294,7 +299,7 @@ npm run test:viewer-visual
 ## Release checks
 
 [Viewer changes](CHANGELOG.md) and [SDK changes](usd-wasm/CHANGELOG.md) are recorded
-separately. Both use `@needle-tools/materialx@1.8.1`.
+separately. Both use `@needle-tools/materialx@1.8.2`.
 
 Run viewer checks from the repository root, then the package's exact-tarball consumer tests:
 

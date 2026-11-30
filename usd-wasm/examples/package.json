@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@needle-tools/engine": "6.0.0-canary.1794268261.merry-flower.29c0102",
-    "@needle-tools/materialx": "1.8.1",
+    "@needle-tools/materialx": "1.8.2",
     "@needle-tools/usd": "file:..",
     "@types/three": "^0.186.0",
     "three": "npm:@needle-tools/three@0.186.2-alpha.0",

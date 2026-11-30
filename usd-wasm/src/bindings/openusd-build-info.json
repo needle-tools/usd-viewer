@@ -3,7 +3,7 @@
   "openusd": {
     "version": "0.26.11",
     "pxrVersion": 2611,
-    "gitSha": "2baaba26628f496b0a2df4e3cd387e9c5b7ea2ad",
+    "gitSha": "4a5da6cd903d849aeee2fbc1068814920e50a5ab",
     "gitDirty": false
   },
   "toolchain": {

@@ -4830,5 +4830,24 @@ export const coverageAssetLibrary = [
       "needle": "The brass socket starts empty. Set service to fitted to load the turquoise beacon payload. Unload the payload and the socket stays."
     },
     "thumbnail": "thumbnails/lesson-variant-payload.png"
+  },
+  {
+    "id": "lesson-velocity-motion",
+    "label": "Motion Between Keys",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/velocity-motion.usda",
+    "files": [
+      "coverage/usd-lessons/velocity-motion.usda"
+    ],
+    "features": [
+      "point velocities",
+      "accelerations",
+      "timeCodesPerSecond"
+    ],
+    "expected": {
+      "needle": "Scrub between frames 1 and 33. The green bead follows the gold arc and the blue marker falls. Both reset at frame 33."
+    },
+    "thumbnailFrame": 17,
+    "thumbnail": "thumbnails/lesson-velocity-motion.png"
   }
 ];

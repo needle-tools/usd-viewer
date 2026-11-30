@@ -1,6 +1,6 @@
 {
   "name": "usd-viewer",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "OpenUSD viewer with MaterialX, WebGPU rendering, stage inspection and authoring tools",
   "main": "server.js",
@@ -22,7 +22,7 @@
     "@ludicon/spark.js": "0.1.6",
     "@meimu/mutracer": "0.3.0",
     "@needle-tools/engine": "6.0.0-canary.1794268261.merry-flower.29c0102",
-    "@needle-tools/materialx": "1.8.1",
+    "@needle-tools/materialx": "1.8.2",
     "@needle-tools/simready": "file:modules/simready",
     "@sparkjsdev/spark": "2.2.0",
     "closed-chain-ik": "https://codeload.github.com/needle-tools/closed-chain-ik-js/tar.gz/f22d5032e034325b97faa627d7aeb8241a96b397",

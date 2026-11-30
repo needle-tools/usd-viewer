@@ -2063,6 +2063,20 @@
       ],
       "image": "thumbnails/lesson-variant-payload.png",
       "sha256": "37cf65ced51ae08de023b9a70c220c4c87c5d0761d945b5e2af17ae92b7b4de5"
+    },
+    {
+      "id": "lesson-velocity-motion",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "timeCode": 17,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-velocity-motion.png",
+      "sha256": "bfd5f3ccb71651ecb624e4c768aacfb88b3cbe1ac916d49000f8e01a1dff8a66"
     }
   ]
 }

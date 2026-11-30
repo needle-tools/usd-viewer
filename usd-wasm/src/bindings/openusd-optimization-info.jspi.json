@@ -18,11 +18,11 @@
     "--strip-producers"
   ],
   "input": {
-    "bytes": 22043909,
-    "sha256": "859890b489e903de0981987054ad370cc34a2afc1f53c679a85252a436a5533b"
+    "bytes": 22054026,
+    "sha256": "0bbdee7ec1a197c418797c3c2f83a442a5ceb5ca3b9b6a25ae7182e9a197cdd0"
   },
   "output": {
-    "bytes": 22014717,
-    "sha256": "d21cc6a7d3b8b19ef62270f6000285f704bd9406f60eb49bc3cdec7d7a65a047"
+    "bytes": 22024825,
+    "sha256": "1cbb0e5cb5b293bed4e9fe089658ad3f7c941b0dddc0f188c270e4c83340584c"
   }
 }

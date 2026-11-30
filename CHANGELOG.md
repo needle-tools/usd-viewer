@@ -2,6 +2,17 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.4.0] - 2026-11-30
+
+- Open a project folder and switch stage roots in Files. The tree keeps its folder order and scroll position, selects the new root, and marks referenced files. Browser Back and Forward revisit roots.
+- Files shows dependencies as OpenUSD discovers them. Switching between roots in a revision-pinned GitHub project reuses cached assets.
+- Explore how a stronger reference replaces a weaker one and how a variant loads a payload in the signal lantern samples.
+- See sparse point and curve motion in Motion Between Keys and the USD Museum animation tour.
+- Preview TGA and DDS textures in Files and browse long time-sample tables alongside the value at the current time.
+- Expand Files or the viewport to fullscreen. Hover a viewport edge to reveal and resize the panels docked there.
+- Enter timeline positions as minutes, seconds and frames. Framing a skeleton uses its posed world bounds.
+- The previous stage and source stay visible during loading. The Needle Engine viewer also reloads local files that share a filename.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added
