@@ -26,3 +26,33 @@ def Xform "World" {
  const framed=await page.evaluate(async()=>{const w=window as any;return w.usdViewportInteraction.focus({instant:true});});
  expect(framed.bounds.min).toEqual([0,0,0]);expect(framed.bounds.max).toEqual([2,2,0]);
 });
+
+for (const [file, prim, baseX, baseY, scale] of [
+  ['skeleton-only','/Rig',0,0,1],
+  ['scaled-rig','/Mounted',4,2,.01],
+  ['rig-with-marker','/Rig',0,0,1],
+] as const) {
+  for (const viewer of ['three','needle']) test(viewer+' frames the posed skeleton in '+file,async({page})=>{
+    await page.goto('/?workspace=studio&viewer='+viewer+'&render=basic&file=/test-fixtures/regressions/framing/'+file+'.usda');
+    await stageReady(page);
+    await page.evaluate(async({prim,file})=>{
+      const w=window as any;
+      if (file==='rig-with-marker') {
+        if (w.usdHydra.includedPurposes.includes('guide')) throw Error('Guides should start hidden beside ordinary geometry');
+        await w.usdHydra.setIncludedPurposes([...w.usdHydra.includedPurposes,'guide']);
+      }
+      w.usdHydra.setPlaying(false);
+      await w.usdHydra.setTime(24);
+      w.usdStagePanel.selectPrim(prim);
+    },{prim,file});
+    await page.keyboard.press('f');
+    await expect.poll(()=>page.evaluate(({baseX,baseY,scale})=>{
+      const w=window as any, camera=w.needleEngineContext?.mainCamera || w.camera;
+      // Needle Engine displays the centimeter stages in meters.
+      const units=w.needleEngineContext && scale===1 ? .01 : 1;
+      const tips=[0,80,160].map(height=>camera.position.clone().set(baseX+100*scale,baseY+height*scale,0).multiplyScalar(units).project(camera));
+      return tips.every(p=>Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1)
+        && Math.abs(tips[2].y-tips[0].y)>.5 && Math.abs(tips[1].x)<.01 && Math.abs(tips[1].y)<.01;
+    },{baseX,baseY,scale})).toBe(true);
+  });
+}

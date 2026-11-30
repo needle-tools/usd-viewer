@@ -1,5 +1,5 @@
 import {GLTF_SAMPLE_ASSETS_INDEX, mergeGltfSampleCards, normalizeModelKey, originalGltfConverter} from './viewer-gltf-catalog.mjs';
-import {showViewportHelpers,syncViewportHelpers} from './viewer-helpers.js';
+import {prepareViewportGuides,showViewportHelpers,syncViewportHelpers} from './viewer-helpers.js';
 import {loadSimreadyResources,simreadyLocation,warmSimreadyComposition} from './viewer-simready.js';
 import {preferredRenderMode, preferredDetail, readRenderSettings, saveRenderSettings} from './viewer-preferences.js';
 import {createPathTracingTextureSources, createViewerTextureCompressor, supportsViewerTextureCompression} from './viewer-texture-compression.js';
@@ -2410,10 +2410,12 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       timeout = 1000 / metadata.timeCodesPerSecond;
     }
 
+    const addedGuides = await prepareViewportGuides(handle, !activeCatalogAsset?.includedPurposes);
+    if (generation !== loadGeneration || currentHydraHandle !== handle) return;
     if (reloadView) restoreOrbit(reloadView, needleContext);
     else if (viewerMode === VIEWER_MODE_THREE) {
       fitCameraToSelection(window.camera, window._controls, [window.usdRoot]);
-    }
+    } else if (addedGuides) fitNeedleCamera(needleContext);
     if (!diagnosticsMode()) {
       console.log("Loading done. Scene: ", window.usdRoot);
     }

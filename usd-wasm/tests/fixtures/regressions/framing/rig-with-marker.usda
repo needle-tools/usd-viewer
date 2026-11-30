@@ -1,0 +1,12 @@
+#usda 1.0
+(
+    metersPerUnit = 0.01
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 24
+    subLayers = [@skeleton-only.usda@]
+)
+def Cube "Marker"
+{
+    double size = 1
+}

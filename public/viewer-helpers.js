@@ -1,21 +1,48 @@
 import {readRenderSettings, saveRenderSettings} from './viewer-preferences.js';
 
-const synchronizers=new WeakMap(), owners=new WeakMap();
+const synchronizers=new WeakMap();
 export function syncViewportHelpers(container){if(container)synchronizers.get(container)?.();}
 
 const choices = [['curves','Curve centerlines'],['controlPoints','Control points'],['points','Point markers'],['lights','Lights'],['cameras','Cameras'],['joints','Joint constraints']];
 
-export async function showViewportHelpers(container, handle, onPurposesChange = () => {}) {
+// OpenUSD draws unbound skeletons as guides. For an otherwise empty viewport
+// use Hydra's posed skeleton mesh for both display and camera framing.
+export async function prepareViewportGuides(handle, useStageDefault = true) {
+  if (!handle?.setIncludedPurposes || handle.includedPurposes.includes('guide')) return;
+  const preference = readRenderSettings().helpers?.guides;
+  if (preference === false) return;
+  if (preference !== true) {
+    if (!useStageDefault) return;
+    function hasGeometry(object) {
+      if (!object.visible || object.userData.usdExcludeFromBounds) return false;
+      return !!(object.geometry || object.getBoundingBox) || object.children.some(hasGeometry);
+    }
+    if (hasGeometry(handle.scene)) return;
+    const hasSkeleton = await handle.readStage(stage => {
+      const prims = stage.Traverse();
+      try {
+        for (let i = 0; i < prims.size(); i++) {
+          const prim = prims.get(i);
+          try { if (prim.GetTypeName() === 'Skeleton') return true; }
+          finally { prim.delete(); }
+        }
+        return false;
+      } finally { prims.delete(); }
+    });
+    if (!hasSkeleton) return;
+  }
+  await handle.setIncludedPurposes([...handle.includedPurposes,'guide']);
+  return true;
+}
+
+export function showViewportHelpers(container, handle, onPurposesChange = () => {}) {
   if(!container)return;
-  const owner={};owners.set(container,owner);
   container.replaceChildren();synchronizers.delete(container);container.parentElement.ontoggle=null;
   if(!handle?.setHelpers)return;
   const stored=readRenderSettings().helpers || {}, settings={curves:true,joints:false};
   for(const [key] of choices)if(typeof stored[key]==='boolean')settings[key]=stored[key];
   handle.setHelpers(settings);
-  if(stored.guides===true && !handle.includedPurposes.includes('guide'))await handle.setIncludedPurposes([...handle.includedPurposes,'guide']);
-  if(owners.get(container)!==owner)return;
-  const persist=()=>saveRenderSettings({helpers:{...handle.helpers,guides:handle.includedPurposes.includes('guide')}});
+  const persist=(guides=readRenderSettings().helpers?.guides)=>saveRenderSettings({helpers:{...handle.helpers,guides}});
   const checks=[];
   for(const [key,title] of choices) {
     const label=document.createElement('label');label.className='usd-menu-row';label.textContent=title;
@@ -33,7 +60,7 @@ export async function showViewportHelpers(container, handle, onPurposesChange = 
     try {
       const purposes=handle.includedPurposes.filter(purpose=>purpose!=='guide');
       await handle.setIncludedPurposes(check.checked?[...purposes,'guide']:purposes);
-      persist();await onPurposesChange();
+      persist(check.checked);await onPurposesChange();
     }catch(error){console.error('Failed to change guide visibility',error);}
     finally{sync();check.disabled=false;}
   };

@@ -32,6 +32,8 @@ export function createViewportFraming({viewport,getState,getSelection}) {
       distance=Math.max(distance,z+x/(tan*aspect),z+y/tan,z+size*.01);height=Math.max(height,2*y,2*x/aspect);
     }
     if(camera.isOrthographicCamera)distance=Math.max(origin.distanceTo(target),size*2);
+    // A previous load or an earlier animation pose can have a much smaller orbit limit.
+    controls.maxDistance = Math.max(controls.maxDistance, distance);
     const destination=target.clone().addScaledVector(direction,distance),startTarget=origin.clone().addScaledVector(direction,-Math.max(origin.distanceTo(controls.target),size*.01)),startZoom=camera.zoom;
     const endZoom=camera.isOrthographicCamera?(camera.top-camera.bottom)/height:camera.zoom;
     const duration=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:280,start=performance.now();
