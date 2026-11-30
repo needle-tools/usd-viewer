@@ -187,7 +187,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       if(definition){const span=element('span','usd-code-definition');span.dataset.usdPath=definition;return span;}
     };
     const availableArrays=(large?sourceAnalysis.arrays:findDataBlocks(text,source.language)).filter(array=>![...locations.links.keys()].some(at=>at>=array.start&&at<array.end));
-    hasArrays=availableArrays.some(array=>array.large||array.end-array.start>=64||array.value.flat(Infinity).length>4);refreshTools();
+    hasArrays=availableArrays.some(array=>array.large||array.largeSamples||array.end-array.start>=64||array.value.flat(Infinity).length>4);refreshTools();
     const fragment=document.createDocumentFragment(),arrays=rawSource||sourceAnalysis?.rawOnly?[]:availableArrays;let last=0;
     for(const array of arrays){
       fragment.append(highlight(displayText.slice(last,array.start),source.language,decorate,last));
@@ -198,13 +198,19 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       button.onclick=async()=>{
         closeArray();const baseline=text,bound=binding,key=selected,reader=sourceReader,editable=source.kind==='example'||source.kind==='layer'&&!!array.property&&!!editOwner;
         if(array.sampled){
-          let samples=array.samples;
-          if(array.largeSamples){
-            status.textContent='Reading samples…';button.disabled=true;
-            try{samples=await reader.request('samples',{index:sourceAnalysis.arrays.indexOf(array)});}catch(error){if(reader===sourceReader)status.textContent=error.message;return;}finally{button.disabled=false;}
-            if(bound!==binding||key!==selected||reader!==sourceReader)return;status.textContent='';
-          }
-          arrayVisible(true);arrayEditor=mountTimeSampleEditor(arraySidebar,{...array,samples,editable,initialTime:binding?.handle?.getTime?.(),
+          const index = sourceAnalysis?.arrays.indexOf(array);
+          arrayVisible(true);arrayEditor=mountTimeSampleEditor(arraySidebar,{...array,editable,
+            readSamples:array.largeSamples ? (start,count,preview)=>reader.request('samples',{index,start,count,preview}) : undefined,
+            getTime:()=>bound.handle?.getTime(),
+            readCurrent:array.property && source.kind==='layer' ? time=>bound.handle.readStage(async stage=>{
+              let prim,attr;
+              try {
+                prim=stage.GetPrimAtPath(array.property.primPath);
+                if (!prim.IsValid()) return;
+                attr=prim.GetAttribute(array.property.name);
+                if (attr.IsValid()) return await attr.GetValuePage(time,0,3);
+              } finally { attr?.delete();prim?.delete(); }
+            }) : undefined,
             onClose:()=>{arrayEditor=null;arrayVisible(false);button.focus({preventScroll:true});},onApply:async(value,sample)=>{
               if(bound!==binding||key!==selected||baseline!==text)throw new Error('Source changed. Reopen the data.');
               await editOwner.apply(source.identifier,{property:{...array.property,time:sample.time}},sourceAnalysis?undefined:baseline,value,{expected:sample.value});
@@ -647,7 +653,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       }
       if (!currentRead()) return;
       // Keep the displayed document and its resources alive until the replacement is ready.
-      if (switched) { closeArray(); sourceEditing = false; }
+      if (switched || (sourceReader && arrayEditor)) closeArray();
+      if (switched) sourceEditing = false;
       releaseSourceReader(); clearPreview();
       if (nextReader) signal.removeEventListener('abort',nextReader.dispose);
       sourceReader = nextReader; nextReader = undefined;

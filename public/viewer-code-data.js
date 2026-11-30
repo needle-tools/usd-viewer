@@ -49,19 +49,40 @@ const encoder=new TextEncoder(),decoder=new TextDecoder();
 const numeric=new Uint8Array(256);
 for(const c of '0123456789+-.eE_,()[] \t\r\n')numeric[c.charCodeAt(0)]=1;
 const sampledNumeric=numeric.slice();for(const c of '{}:')sampledNumeric[c.charCodeAt(0)]=1;
-function numericBlock(bytes,start,sampled=false) {
+function numericBlock(bytes,start,sampled=false,starts,limit=Infinity) {
   let depth=0,rows=0,content=false,firstEnd=0;
   for(let i=start;i<bytes.length;i++){
     const c=bytes[i];if(!(sampled?sampledNumeric:numeric)[c])return null;
-    if(c===44&&depth===1){if(content)rows++;content=false;if(!firstEnd)firstEnd=i;}
+    if(c===44&&depth===1){if(content){rows++;starts?.push(i+1);}content=false;if(!firstEnd)firstEnd=i;}
     else {
-      if(depth===1&&c>32&&c!==93&&c!==125)content=true;
+      if(depth===1&&c>32&&c!==93&&c!==125){
+        if(rows===limit)return {clippedAt:i};
+        content=true;
+      }
       if(c===91||c===40||c===123)depth++;
       else if(c===93||c===41||c===125)depth--;
     }
     if(depth===0){if(content)rows++;return {end:i+1,rows,firstEnd:firstEnd||i};}
   }
   return null;
+}
+// Offsets let the worker decode just the visible rows, including jumps to the end.
+export function samplePageReader(bytes, array) {
+  const starts = [array.originalStart + 1];
+  numericBlock(bytes, array.originalStart, true, starts);
+  return (start, count, preview) => {
+    const result = [];
+    for (let i=start; i<Math.min(start+count,array.sampleCount); i++) {
+      const from = starts[i], end = (starts[i+1] ?? array.originalEnd) - 1;
+      const clippedAt = preview && array.sampleType.endsWith('[]')
+        ? numericBlock(bytes, bytes.indexOf(91,from), false, undefined, 3)?.clippedAt : undefined;
+      const text = decoder.decode(bytes.subarray(from,clippedAt ?? end));
+      const [sample] = parseNumericTimeSamples('{' + text + (clippedAt ? ']' : '') + '}');
+      if (clippedAt) sample.truncated = true;
+      result.push(sample);
+    }
+    return result;
+  };
 }
 function quotedEnd(bytes,start,quote,triple=false){
   for(let i=start+(triple?3:1);i<bytes.length;i++){
@@ -87,9 +108,12 @@ export function analyzeSource(source,language) {
     if(c===91||sampled){
       const block=numericBlock(bytes,i,sampled);
       if(block){
-        if(sampled&&block.firstEnd-i>8_000){i++;continue;}
         if(block.end-i>=(sampled?256:1_000)){
-          prefix(i);const seed=(sampled?'{':'[')+decoder.decode(bytes.subarray(i+1,block.firstEnd)).trim()+(sampled?'}':']');
+          prefix(i);
+          const first = sampled && block.firstEnd-i>8_000 ? bytes.indexOf(58,i+1) : -1;
+          const seed = first>=0
+            ? '{'+decoder.decode(bytes.subarray(i+1,first))+':[]}'
+            : (sampled?'{':'[')+decoder.decode(bytes.subarray(i+1,block.firstEnd)).trim()+(sampled?'}':']');
           blocks.push({start:length,end:length+seed.length,originalStart:i,originalEnd:block.end,rows:block.rows,sampled});
           parts.push(seed);length+=seed.length;previous=block.end;
         }

@@ -572,30 +572,150 @@ export function mountArrayEditor(
   };
 }
 
-/** Sample selection reuses the same typed sheet as defaults and property data. */
-export function mountTimeSampleEditor(container, {samples, sampleType, initialTime = NaN, onApply, ...options}) {
-  const root = container.ownerDocument.createElement('section'); root.className = 'usd-time-samples';
-  const controls = container.ownerDocument.createElement('label'); controls.className = 'usd-array-toolbar';
-  controls.append('Time ');
-  const select = container.ownerDocument.createElement('select'); select.setAttribute('aria-label', 'Sample time');
-  for (const sample of samples) {
-    const option = container.ownerDocument.createElement('option'); option.value = String(sample.time); option.textContent = String(sample.time); select.append(option);
+/** Virtual rows show authored values. Opening a row reuses the typed value editor. */
+export function mountTimeSampleEditor(container, {
+  samples, sampleCount = samples.length, readSamples = (start,count)=>samples.slice(start,start+count),
+  sampleType, getTime, readCurrent, onApply, onClose, ...options
+}) {
+  const doc = container.ownerDocument;
+  const root = doc.createElement('section');
+  root.className = 'usd-time-samples';
+  const header = doc.createElement('div');
+  header.className = 'usd-array-toolbar';
+  const title = doc.createElement('strong');
+  title.className = 'usd-array-title';
+  title.textContent = options.name;
+  const close = doc.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label','Close data');
+  close.append(viewerIcon('close'));
+  close.onclick = () => { dispose(); onClose?.(); };
+  header.append(title,close);
+  const viewport = doc.createElement('div');
+  viewport.className = 'usd-sample-scroll';
+  const table = doc.createElement('table');
+  table.className = 'usd-array-table usd-sample-table';
+  table.setAttribute('aria-label','Time samples');
+  table.setAttribute('aria-rowcount',String(sampleCount + 2));
+  const head = table.createTHead();
+  const labels = head.insertRow();
+  for (const label of ['Time','Value']) {
+    const th = doc.createElement('th'); th.scope = 'col'; th.textContent = label; labels.append(th);
   }
-  const closest = samples.reduce((a, b) => Math.abs(b.time - initialTime) < Math.abs(a.time - initialTime) ? b : a);
-  select.value = String(closest.time); controls.append(select); root.append(controls); container.append(root);
-  let editor;
-  function show() {
-    editor?.dispose();
-    const sample = samples.find(item => String(item.time) === select.value), array = sampleType.endsWith('[]');
-    editor = mountArrayEditor(root, {...options, value: array ? sample.value : [sample.value], type: array ? sampleType : sampleType + '[]', displayType:sampleType,
-      fixedLength: !array, timeCode: sample.time, onApply: async value => {
-        select.disabled = true;
-        try {await onApply?.(array ? value : value[0], sample);} finally {select.disabled = false;}
-      },
-      onClose: () => { root.remove(); options.onClose?.(); }});
+  const current = head.insertRow();
+  const currentTime = current.insertCell(), currentValue = current.insertCell();
+  current.title = 'Composed value at the current stage time';
+  const body = table.createTBody();
+  viewport.append(table);
+  root.append(header,viewport);
+  container.append(root);
+
+  const rowHeight = 28;
+  root.style.setProperty('--sample-row-height',rowHeight+'px');
+  let first = -1, end = -1, request = 0, editor, disposed = false, lastTime;
+  let returnFocus, reading = false;
+  function summary(value, total) {
+    if (value == null) return '—';
+    if (!Array.isArray(value)) return String(value);
+    if (sampleType.endsWith('[]')) {
+      const prefix = value.slice(0,3).map(v=>Array.isArray(v)?'('+v.flat().join(', ')+')':String(v));
+      return '[' + prefix.join(', ') + ((total ?? value.length)>3 ? ', …' : '') + ']';
+    }
+    return value.map(v=>Array.isArray(v)?'('+v.join(', ')+')':String(v)).join(', ');
   }
-  select.onchange = show; show();
-  return {element: root, dispose() {editor?.dispose(); root.remove();}};
+  async function updateCurrent() {
+    const time = getTime?.();
+    if (!Number.isFinite(time)) {current.hidden = true;return;}
+    if (reading || disposed || editor || root.getClientRects().length===0 || time===lastTime) return;
+    reading = true;
+    lastTime = time;
+    let value;
+    try { value = await readCurrent?.(time); }
+    catch (error) { if (!disposed) currentValue.title = error.message; }
+    finally { reading = false; }
+    if (disposed) return;
+    current.hidden = false;
+    currentTime.textContent = 'Current · '+Number(time.toFixed(3));
+    currentValue.textContent = summary(value?.value,value?.total);
+  }
+  function spacer(rows) {
+    const tr = doc.createElement('tr');
+    tr.setAttribute('aria-hidden','true');
+    const td = tr.insertCell(); td.colSpan = 2; td.style.height = rows*rowHeight+'px';
+    return tr;
+  }
+  async function paint() {
+    if (disposed || editor || !viewport.clientHeight) return;
+    const start = Math.max(0, Math.floor(viewport.scrollTop/(8*rowHeight))*8-8);
+    const stop = Math.min(sampleCount, start+Math.ceil(viewport.clientHeight/rowHeight)+24);
+    if (start===first && stop===end) return;
+    first = start; end = stop;
+    const generation = ++request;
+    let page;
+    try { page = await readSamples(start, stop-start, true); }
+    catch (error) {
+      if (generation!==request || disposed) return;
+      body.replaceChildren();
+      body.insertRow().insertCell().textContent = error.message;
+      return;
+    }
+    if (generation!==request || disposed || editor) return;
+    const focusedRow = doc.activeElement?.closest('tr');
+    const focusedIndex = body.contains(focusedRow) && focusedRow.getAttribute('aria-rowindex');
+    const fragment = doc.createDocumentFragment();
+    if (start) fragment.append(spacer(start));
+    for (const [i,sample] of page.entries()) {
+      const row = doc.createElement('tr');
+      row.setAttribute('aria-rowindex',String(start+i+3));
+      const time = row.insertCell(), value = row.insertCell();
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.textContent = String(sample.time);
+      button.setAttribute('aria-label','Open sample at '+sample.time);
+      time.append(button);
+      value.textContent = summary(sample.value,sample.truncated ? Infinity : undefined);
+      row.onclick = async () => {
+        try {
+          const data = sample.truncated ? (await readSamples(start+i,1))[0] : sample;
+          if (!disposed && !editor && row.isConnected) showSample(data,button);
+        } catch (error) { if (!disposed) value.textContent = error.message; }
+      };
+      fragment.append(row);
+    }
+    if (stop<sampleCount) fragment.append(spacer(sampleCount-stop));
+    body.replaceChildren(fragment);
+    if (focusedIndex) body.querySelector(`[aria-rowindex="${focusedIndex}"] button`)?.focus({preventScroll:true});
+  }
+  function showSample(sample,trigger) {
+    returnFocus = trigger;
+    header.hidden = viewport.hidden = true;
+    const array = sampleType.endsWith('[]');
+    editor = mountArrayEditor(root, {...options, type:array?sampleType:sampleType+'[]', displayType:sampleType,
+      value:array?sample.value:[sample.value], fixedLength:!array, timeCode:sample.time,
+      onApply:value=>onApply?.(array?value:value[0],sample),
+      onClose:()=>{dispose();onClose?.();}});
+    const back = doc.createElement('button');
+    back.type = 'button'; back.className = 'usd-array-button'; back.setAttribute('aria-label','Back to time samples');
+    back.append(viewerIcon('arrow_back'));
+    editor.element.querySelector('.usd-array-toolbar').prepend(back);
+    back.onclick = () => {
+      editor.dispose(); editor = null;
+      header.hidden = viewport.hidden = false;
+      returnFocus.focus({preventScroll:true});
+      void paint(); void updateCurrent();
+    };
+    back.focus({preventScroll:true});
+  }
+  const resize = new ResizeObserver(paint);
+  resize.observe(viewport);
+  viewport.onscroll = paint;
+  const timer = setInterval(updateCurrent,150);
+  void paint(); void updateCurrent();
+  function dispose() {
+    disposed = true;
+    clearInterval(timer); resize.disconnect(); editor?.dispose(); root.remove();
+  }
+  return {element:root,dispose};
 }
 
 /** The same table edits literals already under the caret, or inserts new data. */

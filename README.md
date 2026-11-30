@@ -190,6 +190,10 @@ color swatches or matrix grids in a paged table in the resizable right sidebar.
 **Expand arrays** shows their values inline; **Compact arrays** restores the
 table links. This toggle appears only for sources containing expandable arrays.
 
+Open a time-sampled property to scroll through its authored times and values.
+The pinned **Current** row follows the playhead and shows the composed value,
+including between samples. Open an authored row to inspect or edit its full value.
+
 Large geometry layers export on a native worker. The Files panel keeps their numeric arrays
 compact and reads raw text in bounded pages; opening a data table decodes that
 array on demand. Copy uses the complete authored source.

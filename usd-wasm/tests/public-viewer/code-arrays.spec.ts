@@ -253,6 +253,7 @@ def Xform "World" {
     .getByRole("button", { name: "Open points array", exact: true })
     .last()
     .click();
+  await page.getByRole("button", {name:"Open sample at 2", exact:true}).click();
   await editor
     .getByRole("textbox", { name: "Row 0 X", exact: true })
     .fill("-2");
