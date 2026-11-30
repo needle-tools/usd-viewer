@@ -2037,6 +2037,32 @@
       ],
       "image": "thumbnails/openexec-balance.png",
       "sha256": "854ffb3925ca6c1deec8ea03855e2fb781f21163b1e786570cd3a04dd61d706d"
+    },
+    {
+      "id": "lesson-reference-replacement",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-reference-replacement.png",
+      "sha256": "afe5bd8f30a8f859a7e85a2580b6b92ca6754eac691c61b55d3aa1142a840742"
+    },
+    {
+      "id": "lesson-variant-payload",
+      "renderer": "Storm",
+      "camera": "MainCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/lesson-variant-payload.png",
+      "sha256": "37cf65ced51ae08de023b9a70c220c4c87c5d0761d945b5e2af17ae92b7b4de5"
     }
   ]
 }

@@ -4789,5 +4789,46 @@ export const coverageAssetLibrary = [
     "initialCamera": "/World/Front",
     "thumbnailComplexity": "high",
     "thumbnail": "thumbnails/lesson-project-variants.png"
+  },
+  {
+    "id": "lesson-reference-replacement",
+    "label": "One Socket, Two Signals",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/signal-lantern/signal.usda",
+    "files": [
+      "coverage/usd-lessons/signal-lantern/signal.usda",
+      "coverage/usd-lessons/signal-lantern/lantern.usda",
+      "coverage/usd-lessons/signal-lantern/fins.usda",
+      "coverage/usd-lessons/signal-lantern/beacon.usda"
+    ],
+    "features": [
+      "reference list editing",
+      "stronger layer",
+      "over"
+    ],
+    "expected": {
+      "needle": "The shot has three amber fins. Open lantern.usda as root in Files to see the original turquoise beacon. The stronger reference list replaces the weaker one."
+    },
+    "thumbnail": "thumbnails/lesson-reference-replacement.png"
+  },
+  {
+    "id": "lesson-variant-payload",
+    "label": "Fit the Beacon",
+    "group": "USD Concepts",
+    "root": "coverage/usd-lessons/signal-lantern/service.usda",
+    "files": [
+      "coverage/usd-lessons/signal-lantern/service.usda",
+      "coverage/usd-lessons/signal-lantern/lantern.usda",
+      "coverage/usd-lessons/signal-lantern/beacon.usda"
+    ],
+    "features": [
+      "variant selection",
+      "payload loading",
+      "cleared references"
+    ],
+    "expected": {
+      "needle": "The brass socket starts empty. Set service to fitted to load the turquoise beacon payload. Unload the payload and the socket stays."
+    },
+    "thumbnail": "thumbnails/lesson-variant-payload.png"
   }
 ];

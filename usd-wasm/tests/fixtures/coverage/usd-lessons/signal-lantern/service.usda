@@ -1,0 +1,33 @@
+#usda 1.0
+(
+    defaultPrim = "Lantern"
+    metersPerUnit = 1
+    subLayers = [@lantern.usda@]
+    upAxis = "Y"
+)
+
+over "Lantern" (
+    prepend variantSets = "service"
+    variants = {
+        string service = "empty"
+    }
+)
+{
+    # Replace the inherited insert. Only the fitted configuration carries a payload.
+    over "Insert" (
+        references = None
+    )
+    {
+    }
+    variantSet "service" = {
+        "empty" {
+        }
+        "fitted" {
+            over "Insert" (
+                prepend payload = @beacon.usda@
+            )
+            {
+            }
+        }
+    }
+}
