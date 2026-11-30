@@ -42,6 +42,7 @@ export async function mountWorkbench() {
   const requestedMode = new URLSearchParams(location.search).get('workspace');
   const rememberedMode = read(PRODUCT_MODE, null);
   const validMode = value => value === 'viewer' || value === 'studio';
+  let rootFilename = '';
   let productMode = validMode(requestedMode) ? requestedMode : validMode(rememberedMode) ? rememberedMode : 'viewer';
   save(PRODUCT_MODE, productMode);
   document.body.classList.add('usd-product');
@@ -373,7 +374,7 @@ export async function mountWorkbench() {
     if (examplesDialog.open) examplesDialog.close();
     closeMenus(); setMenubarOpen(false);
     productMode = next; save(PRODUCT_MODE, next);
-    const url = new URL(location.href); url.searchParams.set('workspace', next); history.replaceState({}, '', url);
+    const url = new URL(location.href); url.searchParams.set('workspace', next); history.replaceState(history.state, '', url);
     for (const [value, option] of productButtons) option.setAttribute('aria-pressed', String(value === next));
     if (next === 'studio' && awaitingStage && (stageInfo || physicsController)) { awaitingStage = false; defaults(defaultKind(), false); }
     else layoutResponsive();
@@ -554,11 +555,15 @@ export async function mountWorkbench() {
   }
   if (migrating) dock.getPanel('console')?.api.close();
   restoring = false;
+  function updateTitle() {
+    const product = productMode === 'studio' ? 'USD Studio' : 'USD Viewer';
+    document.title = [rootFilename, product, 'Needle'].filter(Boolean).join(' — ');
+  }
   function layoutResponsive() {
     const width = workspace.clientWidth, height = workspace.clientHeight;
     root.dataset.mode = workspace.dataset.mode = productMode; layoutMenu.hidden = productMode !== 'studio';
     samples.hidden = productMode === 'studio';
-    document.title = productMode === 'studio' ? 'USD Studio — Needle' : 'USD Viewer — Needle';
+    updateTitle();
     dockHost.inert = productMode === 'viewer';
     if (productMode === 'viewer') { workspace.dataset.compact = 'false'; renderCompact(); positionMenus(); return; }
     const compactNext=width < COMPACT_WIDTH;
@@ -591,7 +596,7 @@ export async function mountWorkbench() {
     clear.hidden = root.dataset.loaded !== 'true';
   }); loadedObserver.observe(header, { attributes: true }); loadedObserver.observe(fileBar, { subtree: true, characterData: true, childList: true });
   const api = {
-    dock, viewport, code: codePane, get mode() { return productMode; }, setMode: setProductMode,
+    dock, viewport, code: codePane, setFilename(name) { rootFilename = name; updateTitle(); }, get mode() { return productMode; }, setMode: setProductMode,
     onPanelVisibility(id, callback) {
       if (disposed) return () => {};
       const subscription = {id, callback, visible:isPanelVisible(id)}; visibilityListeners.add(subscription);

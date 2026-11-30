@@ -513,7 +513,8 @@ body.usd-product ::-webkit-scrollbar-thumb { background: var(--usd-scrollbar-col
 .usd-code-reader { position:relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .usd-code-browser { display: flex; flex: 0 0 var(--usd-code-current-files-width,var(--usd-code-files-width)); flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .usd-code-browser[hidden], .usd-code-divider[hidden], .usd-code-array-sidebar[hidden] { display: none; }
-.usd-code-filter { flex: none; width: calc(100% - var(--usd-space-3)); margin: var(--usd-space-field); min-width: 0; }
+.usd-code-filters { display: flex; align-items: center; gap: var(--usd-space-half); margin: var(--usd-space-field); }
+.usd-code-filter { flex: 1; min-width: 0; }
 .usd-code-files { flex: 1; min-height: 0; overflow: auto; padding: var(--usd-space-half); }
 .usd-workbench .usd-code-file { display: grid; grid-template-columns: var(--usd-icon-size) var(--usd-icon-size) minmax(0,1fr) var(--usd-tree-row-height); align-items: center; column-gap: var(--usd-space-small); width: 100%; min-height: var(--usd-tree-row-height); padding: var(--usd-space-half) var(--usd-space-small) var(--usd-space-half) calc(var(--usd-space-small) + (var(--file-depth) - 1) * var(--usd-space-3)); border: 0; border-radius: var(--usd-radius-small); text-align: left; color: var(--text-primary); background: transparent; }
 .usd-file-status,.usd-workbench .usd-file-root-action { display:grid; place-items:center; width:100%; align-self:stretch; padding:0; border:0; border-radius:var(--usd-radius-small); color:var(--usd-icon-color); background:transparent; }

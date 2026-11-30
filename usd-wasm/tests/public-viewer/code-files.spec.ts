@@ -125,7 +125,8 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
       ['/geo/note.txt','geometry note'],['/looks/note.txt','material note'],['/geo/long.txt','line\n'.repeat(1500)],
       ...Array.from({length:80},(_,i)=>['/aaa/'+i+'.txt','note']),
     ];
-    const items=data.map(([fullPath,content])=>{
+    const items=data.map(([path,content])=>{
+      const fullPath='/Project'+path;
       const name=fullPath.split('/').pop()!,file=new File([content],name);
       return {kind:'file',webkitGetAsEntry:()=>({isFile:true,isDirectory:false,name,fullPath,file:(done:any)=>done(file)})};
     });
@@ -133,6 +134,11 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
     window.dispatchEvent(event);
   });
   await stageReady(page);await expect.poll(()=>page.evaluate(()=>!!(window as any).usdStage?.GetPrimAtPath('/Original').IsValid())).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveTitle('Hello World — USD Studio — Needle');
+  await page.goForward();
+  await expect(page).toHaveTitle('root.usda — USD Studio — Needle');
+  await stageReady(page);
   await wide(page);
   const entries=await sources(page);expect(entries.filter((entry:any)=>entry.path.endsWith('note.txt'))).toHaveLength(2);
   await choose(page,'geo/note.txt');await expect.poll(()=>text(page)).toBe('geometry note');
@@ -150,6 +156,16 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   const alternateRow=page.getByRole('treeitem',{name:'alternates/other.usda',exact:true});
   await alternateRow.scrollIntoViewIfNeeded();
   const tree=page.getByRole('tree',{name:'Sample files'});
+  const layout=()=>tree.getByRole('treeitem').evaluateAll(rows=>rows.map(row=>[
+    row.dataset.folder ?? row.getAttribute('aria-label'),row.getAttribute('aria-level'),row.getAttribute('aria-expanded'),
+  ]));
+  const pickerPaths=()=>page.locator('.usd-code-source option').allTextContents();
+  const folder=tree.getByRole('treeitem',{name:'geo',exact:true});
+  await folder.click();
+  await expect(folder).toHaveAttribute('aria-expanded','false');
+  await alternateRow.scrollIntoViewIfNeeded();
+  const originalLayout=await layout(), originalPicker=await pickerPaths();
+  expect(originalPicker).toContain('Project/alternates/other.usda');
   const scroll=()=>tree.evaluate(el=>el.scrollTop);
   const before=await scroll();
   expect(before).toBeGreaterThan(100);
@@ -162,8 +178,15 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   const rootRow=page.getByRole('treeitem',{name:/other\.usda$/});
   await expect(rootRow).toHaveAccessibleDescription('Stage root');
   await expect.poll(scroll).toBe(before);
+  expect(await layout()).toEqual(originalLayout);
+  expect(await pickerPaths()).toEqual(originalPicker);
+  await expect(folder).toHaveAttribute('aria-expanded','false');
+  await folder.click();
   await expect(page.getByRole('treeitem',{name:/shared\.usda$/})).toHaveAccessibleDescription('Loaded in stage');
   expect(await hasPrim('/Original')).toBe(false);
+  const expandedLayout=await layout();
+  await page.locator('.usd-code-view').getByRole('link',{name:'@../geo/shared.usda@',exact:true}).click();
+  await expect.poll(()=>text(page)).toContain('def Cone "Shared"');
   await page.evaluate(() => {
     const panel = (window as any).usdWorkbench.dock.getPanel('code');
     panel.api.exitMaximized();
@@ -172,6 +195,7 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   await page.getByRole('treeitem',{name:/root\.usda$/}).dragTo(page.locator('#usd-viewport canvas').first());
   await expect.poll(() => hasPrim('/Original')).toBe(true);
   expect(await hasPrim('/Alternate')).toBe(false);
+  await expect.poll(()=>text(page)).toContain('def Cube "Original"');
   await expect.poll(async()=>(await sources(page)).filter((entry:any)=>entry.path.endsWith('note.txt')).length).toBe(2);
   await wide(page);
   await expect(rootRow).not.toHaveAccessibleDescription('Stage root');
@@ -179,6 +203,84 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   await rootRow.getByRole('button',{name:/Open .* as stage root/}).click();
   await expect.poll(()=>hasPrim('/Alternate')).toBe(true);
   await expect(rootRow).toHaveAccessibleDescription('Stage root');
+  await expect(rootRow).toHaveAttribute('aria-selected','true');
+  await expect.poll(()=>text(page)).toContain('def Sphere "Alternate"');
+  await expect(page).toHaveTitle('other.usda — USD Studio — Needle');
+  const length=await page.evaluate(()=>history.length);
+  await page.goBack();
+  await expect.poll(()=>hasPrim('/Original')).toBe(true);
+  await expect(page).toHaveTitle('root.usda — USD Studio — Needle');
+  await page.goForward();
+  await expect.poll(()=>hasPrim('/Alternate')).toBe(true);
+  await expect(page).toHaveTitle('other.usda — USD Studio — Needle');
+  expect(await page.evaluate(()=>history.length)).toBe(length);
+  await page.reload();
+  await expect.poll(()=>hasPrim('/Alternate')).toBe(true);
+  await expect.poll(()=>hasPrim('/Shared')).toBe(true);
+  await expect(page).toHaveTitle('other.usda — USD Studio — Needle');
+  await wide(page);
+  expect(await layout()).toEqual(expandedLayout);
+  expect(await pickerPaths()).toEqual(originalPicker);
+  const referenced=page.getByRole('button',{name:'Show only referenced files'});
+  const loadable=page.getByRole('button',{name:'Show only loadable files'});
+  const row=(name:string)=>tree.getByRole('treeitem',{name,exact:true});
+  await expect(loadable.locator('[data-icon="stage_root"]')).toBeVisible();
+  await expect(referenced.locator('[data-icon="link"]')).toBeVisible();
+  await expect(rootRow.locator('.usd-file-status [data-icon="stage_root"]')).toBeVisible();
+  const sharedAction = row('shared.usda').getByRole('button');
+  const linkedIcon = sharedAction.locator('[data-icon="link"]');
+  const rootIcon = sharedAction.locator('[data-icon="stage_root"]');
+  await loadable.hover();
+  await expect(linkedIcon).toHaveCSS('opacity','1');
+  await expect(rootIcon).toHaveCSS('opacity','0');
+  await sharedAction.hover();
+  await expect(linkedIcon).toHaveCSS('opacity','0');
+  await expect(rootIcon).toHaveCSS('opacity','1');
+  await loadable.hover();
+  const inactiveHover = await loadable.evaluate(button => getComputedStyle(button).backgroundColor);
+  await loadable.click();
+  await expect(loadable).not.toHaveCSS('background-color',inactiveHover);
+  await expect(row('root.usda')).toBeVisible();
+  await expect(row('shared.usda')).toBeVisible();
+  await expect(row('aaa')).toHaveCount(0);
+  await referenced.click();
+  await expect(row('root.usda')).toHaveCount(0);
+  await expect(row('other.usda')).toHaveAccessibleDescription('Stage root');
+  await expect(row('geo')).toBeVisible();
+  await expect(row('shared.usda')).toHaveAccessibleDescription('Loaded in stage');
+  await expect(row('note.txt')).toHaveCount(0);
+  await page.getByRole('searchbox',{name:'Filter files'}).fill('shared');
+  await expect(row('geo')).toBeVisible();
+  await expect(row('shared.usda')).toBeVisible();
+  await expect(row('alternates')).toHaveCount(0);
+  await expect(page).toHaveTitle('other.usda — USD Studio — Needle');
+  await page.reload();await stageReady(page);await wide(page);
+  await expect(referenced).toHaveAttribute('aria-pressed','true');
+  await expect(loadable).toHaveAttribute('aria-pressed','true');
+  await expect(row('shared.usda')).toBeVisible();
+});
+
+test('browser history restores URL roots and their titles',async({page})=>{
+  const base='/root-navigation/';
+  await page.route('**/root-navigation/**',route=>route.fulfill({contentType:'text/plain',body:
+    new URL(route.request().url()).pathname.endsWith('scene%20A.usda')
+      ? '#usda 1.0\n(subLayers=[@shape.usda@])\ndef Xform "Assembly" {}'
+      : '#usda 1.0\ndef Cube "Shape" {}'}));
+  await page.goto('/?workspace=studio&viewer=three&stageVariant=authored&file='+encodeURIComponent(base+'scene%20A.usda'));
+  await stageReady(page);await openFiles(page);await wide(page);
+  const hasAssembly=()=>page.evaluate(()=>!!(window as any).usdStage?.GetPrimAtPath('/Assembly').IsValid());
+  await expect(page).toHaveTitle('scene A.usda — USD Studio — Needle');
+  await page.getByRole('treeitem',{name:'shape.usda',exact:true}).dblclick();
+  await expect(page).toHaveTitle('shape.usda — USD Studio — Needle');await stageReady(page);
+  expect(await hasAssembly()).toBe(false);
+  expect(new URL(page.url()).searchParams.has('stageVariant')).toBe(false);
+  const length=await page.evaluate(()=>history.length);
+  await page.goBack();await expect.poll(hasAssembly).toBe(true);
+  expect(new URL(page.url()).searchParams.get('stageVariant')).toBe('authored');
+  await expect(page).toHaveTitle('scene A.usda — USD Studio — Needle');
+  await page.goForward();await expect(page).toHaveTitle('shape.usda — USD Studio — Needle');await stageReady(page);
+  expect(await hasAssembly()).toBe(false);
+  expect(await page.evaluate(()=>history.length)).toBe(length);
 });
 
 test('HTTP source inventory exposes root-relative folders and real parent dependencies',async({page},info)=>{
@@ -223,6 +325,15 @@ def Material "Mat" {
   })).toContain('Sphere "Ball"');
   await expect(page.getByRole('treeitem',{name:'Textures/pixel.png',exact:true})).toBeVisible();
   await expect(page.getByRole('treeitem',{name:/^\.\.\/\.\.\/Shared/})).toBeVisible();
+  const referenced=page.getByRole('button',{name:'Show only referenced files'});
+  const loadable=page.getByRole('button',{name:'Show only loadable files'});
+  await referenced.click();
+  await expect(page.getByRole('treeitem',{name:'Textures',exact:true})).toBeVisible();
+  await expect(page.getByRole('treeitem',{name:'pixel.png',exact:true})).toBeVisible();
+  await loadable.click();
+  await expect(page.getByRole('treeitem',{name:'Textures',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('treeitem',{name:'shape.usda',exact:true})).toBeVisible();
+  await loadable.click();await referenced.click();
   await choose(page,'root.usda');
   await page.locator('.usd-code-view').getByRole('link',{name:'@../../Shared/notes.txt@',exact:true}).click();
   await expect.poll(()=>text(page)).toBe('Shared source outside the shot folder.');

@@ -37,6 +37,8 @@ export function createSourceFiles({files = [], asset, handle, usd}) {
     }
     return [...current.values()].map(describe);
   };
+  // Map a stage-relative dependency back into the folder supplied by the user.
+  getFiles.projectPath = uploadPaths?.resolve;
   // Explicit source navigation can request a dependency not yet loaded by Hydra.
   getFiles.resolve=identifier=>{const path=sourcePaths ? sourcePaths.path(identifier) : identifier;
     const entry={path,identifier:path,...(/^https?:\/\//i.test(identifier)?{url:identifier}:{})};add(entry);return describe(entry);};

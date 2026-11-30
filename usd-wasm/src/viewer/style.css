@@ -132,6 +132,9 @@
 :is(.usd-workbench,.usd-suite) .usd-icon-button {display:grid;place-items:center;flex:none;width:var(--usd-control-height,28px);height:var(--usd-control-height,28px);padding:4px;border:0;border-radius:var(--usd-radius-small,3px);background:transparent;color:inherit}
 :is(.usd-workbench,.usd-suite) .usd-icon-button:hover:enabled {background:var(--usd-row-hover-background,#eef2ed)}
 :is(.usd-workbench,.usd-suite) .usd-icon-button[aria-pressed=true] {background:var(--usd-row-selected-background,#eaf1e7);color:var(--usd-row-selected-color,#1a1a1a)}
+:is(.usd-workbench,.usd-suite) .usd-icon-button[aria-pressed=true]:hover:enabled {
+  background: var(--usd-row-selected-hover-background, #dcead7);
+}
 .usd-tree-instance-badge {display:inline-flex;flex:none;color:var(--usd-icon-color,#647578);margin-left:var(--usd-space-small,4px)}
 .usd-tree-instance-badge[hidden] {display:none}
 .usd-tree-row[data-active=false] .usd-tree-name,.usd-tree-row[data-defined=false] .usd-tree-name,.usd-tree-row[data-abstract=true] .usd-tree-name {color:var(--usd-tree-source-color,var(--text-secondary,#647578))}

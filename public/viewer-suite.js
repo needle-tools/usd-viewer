@@ -25,7 +25,7 @@ export async function mountUsdSuite(options) {
   const panel = await mountStagePanel({ ...options, onStage(stageInfo) {
     options.onStage?.(stageInfo); if(stageInfo)void info?.refresh();
   }, onVariantChange(path, setName, value) {
-    const url = new URL(location.href); url.searchParams.set('stageVariant', [path, setName, value].join('|')); history.replaceState({}, '', url);
+    const url = new URL(location.href); url.searchParams.set('stageVariant', [path, setName, value].join('|')); history.replaceState(history.state, '', url);
   }, setCamera }).catch(error => { setCamera(options.camera); framing.dispose(); throw error; });
   function updateCamera() {
     if (authoredCamera && !authoredCamera.parent) {

@@ -7,7 +7,7 @@ export async function mountRenderModes({ renderer, scene, camera, controls, pref
   const updateUrl = mode => {
     const url = new URL(location.href);
     url.searchParams.set('render', mode);
-    history.replaceState({}, '', url);
+    history.replaceState(history.state, '', url);
   };
   const rememberMode = mode => {
     selectedMode = mode; saveRenderSettings({mode}); updateUrl(mode);

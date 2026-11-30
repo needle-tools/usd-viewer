@@ -172,7 +172,9 @@ Supplied files, JS helpers, material source and loaded textures are available
 alongside the layers. Text can be copied, raster images can be previewed, and
 other binary files show metadata. Click a file to inspect it. Double-click a USD
 file in the tree or drag it into the viewport to open it as the stage root.
-Files from a dropped folder stay available when switching roots. Single-file
+Browser Back and Forward reopen the previous and next roots. The tab title shows
+the active filename. For dropped projects, the viewer keeps a temporary local
+copy so it can restore the root and its dependencies after a reload. Single-file
 folder chains appear on one row. Filtering shows each match inside its folders.
 
 Use the top-right fullscreen button in Files or the viewport. In the fullscreen

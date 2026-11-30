@@ -73,8 +73,10 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   browser.setAttribute('aria-label','Files');
   const filter = element('input','usd-code-filter'); filter.type = 'search'; filter.placeholder = 'Filter files'; filter.setAttribute('aria-label','Filter files');
   filter.value = preferences.filter || '';
+  const filterBar = element('div','usd-code-filters');
+  filterBar.append(filter);
   const tree = element('div','usd-code-files'); tree.setAttribute('role','tree'); tree.setAttribute('aria-label','Sample files');
-  browser.append(filter,tree);
+  browser.append(filterBar,tree);
   const divider = element('div','usd-code-divider'); divider.tabIndex = 0; divider.setAttribute('role','separator');
   divider.setAttribute('aria-label','Files width'); divider.setAttribute('aria-orientation','vertical');
   const reader = element('div','usd-code-reader'), toolbar = element('div','usd-code-toolbar');
@@ -85,6 +87,19 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   const announcer = element('span','usd-code-announcer'); announcer.setAttribute('aria-live','polite');
   const tool=(label,action)=>{const button=element('button','usd-code-action',label);button.type='button';button.setAttribute('aria-label',label);button.onclick=action;toolbar.append(button);return button;};
   const iconButton=(label,icon)=>{const button=element('button','usd-icon-button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(viewerIcon(icon));return button;};
+  function fileFilter(key,label,icon,description) {
+    const button = iconButton(label,icon);
+    button.title = description;
+    button.setAttribute('aria-pressed',String(preferences[key] === true));
+    button.onclick = () => {
+      preferences[key] = !preferences[key];
+      button.setAttribute('aria-pressed',String(preferences[key]));
+      filterFiles();
+    };
+    filterBar.append(button);
+  }
+  fileFilter('referencedOnly','Show only referenced files','link','Show the stage root, its composed layers, and resources used by the stage');
+  fileFilter('loadableOnly','Show only loadable files','stage_root','Show files that can open as a stage root');
   const back=iconButton('Previous source','arrow_back'),forward=iconButton('Next source','chevron_right');
   const linked = iconButton('Follow selection', 'link');
   linked.setAttribute('aria-pressed',String(followSelection));
@@ -254,7 +269,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function saveFiles() {
     const key = treeScrollKey(sources.find(source => source.role === 'root')) || contextKey();
     if (key && visible()) scrolls[key] = tree.scrollTop;
-    try { localStorage.setItem(stateKey + ':files',JSON.stringify({width:fileWidth,arrayWidth,followSelection,collapsed:[...collapsed],filter:filter.value,scrolls})); } catch {}
+    try { localStorage.setItem(stateKey + ':files',JSON.stringify({width:fileWidth,arrayWidth,followSelection,collapsed:[...collapsed],filter:filter.value,referencedOnly:preferences.referencedOnly,loadableOnly:preferences.loadableOnly,scrolls})); } catch {}
   }
   let visibleSessionLayers = new Set(), layerRead = 0;
   function rebuildSources() {
@@ -278,11 +293,25 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       sources.push({...file,kind:'file',role:'file',label:basename(file.path),language:layer?'usda':language(file.path),
         read:layer && binding?.usd ? signal=>exportLayer(file.identifier || file.url || file.path,undefined,signal) : signal=>file.read(signal)});
     }
+    const project = binding?.projectId;
+    for (const source of sources) {
+      const path = project && source.role !== 'session'
+        ? source.file?.path || binding.getFiles.projectPath(source.path)
+        : source.path;
+      source.browserPath = displayPath(canonical(path));
+    }
     picker.replaceChildren();
-    for (const label of ['JavaScript','Stage root','Loaded in stage','Files']) {
-      const members = sources.filter(source=>(source.kind === 'example' ? 'JavaScript' : sourceState(source) || 'Files') === label); if (!members.length) continue;
+    for (const label of project ? ['Files'] : ['JavaScript','Stage root','Loaded in stage','Files']) {
+      const members = project ? [...sources].sort((a,b)=>a.browserPath.localeCompare(b.browserPath))
+        : sources.filter(source=>(source.kind === 'example' ? 'JavaScript' : sourceState(source) || 'Files') === label);
+      if (!members.length) continue;
       const group = element('optgroup'); group.label = label;
-      for (const source of members) { const option = element('option','',source.kind === 'file' ? canonical(source.path) : source.label); option.value = sourceKey(source); option.title = source.path; option.dataset.role = source.role || 'example'; group.append(option); }
+      for (const source of members) {
+        const path = source.browserPath;
+        const option = element('option','',project || source.kind === 'file' ? path : source.label);
+        option.value = sourceKey(source); option.title = path; option.dataset.role = source.role || 'example';
+        group.append(option);
+      }
       picker.append(group);
     }
     selected = resolveSelection(); picker.value = selected; picker.disabled = !sources.length;
@@ -291,6 +320,10 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function resolveSelection() {
     if (sources.some(source=>sourceKey(source) === selected)) return selected;
     let match;
+    if (binding?.projectId && binding.projectId === saved.projectId)
+      match = sources.find(source=>source.browserPath === saved.path);
+    if (!match && saved.role === 'root') match = sources.find(source=>source.role === 'root');
+    if (match) return sourceKey(match);
     if (saved.kind === 'example') match = sources.find(source=>source.kind === 'example');
     else if (saved.kind === 'file') match = sources.find(source=>source.kind === 'file' && canonical(source.path) === saved.path);
     else if (saved.kind === 'layer') match = sources.find(source=>source.kind==='layer'&&(canonical(source.path) === saved.path || saved.identifier && source.identifier === saved.identifier))
@@ -313,7 +346,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }
   function visible() { return !disposed && root.isConnected && root.getClientRects().length > 0 && isVisible(); }
   function persist(source) {
-    saved = {kind:source.kind,role:source.role,label:source.label,path:canonical(source.path)};
+    saved = {kind:source.kind,role:source.role,label:source.label,path:binding?.projectId ? source.browserPath : canonical(source.path),projectId:binding?.projectId};
     try { localStorage.setItem(stateKey,JSON.stringify(saved)); } catch {}
   }
   function updateSelection() {
@@ -333,23 +366,26 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }
   function treeScrollKey(source) {
     if (!source) return;
-    return source.file?.path || source.url || binding?.handle?.driver?.resolveAssetUrl?.(source.identifier || source.path) || source.path;
+    return binding?.projectId || source.file?.path || source.url || binding?.handle?.driver?.resolveAssetUrl?.(source.identifier || source.path) || source.path;
   }
   function openTreeRoot(source) {
     const key = treeScrollKey(source);
     if (key) scrolls[key] = tree.scrollTop;
+    // The opened source becomes a layer in the new stage, even if it was
+    // previously just a file in the project inventory.
+    persist({...source, kind:'layer', role:'root'});
     return binding.openRoot(source);
   }
   function sourceControl(source,name) {
     const state = sourceState(source);
-    const icon = state && (source.role === 'root' ? viewerIcon('stage_root') : codeIcon('check'));
+    const icon = state && viewerIcon(source.role === 'root' ? 'stage_root' : 'link');
     if (source.canOpenAsRoot && source.role !== 'root' && binding?.openRoot) {
       const action = element('button','usd-file-root-action');
       action.type = 'button';
       action.title = state ? state + ' · Open as stage root' : 'Open as stage root';
       action.setAttribute('aria-label','Open ' + name + ' as stage root');
       if (icon) action.append(icon);
-      action.append(viewerIcon('open_in_new'));
+      action.append(viewerIcon('stage_root'));
       action.onclick = event => { event.stopPropagation(); openTreeRoot(source); };
       action.ondblclick = event => event.stopPropagation();
       return action;
@@ -375,10 +411,13 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     const previousFocus = tree.querySelector(':focus'), focused = previousFocus?.closest('[data-item-key]')?.dataset.itemKey;
     const top = tree.scrollTop;
     const query = filter.value.trim().toLocaleLowerCase();
+    const filtered = query || preferences.referencedOnly || preferences.loadableOnly;
     const model = {dirs:new Map(),files:[]};
     for (const source of sources) {
-      const matches = !query || `${source.path} ${source.label}`.toLocaleLowerCase().includes(query);
-      let parts = source.role === 'session' ? [source.label] : displayPath(canonical(source.path)).split('/'), node = model, path = '';
+      const matches = (!preferences.referencedOnly || (source.role !== 'session' && !!sourceState(source)))
+        && (!preferences.loadableOnly || source.canOpenAsRoot)
+        && (!query || `${source.browserPath} ${source.label}`.toLocaleLowerCase().includes(query));
+      let parts = source.role === 'session' ? [source.label] : source.browserPath.split('/'), node = model, path = '';
       const name = parts.pop();
       for (const part of parts) {
         path += (path ? '/' : '') + part;
@@ -396,7 +435,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     }
     function appendFile(source,name,depth) {
       const key = sourceKey(source), button = row(name,key,depth,'div'); button.dataset.sourceKey = key;
-      button.setAttribute('aria-selected',String(key === selected)); button.title = source.path;
+      button.setAttribute('aria-selected',String(key === selected)); button.title = source.browserPath;
       const disclosure=element('span','usd-code-file-disclosure');disclosure.setAttribute('aria-hidden','true');
       button.prepend(disclosure,source.kind === 'layer' || source.language === 'usda' ? viewerIcon('layers') : codeIcon('code'));
       button.setAttribute('aria-label',name);
@@ -428,7 +467,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
         if (!child.matches) continue;
         let branch = child, label = name;
         while (!branch.files.length && branch.dirs.size === 1) { const [next,nested] = [...branch.dirs][0]; label += '/' + next; branch = nested; }
-        if (!query && branch.dirs.size === 0 && branch.files.length === 1) {
+        if (!filtered && branch.dirs.size === 0 && branch.files.length === 1) {
           const {source,name} = branch.files[0];
           appendFile(source,label + '/' + name,depth);
           continue;
@@ -574,7 +613,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     }
     if (next) { event.preventDefault(); event.stopPropagation(); next.focus(); }
   };
-  filter.oninput = ()=>{ rebuildTree(); tree.scrollTop = 0; saveFiles(); };
+  function filterFiles() { rebuildTree(); tree.scrollTop = 0; saveFiles(); }
+  filter.oninput = filterFiles;
   tree.onscroll = ()=>{ clearTimeout(scrollTimer); scrollTimer = setTimeout(saveFiles,120); };
   picker.onchange = ()=>choose(picker.value);
 
@@ -660,7 +700,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       sourceReader = nextReader; nextReader = undefined;
       sourceAnalysis = analysis; sourcePageState = page;
       text = content; shownKey = key; shownValue = value; root.dataset.revision = String(++revision);
-      filename.textContent = source.label; filename.title = source.path;
+      filename.textContent = source.label; filename.title = source.browserPath;
       view.setAttribute('aria-label',source.label); view.dataset.language = source.language;
       empty.hidden = true; view.hidden = value.kind !== 'text'; preview.hidden = !view.hidden;
       sourceInput.hidden = !sourceEditing;

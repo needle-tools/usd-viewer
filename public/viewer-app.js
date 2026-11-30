@@ -34,6 +34,7 @@ import {
   runtimeViewerMode,
 } from 'viewer-runtime';
 import { track, trackError, bucketBytes } from './analytics.js';
+import {loadLocalProject,saveLocalProject} from './viewer-local-projects.js';
 import { stashHandoffPayload } from './cloud-handoff-store.js';
 import { testAssetLibrary, fixtureUrl as testFixtureUrl } from '/test-fixtures/test-asset-library.js';
 import { fixtureNavigation } from './viewer-fixture-routing.js';
@@ -260,6 +261,7 @@ window.addEventListener('scroll', () => {
 // user can upload the exact USD set (a USD can reference external layers/textures)
 // to Needle Cloud — where it's converted to glTF and hosted. Reset whenever the
 // stage is cleared (i.e. a new model is loaded).
+let localProject;
 let capturedFiles = [];          // [{ relativePath, bytes: ArrayBuffer }] — drag-drop loads
 let capturedRootFilename = null; // the entrypoint USD's relative path
 // URL / sample loads (?file=…) are downloaded INSIDE the USD WASM runtime, so JS
@@ -955,8 +957,11 @@ function safeName(name) {
   return base.length > 40 ? base.slice(-40) : base;
 }
 
-function setFilenameText(__filename) {
-  var _filename = __filename.split('/').pop().split('#')[0].split('?')[0];
+function setFilenameText(name, fromUrl = false) {
+  let _filename = (fromUrl ? name.split(/[?#]/,1)[0] : name).split('/').pop();
+  if (fromUrl) {
+    try { _filename = decodeURIComponent(_filename); } catch { /* Keep literal percent signs. */ }
+  }
   // Display the base name with all extensions stripped (everything from the
   // first dot). Converter variants differ only in their extension chain
   // (e.g. "Foo.glb.blender.usdz" vs "Foo.glb.openusd-adobe-gltf.usdz"), so
@@ -968,6 +973,7 @@ function setFilenameText(__filename) {
   if (_el) _el.innerText = _display;
   // Keep the full name for analytics + export naming.
   currentDisplayFilename = _filename;
+  window.usdWorkbench?.setFilename(_filename);
 }
 
 function viewerExposure() {
@@ -1183,7 +1189,7 @@ function viewerTextureCompressor(renderer) {
 function reloadTextureSettings(setParam) {
   const url = new URL(location.href);
   setParam(url.searchParams);
-  history.replaceState({}, '', url);
+  history.replaceState(history.state, '', url);
   requestFileLinkLoad({href: url.href, dataset: {force: 'true', name: currentDisplayFilename || filename}, textContent: ''});
 }
 function showTextureResolution() {
@@ -1264,13 +1270,13 @@ if (filename) {
   const el = document.querySelector("#container");
   if (el) el.classList.add("have-custom-file");
   // get filename from URL
-  setFilenameText(filename);
+  setFilenameText(filename,true);
 }  
 
 applyViewerModeUi();
 applyMaterialLoadPolicyUi();
   
-function updateUrl(replaceHistory = false) {
+function updateUrl(replaceHistory = false, targetParams) {
 
   // Workaround for CORS issues: 
   // rewrite GitHub links in the form https://github.com/usd-wg/assets/blob/main/full_assets/ElephantWithMonochord/SoC-ElephantWithMonochord.usdc
@@ -1290,7 +1296,7 @@ function updateUrl(replaceHistory = false) {
   const quickLookLink = document.querySelector("a#quick-look-link");
   if (quickLookLink) quickLookLink.href = url;
   
-  const currentUrl = new URL(window.location.href);
+  const currentUrl = targetParams ? projectNavigationUrl(targetParams) : new URL(window.location.href);
   // Only carry the file query parameter when something is actually loaded,
   // otherwise drop it so the URL is not cluttered with an empty "?file=".
   if (filename) {
@@ -1301,7 +1307,7 @@ function updateUrl(replaceHistory = false) {
   setViewerModeUrlParam(currentUrl);
   setWaitForMaterialsUrlParam(currentUrl);
   if (!replaceHistory) currentUrl.searchParams.delete('download');
-  if (replaceHistory) window.history.replaceState({}, filename, currentUrl);
+  if (replaceHistory) window.history.replaceState(history.state, filename, currentUrl);
   else window.history.pushState({}, filename, currentUrl);
 }
 
@@ -1309,7 +1315,7 @@ if (messageLog) messageLog.textContent = "Initializing...";
 if (window.setViewerLoading) window.setViewerLoading(true, { lockClear: true });
 const startupFilename = filename, startupGeneration = loadGeneration;
 const downloadStartupZip = params.get('download') === 'zip';
-let reopenedFiles = history.state?.usdLocalFiles;
+let startupLocal = history.state?.usdLocalProject && history.state;
 const initPromise = init();
 let startupPackagePromise;
 
@@ -1336,10 +1342,9 @@ try {
     window.__usdViewerRuntimeReady = true;
     if (messageLog) messageLog.innerHTML = '<svg class="log-icon notranslate" translate="no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Loading done. Drop a USD file and its dependencies to view it, or select a sample above.';
     animate();
-    if (reopenedFiles?.length && loadGeneration === startupGeneration) {
-      const entries = reopenedFiles.map(({file, path}) => droppedFileToEntry(file, path));
-      reopenedFiles = undefined;
-      await handleFilesystemEntries(entries);
+    if (startupLocal && loadGeneration === startupGeneration) {
+      await restoreLocalRoot(startupLocal);
+      startupLocal = undefined;
     } else if (startupFilename && loadGeneration === startupGeneration) {
       console.log("Loading File...");
       if (messageLog) messageLog.textContent = "Loading File " + filename;
@@ -1664,7 +1669,7 @@ function showUsdBackground() {
     const url = new URL(location.href);
     if (backgroundChoice === 'theme') url.searchParams.delete('background');
     else url.searchParams.set('background', backgroundChoice);
-    history.replaceState({}, '', url);
+    history.replaceState(history.state, '', url);
   });
   label.appendChild(select); container.appendChild(label);
 }
@@ -1701,7 +1706,7 @@ function showUsdDetail(stage, handle) {
       complexity = selected;
       saveRenderSettings({detail: selected});
       const url = new URL(location.href); url.searchParams.set('complexity', selected);
-      history.replaceState({}, '', url);
+      history.replaceState(history.state, '', url);
       await applyStageLighting(handle, window.needleEngineContext, stage, generation);
       const physics = await setupViewerPhysics(handle, window.needleEngineContext, window.camera, window._controls, () => generation === loadGeneration && currentHydraHandle === handle, options.physics);
       if (generation !== loadGeneration || currentHydraHandle !== handle) { physics?.dispose(); return; }
@@ -1748,7 +1753,7 @@ async function showUsdVariants(stage, handle) {
         setViewerPhysics(physics);
         const url = new URL(location.href);
         url.searchParams.set('stageVariant', [variant.path, variant.setName, select.value].join('|'));
-        history.replaceState({}, '', url);
+        history.replaceState(history.state, '', url);
         await suiteControls?.refresh();
       } catch (error) { console.error('Failed to change USD variant', error); }
       finally { controls.forEach(control => { control.disabled = false; }); }
@@ -1823,6 +1828,7 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   if (!preserveStartupPackage) resetAssetTransfers();
   // A new model is being loaded — drop any previously captured upload set.
   capturedFiles = [];
+  localProject = undefined;
   capturedRootFilename = null;
   loadedSourceUrl = null;
   loadedSourceFilename = null;
@@ -2182,7 +2188,7 @@ async function loadThreeGltf(path, generation) {
 }
 
 async function loadNativeGltfFile(filename, path) {
-  setFilenameText(filename);
+  setFilenameText(path,true);
   ready = false;
   const generation = loadGeneration;
 
@@ -2278,23 +2284,57 @@ async function openCodeRoot(source, files) {
   }
   if (!file || !files?.includes(file)) return;
 
+  const generation = loadGeneration;
+  const project = localProject || await rememberLocalProject(files);
+  if (generation !== loadGeneration) return;
+  localProject = project;
+  return requestFileLinkLoad({href:projectNavigationUrl([]).href, local:{usdLocalProject:project.id,usdLocalRoot:file.path}});
+}
+
+async function rememberLocalProject(files, id) {
+  const entries = files.map(file=>({file,path:file.path}));
+  return {id:id ?? await saveLocalProject(entries), files:entries};
+}
+
+async function restoreLocalRoot(state) {
+  if (localProject?.id !== state.usdLocalProject) {
+    const generation = loadGeneration;
+    let files;
+    try { files = await loadLocalProject(state.usdLocalProject); }
+    catch (error) {
+      if (generation !== loadGeneration) return;
+      await clearStage();
+      filename = '';
+      setFilenameText('');
+      document.querySelector('#container')?.classList.remove('have-custom-file');
+      window.setViewerLoading?.(false);
+      window.showLoadError?.('Local files are unavailable. Open the folder again.');
+      return;
+    }
+    if (generation !== loadGeneration) return;
+    const entries = files.map(({file,path})=>droppedFileToEntry(file,'/'+path.replace(/^\/+/,'')));
+    return handleFilesystemEntries(entries,state);
+  }
+  const project = localProject;
+  const {file,path:rootPath} = project.files.find(entry=>entry.path===state.usdLocalRoot);
+  const files = project.files.map(entry=>entry.file);
   const uploadFiles = capturedFiles;
   const clearing = clearStage();
   const generation = loadGeneration;
   await clearing;
   if (generation !== loadGeneration) return;
   capturedFiles = uploadFiles;
-  capturedRootFilename = file.path;
+  capturedRootFilename = rootPath;
+  localProject = project;
   filename = '';
-  history.replaceState({}, '', projectNavigationUrl([]));
-  const path = '/' + file.path;
+  const path = '/' + rootPath;
   const slash = path.lastIndexOf('/');
   await loadUsdFile(path.slice(0, slash + 1), path.slice(slash + 1), path, true,
     [file, ...files.filter(other => other !== file)]);
 }
 
 async function loadUsdFile(directory, filename, path, isRootFile = true, filesForHydra = undefined, packagePromise = undefined) {
-  setFilenameText(filename);
+  setFilenameText(directory === undefined ? path : filename, directory === undefined);
   if (debugFileHandling) console.warn("loading " + path, isRootFile, directory, filename);
   ready = false;
   const generation = loadGeneration;
@@ -2434,9 +2474,10 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     await suiteControls?.dispose();
     const { mountUsdSuite } = await import('./viewer-suite.js');
     let followingSource=false;
+    const getFiles = createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD});
     suiteControls = await mountUsdSuite({ handle, stage,
       seekTime: viewerMode === VIEWER_MODE_THREE ? (time, signal) => seekViewportTime(handle, time, signal) : undefined,
-      usd: USD, getFiles:createSourceFiles({files:filesForHydra,asset:activeCatalogAsset,handle,usd:USD}),getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
+      usd: USD, getFiles, getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
       sourceUrl: directory === undefined ? path : undefined,
       containers: window.usdWorkbench?.containers,
       viewport: window.usdWorkbench?.viewport || window.renderer.domElement.parentElement,
@@ -2459,7 +2500,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     awaitingShotCamera = undefined;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
-    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles: createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD}), isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
+    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles, projectId:localProject?.id, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     viewportInteraction?.select(suiteControls.selection);
     await lightingReady;
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
@@ -4604,12 +4645,17 @@ async function init() {
   function fileLinkRequestFrom(link) {
     return {
       href: link.href,
+      local: link.local, traverse: link.traverse,
       dataset: { name: link.dataset?.name || "", force:link.dataset?.force },
       textContent: link.textContent || "",
     };
   }
 
   requestFileLinkLoad=queueFileLinkLoad;
+  window.addEventListener('popstate', event => {
+    const local = event.state?.usdLocalProject && event.state;
+    queueFileLinkLoad({href:location.href, local, traverse:true});
+  });
 
   async function queueFileLinkLoad(link) {
     apiExampleAbort?.abort();
@@ -4669,8 +4715,15 @@ async function init() {
     }
     catch {}
     const requestedFilename = params.get("file");
+    if (link.local) {
+      if (!link.traverse) history.pushState(link.local, '', link.href);
+      if (museumProject) { location.reload(); return; }
+      await restoreLocalRoot(link.local);
+      return;
+    }
     if (isUsdMuseumFile(requestedFilename) !== museumProject) {
-      location.assign(projectNavigationUrl(params));
+      if (link.traverse) location.reload();
+      else location.assign(projectNavigationUrl(params));
       return;
     }
     const requestedTextures=params.get('textures');
@@ -4682,12 +4735,9 @@ async function init() {
     }
     if (requestedFilename) window.showLoadingOverlay?.(link.dataset.name || requestedFilename);
 
-    if (requestedFilename !== filename) {
-      const currentUrl = new URL(location.href); currentUrl.searchParams.delete('stageVariant');
-      history.replaceState({}, '', currentUrl);
-    }
     const sameAsset = !!requestedFilename && requestedFilename === filename;
-    filename = requestedFilename;
+    filename = requestedFilename || '';
+    if (!link.traverse) updateUrl(sameAsset,sameAsset ? undefined : params);
     activeCatalogAsset = catalogAssetForUrlPath((filename || '').split('?')[0]);
     if (window.scene) window.scene.environment = activeCatalogAsset?.environment === 'none' ? null : hostEnvironmentTexture;
 
@@ -4726,8 +4776,7 @@ async function init() {
       el.classList.add("have-custom-file");
       messageLog.textContent = "Downloading File " + filename + "...";
       if (window.setViewerLoading) window.setViewerLoading(true);
-      updateUrl(sameAsset);
-      const urlPath = (new URL(document.location)).searchParams.get("file").split('?')[0];
+      const urlPath = filename.split('?')[0];
       const catalogAsset = catalogAssetForUrlPath(urlPath);
       if (catalogAsset?.executable || catalogAsset?.files?.length) {
         await loadCatalogAssetBundle(catalogAsset, filename);
@@ -4744,12 +4793,6 @@ async function init() {
     } else {
       window.setViewerLoading?.(false);
       window.hideLoadingOverlay?.();
-      // Clear the URL when no file is selected (Clear button clicked)
-      const currentUrl = new URL(window.location.href);
-      currentUrl.searchParams.delete("file");
-      currentUrl.searchParams.delete('download');
-      setViewerModeUrlParam(currentUrl);
-      window.history.pushState({}, "USD Viewer", currentUrl);
     }
   }
 
@@ -4865,7 +4908,7 @@ function render() {
   }
 }
 
-async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined) {
+async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined, localNavigation) {
   let file = undefined;
   const generation = loadGeneration;
   try {
@@ -4915,6 +4958,16 @@ async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined) {
             ...pendingHydraFiles.filter(entry => entry.path !== hydraFile.path),
           ];
           pendingHydraFiles = [];
+          if (localNavigation) {
+            filename = '';
+            const restore = localNavigation.restore;
+            const project = await rememberLocalProject(filesForHydra,restore?.usdLocalProject);
+            if (generation !== loadGeneration) { resolve(); return; }
+            localProject = project;
+            const state = {usdLocalProject:project.id,usdLocalRoot:relPath};
+            if (!restore) history.pushState(state,'',projectNavigationUrl([]));
+            else if (!restore.usdLocalRoot) history.replaceState(state,'',projectNavigationUrl([]));
+          }
           await loadUsdFile(directory, fileName, fullPath, isRootFile, filesForHydra);
           resolve();
         } catch (err) {
@@ -4944,20 +4997,19 @@ function projectNavigationUrl(targetParams) {
   return url;
 }
 
-function reopenLocalFiles(files) {
-  // File objects are structured-cloneable. Startup consumes the history
-  // entry before composing and clears it when normalizing the viewer URL.
-  history.pushState({usdLocalFiles: files}, '', projectNavigationUrl([]));
+async function reopenLocalFiles(files) {
+  const usdLocalProject = await saveLocalProject(files);
+  history.pushState({usdLocalProject}, '', projectNavigationUrl([]));
   location.reload();
 }
 
-async function loadGltfFileAsUsd(file, fullPath) {
+async function loadGltfFileAsUsd(file, fullPath, localNavigation) {
   await loadFile(file, false, fullPath);
   const wrapper = makeGltfReferenceUsda(fullPath);
-  await loadFile(wrapper.file, true, wrapper.path);
+  await loadFile(wrapper.file, true, wrapper.path, localNavigation);
 }
 
-async function loadMaterialXFileAsUsd(file, fullPath) {
+async function loadMaterialXFileAsUsd(file, fullPath, localNavigation) {
   const content = await file.text();
   const materialName = inferMaterialXMaterialName(content);
   if (!materialName) {
@@ -4969,7 +5021,7 @@ async function loadMaterialXFileAsUsd(file, fullPath) {
 
   await loadFile(file, false, fullPath);
   const wrapper = makeMaterialXReferenceUsda(fullPath, materialName);
-  await loadFile(wrapper.file, true, wrapper.path);
+  await loadFile(wrapper.file, true, wrapper.path, localNavigation);
 }
 
 /**
@@ -5026,7 +5078,7 @@ async function readDirectory(directory) {
 /**
  * @param {FileSystemEntry[]} entries
  */
-async function handleFilesystemEntries(entries) {
+async function handleFilesystemEntries(entries, restore) {
   /** @type {FileSystemEntry[]} */
   const allFiles = [];
   const fileIgnoreList = [
@@ -5069,8 +5121,10 @@ async function handleFilesystemEntries(entries) {
     return reopenLocalFiles(files);
   }
 
-  // clear current set of files
-  await clearStage();
+  const clearing = clearStage();
+  const generation = loadGeneration;
+  await clearing;
+  if (generation !== loadGeneration) return;
 
   // determine which of these is likely the root file
   let rootFileCandidates = [];
@@ -5133,6 +5187,7 @@ async function handleFilesystemEntries(entries) {
   // TODO if there are still multiple candidates we should ask the user which one to use
   console.log("Assuming this is the root file: " + rootFile?.name); // + ". Total: " + allFiles.length, allFiles.map(f => f.fullPath).join('\n'));
 
+  if (restore?.usdLocalRoot) rootFile = allFiles.find(entry=>entry.fullPath === '/'+restore.usdLocalRoot) || rootFile;
   // remove the root file from the list of all files, we load it last
   if (rootFile) {
     allFiles.splice(allFiles.indexOf(rootFile), 1);
@@ -5174,6 +5229,7 @@ async function handleFilesystemEntries(entries) {
   for (const file of allFiles) {
     if (debugFileHandling) console.log("loading file ", file)
     const resolved = await getFile(file);
+    if (generation !== loadGeneration) return;
     tallyDropped(resolved, file.name);
     await loadFile(resolved, false, file.fullPath);
   }
@@ -5191,6 +5247,7 @@ async function handleFilesystemEntries(entries) {
       }
       else if (isGltfRoot) {
         const resolvedRoot = await getFile(rootFile);
+        if (generation !== loadGeneration) return;
         tallyDropped(resolvedRoot, rootFile.name);
         track('load_file', {
           method: 'drop',
@@ -5199,10 +5256,11 @@ async function handleFilesystemEntries(entries) {
           types: [...droppedExts, 'usda'].sort().join(','),
           name: safeName(rootFile.name),
         });
-        await loadGltfFileAsUsd(resolvedRoot, rootFile.fullPath);
+        await loadGltfFileAsUsd(resolvedRoot, rootFile.fullPath, {restore});
       }
       else {
         const resolvedRoot = await getFile(rootFile);
+        if (generation !== loadGeneration) return;
         tallyDropped(resolvedRoot, rootFile.name);
         track('load_file', {
           method: 'drop',
@@ -5211,11 +5269,12 @@ async function handleFilesystemEntries(entries) {
           types: [...droppedExts, 'usda'].sort().join(','),
           name: safeName(rootFile.name),
         });
-        await loadMaterialXFileAsUsd(resolvedRoot, rootFile.fullPath);
+        await loadMaterialXFileAsUsd(resolvedRoot, rootFile.fullPath, {restore});
       }
     }
     else {
       const resolvedRoot = await getFile(rootFile);
+      if (generation !== loadGeneration) return;
       tallyDropped(resolvedRoot, rootFile.name);
       // One event per drop (not per nested file): aggregate size/count/types,
       // plus the (truncated, path-stripped) root model name.
@@ -5226,7 +5285,7 @@ async function handleFilesystemEntries(entries) {
         types: [...droppedExts].sort().join(','),
         name: safeName(rootFile.name),
       });
-      await loadFile(resolvedRoot, true, rootFile.fullPath);
+      await loadFile(resolvedRoot, true, rootFile.fullPath, {restore});
     }
   }
 }
