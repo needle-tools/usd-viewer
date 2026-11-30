@@ -82,6 +82,35 @@ res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
 res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
 ```
 
+### Embedding
+
+An embedded viewer runs OpenUSD inside a cross-origin isolated frame. Serve the
+top-level page with the COOP and COEP headers above, use a compatible COEP
+policy throughout the frame chain, and delegate isolation to the viewer.
+
+```html
+<iframe
+  src="https://usd-viewer.needle.tools/"
+  title="USD Viewer"
+  allow="cross-origin-isolated"
+></iframe>
+```
+
+If the host sets a `Permissions-Policy` for `cross-origin-isolated`, include the
+viewer origin. The public viewer HTML is served with
+`Cross-Origin-Resource-Policy: cross-origin` so an isolated cross-site host can
+frame it. Self-hosted viewers need this header on the public viewer document.
+
+When the frame lacks isolation, **Open in a new tab** opens the same viewer URL
+and asset as a top-level page. Sandboxed embeds need `allow-popups` and
+`allow-popups-to-escape-sandbox` for that action.
+
+Add `embedFallback=1` to the viewer URL to preview the embed screen in any tab.
+The new-tab link drops this parameter so the viewer opens normally.
+
+Use `theme=light` or `theme=dark` to override the color theme for a viewer URL.
+This also applies to the embed screen. Omit `theme` to use the viewer preference.
+
 ## Development
 
 ```sh

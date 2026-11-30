@@ -7,7 +7,9 @@ const { injectClientIpIntoAnalyticsTrackBody } = require('./scripts/analytics-pr
 // Headers are required for SharedArrayBuffers and WebAssembly
 // Otherwise we wouldn't need a server at all.
 
-function setHeaders(res, path, stat) {
+const publicViewerIndex = path.join(__dirname, "public", "index.html");
+
+function setHeaders(res, filePath) {
 
   const previous = res.getHeader('Vary');
   const vary = Array.isArray(previous) ? previous.join(', ') : String(previous || '');
@@ -16,7 +18,7 @@ function setHeaders(res, path, stat) {
     res.setHeader('Vary', vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding');
   }
 
-  const normalizedPath = path.replaceAll("\\", '/');
+  const normalizedPath = filePath.replaceAll("\\", '/');
   if (normalizedPath.endsWith('/usd-asset-cache-sw.js')) {
     res.setHeader("Service-Worker-Allowed", "/");
     res.setHeader("Cache-Control", "no-cache");
@@ -29,12 +31,13 @@ function setHeaders(res, path, stat) {
     normalizedPath.includes('/mutracer/') ||
     normalizedPath.includes('/needle-engine/') ||
     normalizedPath.includes('/@needle-tools/engine/') ||
-    path.endsWith('index.html') || normalizedPath.endsWith('/viewer-popout.html');
+    normalizedPath.endsWith('index.html') || normalizedPath.endsWith('/viewer-popout.html');
   if (!needsHeaders) return;
 
   res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  // The public viewer may be framed by a cross-site host using COEP.
+  res.setHeader("Cross-Origin-Resource-Policy", filePath === publicViewerIndex ? "cross-origin" : "same-site");
 }
 
 // ---------------------------------------------------------------------------

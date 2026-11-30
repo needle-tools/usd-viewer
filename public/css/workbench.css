@@ -9,6 +9,53 @@
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 body.usd-product { --radius-control: var(--usd-radius-control); overflow: hidden; height: 100dvh; min-height: 0; font: var(--usd-text-size)/1.4 var(--font-family-body); color: var(--text-primary); background: var(--surface-page); }
+
+.usd-isolation-screen:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: clamp(var(--usd-space-2), 4vmin, var(--usd-space-5));
+  background: var(--surface-panel);
+}
+.usd-isolation-content {
+  display: grid;
+  justify-items: center;
+  gap: var(--usd-space-4);
+  margin: auto;
+  text-align: center;
+}
+.usd-isolation-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--usd-space-3);
+}
+.usd-isolation-identity h1 { margin: 0; }
+.usd-isolation-content p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.usd-isolation-action:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--usd-space-small) var(--usd-space-3);
+  border-radius: var(--usd-radius-control);
+  background: var(--accent-brand);
+  color: var(--surface-panel-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+.usd-isolation-action:hover {
+  background: color-mix(in srgb, var(--accent-brand) 90%, black);
+  text-decoration: none;
+}
+.usd-isolation-action:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .usd-workbench {
   --border-focus: var(--usd-focus-color);
   --control-segmented-track-radius: var(--usd-radius-control); --control-segmented-segment-radius: var(--usd-radius-small);
@@ -34,7 +81,13 @@ body.usd-product { --radius-control: var(--usd-radius-control); overflow: hidden
 .usd-app-header .header-tool-leading { grid-row: 1; grid-column: 1; flex: none; min-width: 0; gap: var(--usd-space-3); }
 #container.usd-app-header .needle-logo-link,
 #container.usd-app-header .needle-logo-link:hover { display: flex; flex: none; width: auto; margin: 0; padding: var(--usd-space-small) 0; overflow: visible; border: 0; border-radius: 0; }
-.usd-app-header .needle-logo { flex: none; width: var(--usd-logo-width); height: var(--usd-logo-height); object-fit: contain; }
+:is(.usd-app-header, .usd-isolation-screen) .needle-logo {
+  flex: none;
+  width: var(--usd-logo-width);
+  height: var(--usd-logo-height);
+  object-fit: contain;
+  content: var(--brand-logo-lockup-src);
+}
 .usd-app-header .header-tool-title-group { flex: none; }
 .usd-app-header .usd-product-mode {
   --control-segmented-track-background: var(--surface-panel-muted);
@@ -49,9 +102,12 @@ body.usd-product { --radius-control: var(--usd-radius-control); overflow: hidden
   --control-segmented-segment-radius: var(--usd-radius-control);
   max-width: 100%; height: var(--usd-menubar-height);
 }
+.usd-isolation-identity h1,
 .usd-app-header .usd-product-mode > button {
-  white-space: nowrap;
   font: 500 var(--usd-text-size)/1 var(--font-family-body);
+  white-space: nowrap;
+}
+.usd-app-header .usd-product-mode > button {
   gap: var(--usd-space-small);
   padding-inline: var(--usd-space-2);
   border: 0;
@@ -434,7 +490,7 @@ body.usd-product .ui-tooltip::before { display: none; }
     padding: var(--usd-space-field); border: 1px solid var(--border-strong); border-radius: var(--usd-radius-menu); background: var(--surface-panel); box-shadow: var(--shadow-floating);
   }
   .usd-examples-dialog { width: calc(100vw - 16px); height: calc(100dvh - 32px); }
-  .usd-app-header .needle-logo { width: var(--usd-logo-compact-width); }
+  :is(.usd-app-header, .usd-isolation-screen) .needle-logo { width: var(--usd-logo-compact-width); }
   #container.usd-app-header .usd-menu > summary, #container.usd-app-header .usd-examples-menu { padding-inline: var(--usd-space-field); }
   .usd-menu > .usd-menu-body { width: calc(100vw - 16px); min-width: 0; }
   body.usd-product .dialog-overlay { padding: var(--usd-space-3); }
@@ -444,7 +500,7 @@ body.usd-product .ui-tooltip::before { display: none; }
 }
 @media(max-width:360px) {
   #container.usd-app-header { padding-inline: var(--usd-space-field); gap: var(--usd-space-small); }
-  .usd-app-header .needle-logo { width: var(--usd-logo-min-width); }
+  :is(.usd-app-header, .usd-isolation-screen) .needle-logo { width: var(--usd-logo-min-width); }
   #container.usd-app-header .usd-menu > summary, #container.usd-app-header .usd-examples-menu { padding-inline: var(--usd-space-small); font-size: var(--usd-text-small); }
 }
 

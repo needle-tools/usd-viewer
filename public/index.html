@@ -50,6 +50,10 @@
     (() => {
       const params = new URLSearchParams(location.search);
       window.__usdViewerDiagnosticsMode = params.has("debug") || navigator.webdriver === true;
+      if (params.get("embedFallback") === "1" || !window.crossOriginIsolated || typeof SharedArrayBuffer !== "function") {
+        document.documentElement.dataset.workbench = "isolation-required";
+        return;
+      }
       window.__usdViewerAssetCacheMode = params.get("assetCache") !== "0";
       window.__usdViewerAssetCacheReady = Promise.resolve(null);
       if (window.__usdViewerAssetCacheMode && "serviceWorker" in navigator) {
@@ -88,7 +92,7 @@
     (() => {
       const params = new URLSearchParams(location.search);
       const analyticsDisabled = window.__usdViewerDiagnosticsMode === true || params.has("debug") || navigator.webdriver === true;
-      if (analyticsDisabled) return;
+      if (analyticsDisabled || document.documentElement.dataset.workbench === "isolation-required") return;
 
       const originalGetContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function(type, ...args) {
@@ -110,7 +114,19 @@
   </script>
 
   <script>
-    try { const mode = JSON.parse(localStorage.getItem('needle-usd-theme')) || 'light'; document.documentElement.dataset.theme = mode === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' : mode; } catch {}
+    (() => {
+      let mode = new URLSearchParams(location.search).get("theme");
+      if (mode !== "light" && mode !== "dark") {
+        mode = "light";
+        try {
+          const saved = JSON.parse(localStorage.getItem("needle-usd-theme"));
+          if (saved === "dark" || saved === "system") mode = saved;
+        } catch {}
+      }
+      const dark = mode === "dark" || mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.themeMode = mode;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
   </script>
   <style>
     /* Legacy markup supplies controls to the workbench; it is never a page layout. */
@@ -118,6 +134,7 @@
     html[data-theme="dark"] { background: var(--surface-page, #0F1110); }
     body > #top-center, body > .footer, body > #dropzone, body > #loading-overlay { display: none; }
     html[data-workbench="loading"] body > :not(#usd-workbench):not(script) { visibility: hidden; }
+    html[data-workbench="isolation-required"] body > :not(#usd-isolation-screen):not(script) { display: none; }
     .usd-startup-error { color: var(--text-primary); padding: 24px; font: 14px sans-serif; }
   </style>
   <link rel="stylesheet" href="css/styles.css">
@@ -127,9 +144,20 @@
   <link rel="stylesheet" href="css/workbench.css">
 </head>
 <body class="usd-product">
+  <main id="usd-isolation-screen" class="usd-isolation-screen" aria-labelledby="usd-isolation-title" hidden>
+    <div class="usd-isolation-content">
+      <div class="usd-isolation-identity">
+        <img src="/brand/logos/logo_needle_black_no_padding.svg" alt="Needle" class="needle-logo" />
+        <h1 id="usd-isolation-title">USD Studio</h1>
+      </div>
+      <p id="usd-isolation-message" hidden>USD Studio requires cross-origin isolation.</p>
+      <a class="usd-isolation-action" href="/" target="_blank" rel="noopener">Open in a new tab</a>
+    </div>
+  </main>
   <script type="text/javascript" async src="modules/es-module-shims@1.8.0.js"></script>
   <script>
     window.__usdViewerImportsReady = (async () => {
+      if (document.documentElement.dataset.workbench === "isolation-required") return;
       const build = await fetch("/viewer-build.json")
         .then(response => response.ok ? response.json() : null)
         .catch(() => null);
@@ -182,6 +210,21 @@
   </script>
   <script>
     (async () => {
+    if (document.documentElement.dataset.workbench === "isolation-required") {
+      const screen = document.getElementById("usd-isolation-screen");
+      const link = screen.querySelector("a");
+      const viewerUrl = new URL(location.href);
+      const preview = viewerUrl.searchParams.get("embedFallback") === "1";
+      if (window.top === window && !preview) {
+        document.getElementById("usd-isolation-message").hidden = false;
+        link.hidden = true;
+      } else {
+        if (preview) viewerUrl.searchParams.delete("embedFallback");
+        link.href = viewerUrl.href;
+      }
+      screen.hidden = false;
+      return;
+    }
     try {
       await window.__usdViewerImportsReady;
       // Fetch the viewer graph while the workbench loads; initialization still
@@ -206,14 +249,15 @@
   </script>
   <script>
     (() => {
+      if (document.documentElement.dataset.workbench === "isolation-required") return;
+      window.__usdViewerImportsReady.then(() => import('/whats-new.js'))
+        .catch(error => console.warn('Could not load Needle announcements', error));
       if (window.__usdViewerDiagnosticsMode === true) return;
       const script = document.createElement('script');
       script.defer = true;
       script.src = 'https://marketer.needle.tools/whatsnew.js';
       document.currentScript.after(script);
     })();
-    window.__usdViewerImportsReady.then(() => import('/whats-new.js'))
-      .catch(error => console.warn('Could not load Needle announcements', error));
   </script>
   <h1 class="sr-only">USD &amp; USDZ Viewer — view and export OpenUSD files online</h1>
 
@@ -222,7 +266,7 @@
   <div id="container" style="position:relative;">
     <div class="buttons">
       <a href="https://needle.tools" target="_blank" rel="noopener" class="needle-logo-link">
-        <img src="needle-logo-black.svg" alt="Needle" class="needle-logo" />
+        <img src="/brand/logos/logo_needle_black_no_padding.svg" alt="Needle" class="needle-logo" />
       </a>
       <span class="app-wordmark">USD Viewer</span>
     <div class="viewer-mode-toggle converter-toggle" id="viewer-mode-toggle" role="group" aria-label="Viewer renderer" data-tip="USD can be rendered either with Needle Engine or with three.js. Choose the render engine here.">

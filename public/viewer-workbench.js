@@ -52,7 +52,6 @@ export async function mountWorkbench() {
   const header = document.getElementById('container');
   const identity = element('div', 'header-tool-leading');
   const logo = document.querySelector('.needle-logo-link');
-  logo.querySelector('img').src = '/brand/logos/logo_needle_black_no_padding.svg';
   const title = element('div', 'header-tool-title-group');
   const productSwitch = element('div', 'segmented-control usd-product-mode');
   productSwitch.setAttribute('role', 'group'); productSwitch.setAttribute('aria-label', 'Workspace mode');
@@ -176,15 +175,24 @@ export async function mountWorkbench() {
   frameSelection.append(element('kbd','','F'));viewCommands.append(frameSelection);
   const theme = element('select', 'usd-theme-select'); theme.setAttribute('aria-label', 'Color theme');
   for (const [value, text] of [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]) { const option = element('option', '', text); option.value = value; theme.append(option); }
-  theme.value = read(THEME, 'light');
+  theme.value = document.documentElement.dataset.themeMode ?? 'light';
   const media = matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
     const dark = theme.value === 'dark' || theme.value === 'system' && media.matches;
+    document.documentElement.dataset.themeMode = theme.value;
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    logo.querySelector('img').src = `/brand/logos/logo_needle_${dark ? 'white' : 'black'}_no_padding.svg`;
     document.dispatchEvent(new CustomEvent('usd-theme-change'));
   }
-  theme.onchange = () => { save(THEME, theme.value); applyTheme(); }; media.addEventListener('change', applyTheme); applyTheme();
+  theme.onchange = () => {
+    const url = new URL(location.href);
+    if (url.searchParams.has('theme')) {
+      url.searchParams.delete('theme');
+      history.replaceState(history.state, '', url);
+    }
+    save(THEME, theme.value);
+    applyTheme();
+  };
+  media.addEventListener('change', applyTheme); applyTheme();
   const themeRow = element('label', 'usd-menu-row', 'Theme'); themeRow.append(theme); viewCommands.append(themeRow);
   viewCommands.classList.add('usd-view-menu');
   // ?debug shows the asset test runner button. It shares the file name's header cell.

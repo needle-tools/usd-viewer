@@ -63,7 +63,8 @@ for (const workspace of ['viewer', 'studio']) {
     expect(errors).toEqual([]);
   });
 
-  test(`${workspace} loads What's New and remembers dismissal`, async ({page}, info) => {
+  const announcementBehavior = workspace === 'studio' ? "keeps What's New hidden" : "shows What's New and remembers dismissal";
+  test(`${workspace} ${announcementBehavior}`, async ({page}, info) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     // Cover the ordinary visitor path; automation normally disables announcements.
@@ -82,8 +83,15 @@ for (const workspace of ['viewer', 'studio']) {
       }]}});
     });
     await page.goto(`/?viewer=three&workspace=${workspace}&assetCache=0`);
+    if (workspace === 'studio') {
+      await expect(page.locator('.whats-new')).toHaveCSS('display', 'none');
+      expect(feedRequests).toBe(1);
+      expect(errors).toEqual([]);
+      return;
+    }
     const banner = page.getByRole('complementary', {name: "What's new at Needle"});
-    await expect(banner).toBeVisible();
+    // The Viewer intentionally waits ten seconds before revealing announcements.
+    await expect(banner).toBeVisible({timeout: 20_000});
     await expect(banner).toContainText('Needle news');
     await expect(banner.getByRole('link')).toHaveAttribute('href', 'https://needle.tools/');
     await page.screenshot({path: info.outputPath(`${workspace}-whats-new.png`)});
