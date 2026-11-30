@@ -172,7 +172,8 @@ Supplied files, JS helpers, material source and loaded textures are available
 alongside the layers. Text can be copied, raster images can be previewed, and
 other binary files show metadata. Click a file to inspect it. Double-click a USD
 file in the tree or drag it into the viewport to open it as the stage root.
-Files from a dropped folder stay available when switching roots.
+Files from a dropped folder stay available when switching roots. Single-file
+folder chains appear on one row. Filtering shows each match inside its folders.
 Selection and sidebar preferences are remembered. Layer and texture references,
 JavaScript imports and USD prim/property paths are clickable. Relative file
 references resolve from the containing layer, and Back/Forward restores source

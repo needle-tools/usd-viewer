@@ -55,9 +55,7 @@ test('files sidebar adjusts, persists and falls back to a picker without changin
   const row=page.getByRole('treeitem',{name:'scene-helpers.js',exact:true});await row.focus();await page.keyboard.press('ArrowUp');
   expect(await row.evaluate(el=>document.activeElement!==el)).toBe(true);
   expect(await page.locator('.usd-code-files [tabindex="0"]').count()).toBe(1);
-  const folder=page.getByRole('treeitem',{name:'api',exact:true});await folder.focus();
-  await page.keyboard.press('ArrowLeft');await expect(folder).toHaveAttribute('aria-expanded','false');
-  await page.keyboard.press('ArrowRight');await expect(folder).toHaveAttribute('aria-expanded','true');
+
 });
 
 test('production files deduplicate composed layers and export their live USDA in light theme',async({page},info)=>{
@@ -136,7 +134,7 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Original').IsValid())).toBe(true);
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Alternate').IsValid())).toBe(false);
 
-  await page.getByRole('treeitem',{name:'other.usda',exact:true}).dblclick();
+  await page.getByRole('treeitem',{name:'alternates/other.usda',exact:true}).dblclick();
   const hasPrim = (path:string) => page.evaluate(path => !!(window as any).usdStage?.GetPrimAtPath(path).IsValid(), path);
   await expect.poll(() => hasPrim('/Alternate')).toBe(true);
   await expect.poll(() => hasPrim('/Shared')).toBe(true);
@@ -146,10 +144,10 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
     panel.api.exitMaximized();
     panel.api.setSize({width:550});
   });
-  await page.getByRole('treeitem',{name:'root.usda',exact:true}).dragTo(page.locator('#usd-viewport canvas').first());
+  await page.getByRole('treeitem',{name:/root\.usda$/}).dragTo(page.locator('#usd-viewport canvas').first());
   await expect.poll(() => hasPrim('/Original')).toBe(true);
   expect(await hasPrim('/Alternate')).toBe(false);
-  expect((await sources(page)).filter((entry:any)=>entry.path.endsWith('note.txt'))).toHaveLength(2);
+  await expect.poll(async()=>(await sources(page)).filter((entry:any)=>entry.path.endsWith('note.txt')).length).toBe(2);
 });
 
 test('HTTP source inventory exposes root-relative folders and real parent dependencies',async({page},info)=>{
@@ -192,8 +190,8 @@ def Material "Mat" {
     const {getUsdModule}=await import('/usd/bindings/index.js');
     return readStageLayer((window as any).usdHydra,await getUsdModule(),'../../Shared/shape.usda');
   })).toContain('Sphere "Ball"');
-  await expect(page.getByRole('treeitem',{name:'Textures',exact:true})).toBeVisible();
-  await expect(page.getByRole('treeitem',{name:'../../Shared',exact:true})).toBeVisible();
+  await expect(page.getByRole('treeitem',{name:'Textures/pixel.png',exact:true})).toBeVisible();
+  await expect(page.getByRole('treeitem',{name:/^\.\.\/\.\.\/Shared/})).toBeVisible();
   await choose(page,'root.usda');
   await page.locator('.usd-code-view').getByRole('link',{name:'@../../Shared/notes.txt@',exact:true}).click();
   await expect.poll(()=>text(page)).toBe('Shared source outside the shot folder.');
@@ -211,9 +209,19 @@ test('file and folder labels share fixed indentation and array expansion describ
   await page.evaluate(()=>{
     (window as any).usdWorkbench.code.show({
       example:{title:'Array example',path:'example.js',code:'const values = [1, 2, 3, 4, 5, 6, 7, 8];'},
-      getFiles:()=>['payloads/index.txt','payloads/MuJoCo/disabled.usda','payloads/Newton/disabled.usda','payloads/Physics/disabled.usda'].map(path=>({path,read:async()=>path.endsWith('.txt')?'Notes':'#usda 1.0\ndef Xform "Root" {}'})),
+      getFiles:()=>['payloads/index.txt','payloads/MuJoCo/disabled.usda','payloads/Newton/disabled.usda','payloads/Newton/enabled.usda','payloads/Physics/disabled.usda'].map(path=>({path,read:async()=>path.endsWith('.txt')?'Notes':'#usda 1.0\ndef Xform "Root" {}'})),
     });
   });
+  const folder=page.getByRole('treeitem',{name:'payloads',exact:true});await folder.focus();
+  await page.keyboard.press('ArrowLeft');await expect(folder).toHaveAttribute('aria-expanded','false');
+  await page.keyboard.press('ArrowRight');await expect(folder).toHaveAttribute('aria-expanded','true');
+  const search=page.getByRole('searchbox',{name:'Filter files'});
+  await expect(page.getByRole('treeitem',{name:'MuJoCo/disabled.usda',exact:true})).toBeVisible();
+  await search.fill('disabled');
+  await expect(page.getByRole('treeitem',{name:'payloads',exact:true})).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByRole('treeitem',{name:'MuJoCo',exact:true})).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByRole('treeitem',{name:'disabled.usda',exact:true})).toHaveCount(3);
+  await search.clear();
   const rows=await page.locator('.usd-code-file').evaluateAll(rows=>rows.map(row=>({
     depth:Number(row.getAttribute('aria-level')),left:row.querySelector('.usd-code-file-name')!.getBoundingClientRect().left,
     icon:row.children[1].getBoundingClientRect().left,

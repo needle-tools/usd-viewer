@@ -321,13 +321,19 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   viewport?.addEventListener('drop', dropRoot);
   function rebuildTree() {
     const focused = tree.querySelector(':focus')?.dataset.itemKey, top = tree.scrollTop;
-    const query = filter.value.trim().toLocaleLowerCase(), files = sources.filter(source=>!query || `${source.path} ${source.label}`.toLocaleLowerCase().includes(query));
+    const query = filter.value.trim().toLocaleLowerCase();
     const model = {dirs:new Map(),files:[]};
-    for (const source of files) {
+    for (const source of sources) {
+      const matches = !query || `${source.path} ${source.label}`.toLocaleLowerCase().includes(query);
       let parts = source.role === 'session' ? [source.label] : displayPath(canonical(source.path)).split('/'), node = model, path = '';
       const name = parts.pop();
-      for (const part of parts) { path += (path ? '/' : '') + part; if (!node.dirs.has(part)) node.dirs.set(part,{dirs:new Map(),files:[],path}); node = node.dirs.get(part); }
-      node.files.push({source,name});
+      for (const part of parts) {
+        path += (path ? '/' : '') + part;
+        if (!node.dirs.has(part)) node.dirs.set(part,{dirs:new Map(),files:[],path});
+        node = node.dirs.get(part);
+        if (matches) node.matches = true;
+      }
+      node.files.push({source,name,matches});
     }
     const fragment = document.createDocumentFragment();
     function row(label,key,depth) {
@@ -335,33 +341,42 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       button.tabIndex = -1; button.dataset.itemKey = key; button.style.setProperty('--file-depth',depth); button.title = key;
       button.append(element('span','usd-code-file-name',label)); return button;
     }
+    function appendFile(source,name,depth) {
+      const key = sourceKey(source), button = row(name,key,depth); button.dataset.sourceKey = key;
+      button.setAttribute('aria-selected',String(key === selected)); button.title = source.path;
+      const disclosure=element('span','usd-code-file-disclosure');disclosure.setAttribute('aria-hidden','true');
+      button.prepend(disclosure,source.kind === 'layer' || source.language === 'usda' ? viewerIcon('layers') : codeIcon('code'));
+      button.onclick = ()=>choose(key);
+      if (binding?.openRoot && source.canOpenAsRoot && source.role !== 'root') {
+        button.title += '\nDouble-click or drag into the viewport to open';
+        button.ondblclick = () => binding.openRoot(source);
+        button.draggable = true;
+        button.ondragstart = event => {
+          draggedKey = key;
+          event.dataTransfer.effectAllowed = 'copy';
+          event.dataTransfer.setData(rootDragType, key);
+        };
+        button.ondragend = () => { draggedKey = undefined; };
+      }
+      fragment.append(button);
+    }
     function append(node,depth) {
       for (const [name,child] of [...node.dirs].sort(([a],[b])=>a.localeCompare(b))) {
+        if (!child.matches) continue;
         let branch = child, label = name;
         while (!branch.files.length && branch.dirs.size === 1) { const [next,nested] = [...branch.dirs][0]; label += '/' + next; branch = nested; }
+        if (!query && branch.dirs.size === 0 && branch.files.length === 1) {
+          const {source,name} = branch.files[0];
+          appendFile(source,label + '/' + name,depth);
+          continue;
+        }
         const key = branch.path, expanded = !!query || !collapsed.has(key), button = row(label,'folder:' + key,depth);
         button.dataset.folder = key; button.setAttribute('aria-expanded',String(expanded)); button.prepend(viewerIcon(expanded?'expand_more':'chevron_right'),viewerIcon('folder_open'));
         button.onclick = ()=>{ if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key); rebuildTree(); saveFiles(); };
         fragment.append(button); if (expanded) append(branch,depth + 1);
       }
-      for (const {source,name} of node.files.sort((a,b)=>a.name.localeCompare(b.name))) {
-        const key = sourceKey(source), button = row(name,key,depth); button.dataset.sourceKey = key;
-        button.setAttribute('aria-selected',String(key === selected)); button.title = source.path;
-        const disclosure=element('span','usd-code-file-disclosure');disclosure.setAttribute('aria-hidden','true');
-        button.prepend(disclosure,source.kind === 'layer' || source.language === 'usda' ? viewerIcon('layers') : codeIcon('code'));
-        button.onclick = ()=>choose(key);
-        if (binding?.openRoot && source.canOpenAsRoot && source.role !== 'root') {
-          button.title += '\nDouble-click or drag into the viewport to open';
-          button.ondblclick = () => binding.openRoot(source);
-          button.draggable = true;
-          button.ondragstart = event => {
-            draggedKey = key;
-            event.dataTransfer.effectAllowed = 'copy';
-            event.dataTransfer.setData(rootDragType, key);
-          };
-          button.ondragend = () => { draggedKey = undefined; };
-        }
-        fragment.append(button);
+      for (const {source,name,matches} of node.files.sort((a,b)=>a.name.localeCompare(b.name))) {
+        if (matches) appendFile(source,name,depth);
       }
     }
     append(model,1); tree.replaceChildren(fragment); tree.scrollTop = top;
