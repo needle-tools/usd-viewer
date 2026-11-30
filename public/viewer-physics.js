@@ -59,6 +59,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   const source = options.source;
   if (!source && !handle.driver?.GetPhysicsSceneJson) return null;
   const overview = source ? await source.inspect() : await inspectUsdPhysics(handle);
+  const bindXR = context && overview.dynamic ? (await import('@needle-tools/simready/needle')).bindNeedleXRDrag : null;
   if (!isCurrent()) return null;
   const owner = Symbol('USD physics controls');
   container.physicsOwner = owner;
@@ -163,7 +164,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   })() : [fallbackControls];
   function stop() {
     operation++;
-    pointerDrag.cancel();jointHelpers?.dispose();jointHelpers=null;jointControls?.dispose();jointControls=null;simulation?.dispose(); simulation = null; initialPose = null;
+    pointerDrag.cancel(); xrDrag?.cancel();jointHelpers?.dispose();jointHelpers=null;jointControls?.dispose();jointControls=null;simulation?.dispose(); simulation = null; initialPose = null;
     clearStatus();simulationMode='';usesHostWorld=false;interact.setAttribute('aria-pressed','false');hoveredPart=null;draggingPart=false;canvas.style.removeProperty('cursor');
     play.textContent = 'Simulate'; reset.disabled = true;
     void refreshColliders();
@@ -270,13 +271,12 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     else if(hoveredPart&&simulation?.isPlaying())canvas.style.cursor='grab';
     else canvas.style.removeProperty('cursor');
   }
-  const pointerDrag = bindPointerDrag({
-    element:canvas, camera:activeCamera,
+  const dragOptions = {
     controller:() => simulation?.isPlaying() ? simulation : null,
     // Native USD controllers accept stage points. A glTF bound directly into
     // the Engine's shared physics world accepts world points.
     root:() => source && usesHostWorld ? null : handle.scene,
-    pick(_event, raycaster) {
+    pick(_event, raycaster, controller) {
       handle.scene.updateWorldMatrix(true, true);
       raycaster.params.Line.threshold=.012*Math.abs(handle.scene.getWorldScale(rootScale).x)/(snapshot?.metersPerUnit||1);
       raycaster.params.Points.threshold=raycaster.params.Line.threshold;
@@ -286,7 +286,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
         const helper=helperObject?.userData.usdJointPath;
         let visible=true;for(let parent=intersection.object;parent;parent=parent.parent)if(!parent.visible||parent.userData.usdHelperFor&&!helper){visible=false;break;}
         if(!visible)continue;
-        const body = helper?simulation.bodies.get(helperObject.userData.usdInteractBody):simulation.bodyForObject(intersection.object,intersection.instanceId);
+        const body = helper?controller.bodies.get(helperObject.userData.usdInteractBody):controller.bodyForObject(intersection.object,intersection.instanceId);
         // An opaque stationary part occludes geometry behind it. Do not grab a
         // hidden drawer by casting through the cabinet's shell.
         if (!body) { if(!helper)return null;continue; }
@@ -294,6 +294,11 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
       }
       return null;
     },
+  };
+  let xrDrag;
+  const pointerDrag = bindPointerDrag({
+    ...dragOptions, element:canvas, camera:activeCamera,
+    controller:() => xrDrag?.dragging ? null : dragOptions.controller(),
     onDraggingChange(active) {
       if (active) {
         previousControls = controls.map(control => [control, control.enabled]);
@@ -306,6 +311,9 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
       updateCursor();
     },
     onHoverChange(path) { hoveredPart = path; updateCursor(); },
+  });
+  xrDrag = bindXR?.({...dragOptions, context,
+    controller:() => pointerDrag.dragging ? null : dragOptions.controller(),
   });
   if (preferredMode === 'simulation' || preferredMode === 'interaction' && hasJoints) void start(preferredMode);
   return {
@@ -340,7 +348,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     get simulation() { return simulation; },
     dispose(remove = element => element.remove()) {
       disposed = true; stop(); snapshots.clear(); snapshot = null;
-      pointerDrag.dispose();
+      pointerDrag.dispose(); xrDrag?.dispose();
       if (container.physicsOwner === owner) {
         for (const child of [...container.children]) remove(child);
         container.hidden = !container.childElementCount;

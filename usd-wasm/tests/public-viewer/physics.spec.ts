@@ -172,6 +172,43 @@ for(const viewer of ['three','needle'])test(`${viewer}: Interact uses kinematics
  await expect.poll(helpers).toEqual([]);expect(rapier).toEqual([]);expect(errors).toEqual([]);
 });
 
+test('Needle Engine spatial pointers grab and release a rendered USD part', async ({page}) => {
+ await page.goto('/?viewer=needle&file=/test-fixtures/coverage/advanced/physics-prismatic-joint.usda');
+ await stageReady(page);
+ const result = await page.evaluate(async () => {
+  const w = window as any;
+  await w.usdPhysics.interact();
+  const {NEPointerEvent} = await import('@needle-tools/engine');
+  const {Box3, Object3D, Ray, Vector3} = await import('three');
+  const stage = w.usdHydra.scene, mechanism = w.usdPhysics.simulation;
+  const context = w.needleEngineContext, device = new Object3D();
+  const joint = '/World/Joint';
+  mechanism.setJointValue(joint, 0);
+  let mesh: any;
+  stage.traverse((object: any) => { if (object.isMesh && object.userData.usdPath === '/World/BodyB/Visual') mesh = object; });
+  const center = () => new Box3().setFromObject(mesh).getCenter(new Vector3());
+  const before = center(), origin = before.clone().add(new Vector3(0, 0, 3));
+  const rect = context.domElement.getBoundingClientRect();
+  function emit(type: 'pointerdown'|'pointermove'|'pointerup', offset: number) {
+   const ray = new Ray(origin.clone().add(new Vector3(offset, 0, 0)), new Vector3(0, 0, -1));
+   const event = new NEPointerEvent(type, null, {origin:device,device,deviceIndex:1,pointerId:10,
+    pointerType:'controller',mode:'tracked-pointer',button:0,buttonName:'none',ray,
+    clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});
+   context.input.createInputEvent(event);
+   return event.used;
+  }
+  const grabbed = emit('pointerdown', 0);
+  const moved = emit('pointermove', .3);
+  const shift = center().x - before.x;
+  const released = emit('pointerup', .3);
+  const afterRelease = emit('pointermove', .45);
+  return {grabbed, moved, shift, released, afterRelease, finalShift:center().x-before.x};
+ });
+ expect(result).toMatchObject({grabbed:true,moved:true,released:true,afterRelease:false});
+ expect(result.shift).toBeCloseTo(.3, 5);
+ expect(result.finalShift).toBeCloseTo(result.shift, 8);
+});
+
 for(const existing of [false,true])test(`viewer joins the actual ${existing?'existing':'lazy'} Engine world and stops only its own asset`,async({page})=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?viewer=needle&physics=off&assetCache=0&file=/test-fixtures/coverage/advanced/physics-mass.usda');await stageReady(page);
