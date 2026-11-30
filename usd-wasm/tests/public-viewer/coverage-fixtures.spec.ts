@@ -1,5 +1,6 @@
-import {selectExampleFolder, openAppMenu, openSamples} from './workbench-menus';
-import { test, expect } from './test';
+import {selectExampleFolder, openAppMenu, openSamples, stageReady} from './workbench-menus';
+import {test, expect, screenshotPixel} from './test';
+import {testAssetLibrary} from '../fixtures/test-asset-library.js';
 
 // Keep these local rendering checks independent of the web-font CDN.
 test.beforeEach(async ({ page }) => {
@@ -16,16 +17,19 @@ test('Hugging Face test set is a separate top-level catalog', async ({ page }) =
     const original = await page.evaluate(async () => (await (await fetch('/data/usd-samples.json')).json()).map((x: any) => x.url));
     const needleUrls = await page.locator('#gallery-grid .gallery-card').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).searchParams.get('file')));
     for (const url of original) expect(needleUrls).not.toContain(url);
-    for (const [group, count] of [['MDL', 6], ['Lights', 17], ['MaterialX Volumes', 3], ['MaterialX Graphs', 6]] as const) {
+    for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs']) {
+        const expected = testAssetLibrary.filter(asset => asset.group === group).map(asset => asset.label).sort();
+        expect(expected.length).toBeGreaterThan(0);
         const item = page.locator(`#needle-group-tree [data-sample-group="needle:${encodeURIComponent(group)}"]`);
-        await expect(item.locator('small')).toHaveText(String(count));
+        await expect(item.locator('small')).toHaveText(String(expected.length));
         await item.click();
-        await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(count);
+        const cards = page.locator('#gallery-grid .gallery-card');
+        await expect.poll(() => cards.evaluateAll(nodes => nodes.map(node => (node as HTMLElement).dataset.name).sort())).toEqual(expected);
     }
     await expect(page.locator('[data-sample-group="usd-assets"] span')).toHaveText('Hugging Face test set');
     await selectExampleFolder(page,'usd-assets');
     await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Hugging Face test set examples');
-    await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(14);
+    await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(original.length);
     const displayed = await page.locator('#gallery-grid .gallery-card').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).searchParams.get('file')));
     expect(displayed).toEqual(original);
 });
@@ -60,7 +64,7 @@ test('lighting variants change the authored light rig without a host environment
 });
 
 test('bounded volume selects the Three node renderer on direct navigation', async ({ page }) => {
-    await page.goto('/?viewer=needle&file=/test-fixtures/coverage/materialx/ember-torus.usda');
+    await page.goto('/?viewer=needle&background=light&file=/test-fixtures/coverage/materialx/ember-torus.usda');
     await page.waitForURL(url => url.searchParams.get('viewer') === 'three' && url.searchParams.get('render') === 'nodes');
     await page.waitForFunction(() => !!(window as any).usdHydra, { timeout: 120_000 });
     const result = await page.evaluate(async () => {
@@ -73,7 +77,8 @@ test('bounded volume selects the Three node renderer on direct navigation', asyn
     expect(result.nodeRenderer).toBe(true);
     expect(result.materials.some(type => /VolumeNodeMaterial/.test(type))).toBe(true);
     expect(result.diagnostics.materialXCreateFailures).toBe(0);
-    expect(await page.evaluate(() => (window as any).renderer.getClearColor((window as any).renderer._clearColor.clone()).getStyle())).toBe('rgb(240,244,239)');
+    await stageReady(page);
+    await expect.poll(() => screenshotPixel(page.locator('canvas.usd-viewer-three-canvas'), [5, 5])).toEqual([255, 255, 255, 255]);
     await page.waitForTimeout(500);
     const screenshot = await page.locator('canvas.usd-viewer-three-canvas').screenshot({path:'.cache/coverage-validation/vdb-public/materialx-ember.png'});
     const opaqueLighting = await page.evaluate(async base64 => {
@@ -153,14 +158,15 @@ for (const name of ['volume-density', 'volume-density-heat', 'volume-sequence', 
         const unsafeInvalidations: string[] = [];
         page.on('console', message => { if (message.text().includes('Unsafe scene index invalidation')) unsafeInvalidations.push(message.text()); });
         await page.setViewportSize({width:640,height:480});
-        await page.goto(`/?viewer=needle&file=/test-fixtures/coverage/advanced/${name}.usda`);
+        await page.goto(`/?viewer=needle&background=light&file=/test-fixtures/coverage/advanced/${name}.usda`);
         await page.waitForURL(url => url.searchParams.get('viewer') === 'three' && url.searchParams.get('render') === 'nodes');
         await page.waitForFunction(() => !!(window as any).usdHydra, null, { timeout: 120_000 });
         await page.evaluate(async () => { const w=window as any; w.usdHydra.setPlaying(false); await w.usdHydra.setTime(1); await w.usdHydra.materialsReady(); });
         await page.waitForFunction(() => {let found=false;(window as any).usdRoot.traverse((o:any)=>{if(o.userData?.usdVolumeFields?.length) found=true});return found}, null, {timeout:120_000});
         const scene = await page.evaluate(() => {const w=window as any;let fields:any[]=[];let transform:number[]=[];w.usdRoot.updateMatrixWorld(true);w.usdRoot.traverse((o:any)=>{if(o.userData?.usdVolumeFields?.length){fields=o.userData.usdVolumeFields;transform=o.matrixWorld.toArray()}});return {node:w.renderer.isWebGPURenderer,fields,transform}});
         expect(scene.node).toBe(true);
-        expect(await page.evaluate(() => (window as any).renderer.getClearColor((window as any).renderer._clearColor.clone()).getStyle())).toBe('rgb(240,244,239)');
+        await stageReady(page);
+        await expect.poll(() => screenshotPixel(page.locator('canvas.usd-viewer-three-canvas'), [5, 5])).toEqual([255, 255, 255, 255]);
         expect(scene.fields.some(f=>f.name==='density' && f.dimensions.every((n:number)=>n>0))).toBe(true);
         if(name==='volume-density-heat') expect(scene.fields.some(f=>f.name==='heat')).toBe(true);
         if(name==='volume-transformed') expect(scene.transform[12]).toBeCloseTo(1);
