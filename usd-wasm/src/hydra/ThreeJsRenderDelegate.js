@@ -2553,7 +2553,7 @@ class HydraMaterial {
     'opacity': 'opacity',
     'roughness': 'roughness',
     'opacityThreshold': 'alphaTest',
-    transmission:'transmission',thickness:'thickness',attenuationColor:'attenuationColor',attenuationDistance:'attenuationDistance',emissiveIntensity:'emissiveIntensity',
+    transmission:'transmission',thickness:'thickness',attenuationColor:'attenuationColor',attenuationDistance:'attenuationDistance',dispersion:'dispersion',emissiveIntensity:'emissiveIntensity',
   };
 
   constructor(id, hydraInterface, {counted = true} = {}) {
@@ -3225,6 +3225,11 @@ class HydraMaterial {
       ? { ...HydraMaterial.usdPreviewDefaults, ...previewSurfaceNode }
       : mdlPreview?.main;
     const usingMdl = mainMaterialNode === mdlPreview?.main;
+    if (previewSurfaceNode && !usingMdl && mainMaterialNode.opacityMode === 'transparent'
+      && !mainMaterialNode.opacity?.nodeIn && HydraMaterial.parameterValue(mainMaterialNode.transmission) > 0) {
+      // The scalar PreviewSurface opacity is the fallback for renderers without transmission.
+      mainMaterialNode.opacity = 1;
+    }
 
     if (!mainMaterialNode || disableMaterials) {
       this._material = defaultMaterial;

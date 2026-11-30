@@ -1,12 +1,16 @@
 import {expect, screenshotPixel, test} from './test';
 import {openSettings, stageReady} from './workbench-menus';
 
-for (const [viewer, render] of [['three', 'basic'], ['three', 'beauty'], ['needle', 'basic']]) {
-	test(`${viewer} ${render} transmits and tints the flat viewer backdrop`, async ({page}) => {
+for (const [viewer, render, backend] of [['three', 'basic'], ['three', 'beauty'], ['three', 'beauty', 'webgl'], ['needle', 'basic']]) {
+	test(`${viewer} ${render}${backend ? ` (${backend})` : ''} transmits and tints the flat viewer backdrop`, async ({page}) => {
 		const errors: string[] = [];
 		page.on('pageerror', error => errors.push(error.message));
-		await page.goto(`/?viewer=${viewer}&render=${render}&background=light&file=/test-fixtures/coverage/lighting-mdl/studio-variants.usda`);
+		page.on('console', message => {
+			if (message.text().includes('Invalid copy texture format combination')) errors.push(message.text());
+		});
+		await page.goto(`/?viewer=${viewer}&render=${render}&backend=${backend || ''}&background=light&file=/test-fixtures/coverage/lighting-mdl/studio-variants.usda`);
 		await stageReady(page);
+		if (backend === 'webgl') expect(await page.evaluate(() => (window as any).renderer.backend.isWebGLBackend)).toBe(true);
 		await page.evaluate(async () => {
 			const w = window as any;
 			const {AmbientLight, BoxGeometry, Mesh, MeshPhysicalMaterial, PerspectiveCamera} = await import('three');

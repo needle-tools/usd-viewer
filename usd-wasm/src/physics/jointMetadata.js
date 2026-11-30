@@ -2,7 +2,9 @@
 export async function readJointMetadata(handle,snapshot){
  if(!handle.readStage)return;
  await handle.readStage(async stage=>{
-  for(let data of snapshot.joints||[]){
+  const joints=[...(snapshot.joints||[])];
+  for(const [index,joint] of joints.entries()){
+   let data=joint;
    const prim=stage.GetPrimAtPath(data.path);let attrs,rels;
    try{
     const values={},targets={};attrs=prim.GetAttributes();rels=prim.GetRelationships();
@@ -14,9 +16,13 @@ export async function readJointMetadata(handle,snapshot){
      const gearing=values[prefix+(key.startsWith('simready:')?'Gearing':'gearing')]??1;
      const offset=values[prefix+(key.startsWith('simready:')?'Offset':'offset')]??0;
      data.mimic={joint:targets[key][0],multiplier:-gearing,offset:-offset};
-     snapshot.joints=snapshot.joints.map(j=>j.path===data.path?data:j);
     }
+    if(data.type==='revolute'&&Number.isFinite(values['simready:referenceAngle'])){
+     data={...data,referenceAngle:values['simready:referenceAngle']};
+    }
+    joints[index]=data;
    }finally{attrs?.delete?.();rels?.delete?.();prim.delete?.();}
   }
+  snapshot.joints=joints;
  });
 }

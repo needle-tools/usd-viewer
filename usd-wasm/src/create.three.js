@@ -86,6 +86,15 @@ function applyDetail(driver, value) {
     return true;
 }
 
+/** @param {Awaited<ReturnType<import(".").HydraDriver['GetStage']>>} stage */
+function authoredSubdivisionDetail(stage) {
+    const root = stage?.GetPseudoRoot?.();
+    try {
+        const data = /** @type {{needle?: {subdivisionDetail?: string}} | undefined} */ (root?.GetMetadata('customLayerData'));
+        if (data?.needle?.subdivisionDetail === 'adaptive') return 'adaptive';
+    } finally { root?.delete?.(); }
+}
+
 /**
  * @param {string} url
  */
@@ -443,7 +452,8 @@ async function createScopedThreeHydra(config, lifetime) {
     if (typeof driver.SetIncludedPurposes === "function") {
         driver.SetIncludedPurposes(config.includedPurposes ?? ["default", "render"]);
     }
-    applyDetail(driver, config.complexity);
+    const stage = await waitMaybeAsync(driver.GetStage());
+    applyDetail(driver, config.complexity ?? authoredSubdivisionDetail(stage));
 
     if (debug) console.log("DRIVER", driver);
 
@@ -536,7 +546,6 @@ async function createScopedThreeHydra(config, lifetime) {
         return drawPromise;
     };
 
-    const stage = await waitMaybeAsync(driver.GetStage());
     shadows = lifetime.shadows = new UsdSceneShadows(stage, renderInterface, config.rasterShadows);
     const requireStageMethod = (name) => {
         if (!stage || typeof stage[name] !== "function") {

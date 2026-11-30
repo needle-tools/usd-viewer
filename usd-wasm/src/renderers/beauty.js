@@ -11,6 +11,44 @@ const traa = Number.parseInt(REVISION, 10) >= 187 || needle186 || needle185 && N
 import { prepareScenePass } from './prepareScenePass.js';
 import { createBloomPresentation } from './bloom.js';
 
+// @hack 2026-11-30T22:48:25Z Use a WebGL blit for Beauty's float color buffer until Three supports HDR viewport copies on WebGL.
+function createHdrViewportCopy(renderer, target) {
+  const backend = renderer.backend;
+  if (!backend?.isWebGLBackend) return null;
+  const { gl, state } = backend;
+  const framebuffer = gl.createFramebuffer();
+  return {
+    render(scene, camera) {
+      const copy = backend.copyFramebufferToTexture;
+      const ownCopy = Object.hasOwn(backend, 'copyFramebufferToTexture');
+      backend.copyFramebufferToTexture = function (texture, context, rectangle) {
+        if (context.renderTarget !== target || !texture.isFramebufferTexture)
+          return copy.call(this, texture, context, rectangle);
+        const previousRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+        const previousDraw = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+        const { x, y, z: width, w: height } = rectangle;
+        const bottom = target.height - y - height;
+        try {
+          state.bindFramebuffer(gl.READ_FRAMEBUFFER, previousDraw);
+          state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+          gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, backend.get(texture).textureGPU, 0);
+          gl.blitFramebuffer(x, bottom, x + width, bottom + height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        } finally {
+          state.bindFramebuffer(gl.READ_FRAMEBUFFER, previousRead);
+          state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, previousDraw);
+        }
+        if (texture.generateMipmaps) backend.textureUtils.generateMipmaps(texture);
+      };
+      try { renderer.render(scene, camera); }
+      finally {
+        if (ownCopy) backend.copyFramebufferToTexture = copy;
+        else delete backend.copyFramebufferToTexture;
+      }
+    },
+    dispose() { gl.deleteFramebuffer(framebuffer); },
+  };
+}
+
 /** Surface GI is resolved before transparent objects. Volumes composite once over linear HDR color/depth. */
 export function createBeauty({ renderer, scene, camera, settings, outputColorTransform = true }) {
   const pass = TSL.pass(scene, camera); pass.transparent = false;
@@ -73,6 +111,7 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
   // The composite already excludes background from the GI calculation.
   const resolved = TSL.rtt(temporal, null, null, {type: HalfFloatType, depthBuffer: false});
   const target = new RenderTarget(1, 1, { type: HalfFloatType, depthTexture: new DepthTexture(1, 1) });
+  const hdrViewportCopy = createHdrViewportCopy(renderer, target);
   const opaque = new RenderPipeline(renderer, TSL.vec4(resolved.rgb, TSL.select(flatBackdrop, 1, resolved.a))); opaque.outputColorTransform = false;
   // RenderPipeline has no public material accessor in r185. Its fullscreen copy
   // must preserve the opaque depth attachment for transparent depth tests.
@@ -154,7 +193,8 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
         // This pass samples its own framebuffer for refraction. Give its shader
         // bindings a separate context from direct rendering and other cameras.
         renderer.contextNode = transparencyContext(previous.context);
-        renderer.render(scene, camera);
+        if (hdrViewportCopy) hdrViewportCopy.render(scene, camera);
+        else renderer.render(scene, camera);
         renderer.contextNode = previous.context;
         renderer.opaque = previous.opaque; renderer.transparent = previous.transparent;
         renderer.setRenderTarget(previous.target); renderer.autoClear = previous.autoClear;
@@ -175,6 +215,7 @@ export function createBeauty({ renderer, scene, camera, settings, outputColorTra
     },
     dispose() {
       if (disposed) return; disposed = true;
+      hdrViewportCopy?.dispose();
       for (const [material, previous] of volumes) restoreVolume(material, previous); volumes.clear();
       opaque.dispose(); presentation.dispose(); temporal.dispose(); gi.dispose();
       for (const node of [composite, resolved]) { node.renderTarget.dispose(); node._quadMesh.material.dispose(); }
