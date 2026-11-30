@@ -3,6 +3,7 @@ import { createDockview } from 'dockview-core';
 import { viewerIcon } from './usd/viewer/icons.js';
 import { mountExamplesBrowser } from './viewer-examples.js';
 import { mountDownloadButton } from './usd/viewer/downloadButton.js';
+import { mountViewportFullscreen } from './viewer-fullscreen.js';
 import { mountLazyCodePane } from './viewer-lazy-code.js';
 
 const STORAGE = 'needle-usd-workspace-v2';
@@ -273,7 +274,7 @@ export async function mountWorkbench() {
   let desktopHeight = state.current?.grid?.height || workspace.clientHeight;
   const dock = createDockview(dockHost, {
     disableAutoResizing: true,
-    theme: { name: 'needle-usd', className: 'dockview-theme-needle-usd', gap: 1 },
+    theme: { name: 'needle-usd', className: 'dockview-theme-needle-usd' },
     defaultTabComponent: 'usd-tab', keyboardNavigation: true, floatingGroupDragHandle: 'tabbar', disableTabsOverflowList: true,
     popoutUrl: `${location.origin}/viewer-popout.html`,
     createRightHeaderActionComponent(group) {
@@ -315,6 +316,12 @@ export async function mountWorkbench() {
     ],
   });
   dock.layout(desktopWidth, desktopHeight);
+  const fullscreen = mountViewportFullscreen(hosts.viewport, {
+    groups: () => dock.groups.filter(group => group.api.location.type !== 'popout'),
+    showPanel: moveHost,
+    restorePanel(id) { moveHost(id,mounts.get(id) || parking); },
+    changed: renderCompact,
+  });
   const codePane=mountLazyCodePane(hosts.code,{viewport,isVisible:()=>!restoring && isPanelVisible('code')});
   function add(id, position, inactive = false) { const [title, minimumWidth, minimumHeight] = definitions[id]; return dock.addPanel({ id, title, component: id, minimumWidth, minimumHeight, inactive, renderer: 'always', ...(position ? { position } : {}) }); }
   function defaultKind() { return workspace.clientWidth < COMPACT_WIDTH ? 'viewport' : workspace.clientWidth < 1100 ? 'review' : 'inspect'; }
@@ -372,7 +379,7 @@ export async function mountWorkbench() {
     else layoutResponsive();
   }
   function showCompact(id) { compactPanel = id; renderCompact(); }
-  function isPanelVisible(id) { if (productMode === 'viewer') return id === 'viewport' || id === 'examples' && examplesDialog.open; const panel=dock.getPanel(id); return !!panel && (isCompact ? compactPanel===id : panel.api.isVisible); }
+  function isPanelVisible(id) { if (fullscreen.active) return id === 'viewport' || id === fullscreen.selected; if (productMode === 'viewer') return id === 'viewport' || id === 'examples' && examplesDialog.open; const panel=dock.getPanel(id); return !!panel && (isCompact ? compactPanel===id : panel.api.isVisible); }
   function notifyVisibility() {
     if (disposed || restoring) return;
     codePane.refreshVisibility();
@@ -383,7 +390,8 @@ export async function mountWorkbench() {
   }
   function placeExamplesSearch() {
     let target=parking;
-    if (productMode==='viewer' && examplesDialog.open) target=examplesHeading;
+    if (fullscreen.selected === 'examples') target=fullscreen.searchSlot;
+    else if (productMode==='viewer' && examplesDialog.open) target=examplesHeading;
     else if (productMode==='studio' && isPanelVisible('examples')) {
       target=isCompact ? compactHeader : searchSlots.get(dock.getPanel('examples')?.group.id) || parking;
     }
@@ -400,6 +408,7 @@ export async function mountWorkbench() {
     else target.append(hosts[id]);
   }
   function renderCompact() {
+    if (fullscreen.active) { notifyExamples(); notifyVisibility(); return; }
     viewerHost.hidden = productMode !== 'viewer';
     if (productMode === 'viewer') {
       moveHost('viewport', viewerHost); moveHost('examples', examplesDialog.open ? examplesContent : parking);
@@ -613,7 +622,7 @@ export async function mountWorkbench() {
     },
     setPhysics(controller,path=selectedPrim) { physicsController=controller;selectedPrim=path;updatePhysicsShortcut();updateSimulation(); },
     selectPrim(path) { selectedPrim=path;updatePhysicsShortcut();codePane.follow(path); if(productMode === 'studio' && path && !isCompact && !isPanelVisible('code')) openPanel('properties'); },
-    dispose() { if (disposed) return; disposed = true; examplesDialog.close(); for (const callback of disposeListeners) callback(); disposeListeners.clear(); visibilityListeners.clear(); downloadControl.dispose(); document.removeEventListener('pointerdown', onOutsideMenu); document.removeEventListener('keydown', onMenuKey); media.removeEventListener('change', applyTheme); cancelAnimationFrame(layoutFrame); cancelAnimationFrame(resizeFrame); cancelAnimationFrame(stageRevealFrame); clearTimeout(persistTimer); observer.disconnect(); viewportObserver.disconnect(); loadedObserver.disconnect(); examplesBrowser.dispose(); codePane.dispose(); simulationObserver.disconnect(); subscriptions.forEach(s => s.dispose()); dock.dispose(); },
+    dispose() { if (disposed) return; disposed = true; fullscreen.dispose(); examplesDialog.close(); for (const callback of disposeListeners) callback(); disposeListeners.clear(); visibilityListeners.clear(); downloadControl.dispose(); document.removeEventListener('pointerdown', onOutsideMenu); document.removeEventListener('keydown', onMenuKey); media.removeEventListener('change', applyTheme); cancelAnimationFrame(layoutFrame); cancelAnimationFrame(resizeFrame); cancelAnimationFrame(stageRevealFrame); clearTimeout(persistTimer); observer.disconnect(); viewportObserver.disconnect(); loadedObserver.disconnect(); examplesBrowser.dispose(); codePane.dispose(); simulationObserver.disconnect(); subscriptions.forEach(s => s.dispose()); dock.dispose(); },
   };
   window.addEventListener('pagehide', () => { if (!disposed && productMode === 'studio') saveStudioLayout(); }, { once: true });
   return api;

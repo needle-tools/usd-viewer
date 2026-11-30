@@ -1,6 +1,53 @@
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const label = value => String(Number(value.toPrecision(12)));
 
+// The clock shows elapsed whole seconds and the frame within that second.
+// At a fractional stage rate the first integral time code of a second is ceil(s × rate).
+export function createTimeCodeInput(first, last, rate, seek) {
+  const input = document.createElement('input');
+  input.className = 'usd-time-frame'; input.type = 'text'; input.spellcheck = false;
+  input.setAttribute('role','spinbutton'); input.setAttribute('aria-label','Current frame');
+  input.setAttribute('aria-valuemin',String(first)); input.setAttribute('aria-valuemax',String(last));
+  input.title = 'Enter minutes:seconds.frames or a USD time code';
+  const pad = value => String(value).padStart(2,'0');
+  let time, formatted, editing = false, changed = false;
+  function setTime(value) {
+    if (time === value) return;
+    time = value;
+    const whole = Math.floor(Math.abs(value)), seconds = Math.floor(whole / rate);
+    formatted = (value < 0 ? '-' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60) + '.' + pad(whole - Math.ceil(seconds * rate));
+    input.setAttribute('aria-valuenow',String(value)); input.setAttribute('aria-valuetext',formatted);
+    if (!editing) input.value = formatted;
+  }
+  function parse(value) {
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return Number(value);
+    const match = /^(-?)(\d+):([0-5]\d)\.(\d+)$/.exec(value);
+    if (!match) return NaN;
+    const seconds = Number(match[2]) * 60 + Number(match[3]);
+    const frame = Math.ceil(seconds * rate) + Number(match[4]);
+    return Math.floor(frame / rate) === seconds ? (match[1] ? -frame : frame) : NaN;
+  }
+  function commit() {
+    const value = changed ? parse(input.value.trim()) : NaN;
+    editing = changed = false;
+    if (Number.isFinite(value)) seek(value);
+    input.value = formatted;
+  }
+  input.onfocus = () => { editing = true; input.select(); };
+  input.oninput = () => { editing = changed = true; };
+  input.onblur = commit;
+  input.onkeydown = event => {
+    if (event.key === 'Enter') commit();
+    else if (event.key === 'Escape') { changed = false; input.blur(); }
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      editing = changed = false; seek(time + (event.key === 'ArrowUp' ? 1 : -1));
+      input.value = formatted;
+    } else return;
+    event.preventDefault(); event.stopPropagation();
+  };
+  return {element:input,setTime};
+}
+
 export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, togglePlayback }) {
   const div = className => Object.assign(document.createElement('div'), {className});
   const element = div('usd-time-track'), ruler = div('usd-time-ruler'), ticks = div('usd-time-ticks');

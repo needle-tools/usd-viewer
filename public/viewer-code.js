@@ -1,4 +1,5 @@
 import {LARGE_SOURCE, SOURCE_PAGE} from './viewer-code-data.js';
+import {fullscreenButton} from './viewer-fullscreen.js';
 import {createSourceReader} from './viewer-code-reader.js';
 import {viewerIcon} from './usd/viewer/icons.js';
 import {stageLayers,readStageLayers} from './usd/scene/inspection.js';
@@ -79,15 +80,15 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   const reader = element('div','usd-code-reader'), toolbar = element('div','usd-code-toolbar');
   const picker = element('select','usd-code-source'); picker.setAttribute('aria-label','Source');
   const filename = element('span','usd-code-filename');
-  const copy = element('button','usd-code-copy'); copy.type = 'button'; copy.title = 'Copy'; copy.setAttribute('aria-label','Copy source'); copy.append(codeIcon('content_copy'));
+  const copy = element('button','usd-icon-button'); copy.type = 'button'; copy.title = 'Copy'; copy.setAttribute('aria-label','Copy source'); copy.append(codeIcon('content_copy'));
   const announcer = element('span','usd-code-announcer'); announcer.setAttribute('aria-live','polite');
   const tool=(label,action)=>{const button=element('button','usd-code-action',label);button.type='button';button.setAttribute('aria-label',label);button.onclick=action;toolbar.append(button);return button;};
-  const historyButton=(label,icon)=>{const button=element('button','usd-code-history');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(viewerIcon(icon));return button;};
+  const historyButton=(label,icon)=>{const button=element('button','usd-icon-button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(viewerIcon(icon));return button;};
   const back=historyButton('Previous source','arrow_back'),forward=historyButton('Next source','chevron_right');
   const linked = historyButton('Follow selection', 'link');
   linked.setAttribute('aria-pressed',String(followSelection));
   linked.onclick=()=>{followSelection=!followSelection;linked.setAttribute('aria-pressed',String(followSelection));saveFiles();if(followSelection)void followSelected();else followRevision++;};
-  toolbar.append(back,forward,picker,filename,linked,copy,announcer);
+  toolbar.append(back,forward,picker,filename,announcer);
   const rawButton=tool('Expand arrays',()=>{closeArray();const {scrollTop,scrollLeft}=view;rawSource=!rawSource;drawSource();view.scrollTop=scrollTop;view.scrollLeft=scrollLeft;});
   const editButton=tool('Edit source',()=>{closeArray();sourceEditing=!sourceEditing;editButton.setAttribute('aria-pressed',String(sourceEditing));sourceInput.value=text;drawSource();if(sourceEditing)sourceInput.focus();});
   const arrayButton=tool('Array',()=>{});
@@ -95,6 +96,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   pageBack.hidden=pageNext.hidden=pageRange.hidden=true;toolbar.append(pageBack,pageRange,pageNext);
   const runButton=tool('Run',async()=>{const bound=binding;runButton.disabled=true;try{await bound.runExample(text);}catch(error){status.textContent=error.message;}finally{if(bound===binding)refreshTools();}});
   const undoButton=tool('Undo array edit',()=>void replayEdit(false)),redoButton=tool('Redo array edit',()=>void replayEdit(true));undoButton.textContent='Undo';redoButton.textContent='Redo';
+  const actions = element('div','usd-code-icons');
+  actions.append(linked,copy,fullscreenButton(root,'Files')); toolbar.append(actions);
   const status = element('div','usd-code-status'); status.setAttribute('role','status');
   const view = element('pre','usd-code-view'); view.tabIndex = 0; view.setAttribute('role','region');
   const code = element('code'); view.append(code);
@@ -640,7 +643,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   const resize = new ResizeObserver(()=>{
     if (resizeFrame) return; resizeWindow = root.ownerDocument.defaultView;
     resizeFrame = resizeWindow.requestAnimationFrame(()=>{ resizeFrame = 0; measureSplit(); refreshVisibility(); });
-  }); resize.observe(container);
+  }); resize.observe(root);
   measureSplit(); rebuildSources(); empty.hidden = !!sources.length; view.hidden = !sources.length; preview.hidden = true;
   return {
     show(next) {

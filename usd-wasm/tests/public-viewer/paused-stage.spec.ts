@@ -32,7 +32,7 @@ for (const viewer of ['three', 'needle']) {
     await page.screenshot({path: info.outputPath('last-frame.png')});
     const play = page.getByRole('button', {name: 'Play or pause'});
     await play.click();
-    await expect.poll(() => page.getByRole('spinbutton', {name: 'Current frame'}).inputValue()).not.toBe('97');
+    await expect.poll(() => page.getByRole('spinbutton', {name: 'Current frame'}).getAttribute('aria-valuenow')).not.toBe('97');
     await page.waitForTimeout(650);
     // No heavy inspector replacement while animation is running.
     expect(await originalTable!.evaluate(el => el.isConnected)).toBe(true);

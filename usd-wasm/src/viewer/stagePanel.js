@@ -1,4 +1,4 @@
-import {createTimelineRuler} from './timelineRuler.js';
+import {createTimeCodeInput,createTimelineRuler} from './timelineRuler.js';
 import {resolveHierarchyVisibility} from '../scene/hierarchy.js';
 import { installViewerStyle } from './style.js';
 import { transportIcon, viewerIcon, primIcon } from './icons.js';
@@ -93,7 +93,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   const search = node('input', 'usd-prim-filter'); search.type = 'search'; search.placeholder = 'Filter prims'; search.setAttribute('aria-label', 'Filter prims'); search.value = typeof saved.search === 'string' ? saved.search : '';
   const columns = node('div', 'usd-tree-columns'); columns.append(node('span', '', 'Prim'), node('span', '', 'Type'));
   const tree = node('div', 'usd-prim-tree'); tree.setAttribute('role', 'tree'); tree.setAttribute('aria-label', 'Stage hierarchy'); tree.setAttribute('aria-multiselectable', 'true');
-  const treeTools=node('div','usd-tree-tools'),prototypeToggle=node('button','usd-tree-prototypes');
+  const treeTools=node('div','usd-tree-tools'),prototypeToggle=node('button','usd-tree-prototypes usd-icon-button');
   prototypeToggle.type='button';prototypeToggle.append(viewerIcon('prototype'));
   function updatePrototypeToggle(){prototypeToggle.setAttribute('aria-pressed',String(showPrototypes));prototypeToggle.setAttribute('aria-label','Show prototypes');prototypeToggle.title=showPrototypes?'Hide generated prototypes':'Show generated prototypes';}
   updatePrototypeToggle();prototypeToggle.onclick=()=>{showPrototypes=!showPrototypes;updatePrototypeToggle();persist();void refresh().catch(error=>{if(!disposed)status.textContent=error.message;});};
@@ -430,15 +430,17 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   let ruler, rangeKey = '';
   let activeSeek;
   function updateTimeline(range) {
-    const key = JSON.stringify(range);
+    const rate = range ? stage.GetTimeCodesPerSecond?.() || 24 : 24;
+    const key = JSON.stringify([range,rate]);
     if (key === rangeKey) return;
     rangeKey = key;
     activeSeek?.abort();
     cancelAnimationFrame(frame); ruler?.dispose(); timeline.remove(); timeline.replaceChildren();
     if (!range || range.end <= range.start) { handle.setPlaying(false); return; }
     const first=range.start,last=range.end;
-    let pendingTime, requestedTime, seeking=false, scrubbing=false, editingFrame=false;
-    const transport=node('div','usd-time-transport');
+    let pendingTime, requestedTime, seeking=false, scrubbing=false;
+    const transport=node('div','usd-time-transport segmented-control');
+    transport.setAttribute('role','group'); transport.setAttribute('aria-label','Playback');
     function transportButton(label,icon,action) {const button=node('button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(transportIcon(icon));button.onclick=action;transport.append(button);return button;}
     const clamp=value=>Math.max(first,Math.min(last,value));
     async function seek() {
@@ -470,7 +472,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       handle.setPlaying(false);
       requestedTime = pendingTime = clamp(value);
       ruler.setTime(requestedTime, true);
-      frameInput.value = String(Number(requestedTime.toFixed(2)));
+      clock.setTime(requestedTime);
       void seek();
     }
     const firstButton=transportButton('First frame','first_page',()=>requestTime(first));
@@ -478,7 +480,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     const play=transportButton('Play or pause','play_arrow',()=>handle.setPlaying(!handle.isPlaying()));
     const nextButton=transportButton('Next frame','chevron_right',()=>requestTime((requestedTime??handle.getTime())+1));
     const lastButton=transportButton('Last frame','last_page',()=>requestTime(last));
-    const frameInput=node('input','usd-time-frame');frameInput.type='number';frameInput.min=first;frameInput.max=last;frameInput.step='any';frameInput.setAttribute('aria-label','Current frame');frameInput.onfocus=()=>{editingFrame=true;};frameInput.onblur=()=>{editingFrame=false;};frameInput.onchange=()=>requestTime(Number(frameInput.value));
+    const clock = createTimeCodeInput(first,last,rate,requestTime);
     function finishScrub() {
       scrubbing = false;
       if (pendingTime !== undefined) activeSeek?.abort();
@@ -489,7 +491,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       endScrub: finishScrub,
       togglePlayback() { handle.setPlaying(!handle.isPlaying()); },
     });
-    timeline.append(transport,frameInput,ruler.element);
+    timeline.append(transport,clock.element,ruler.element);
     (containers?.timeline||container).append(timeline);
     let wasPlaying;
     function tick() {
@@ -498,8 +500,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       if (!seeking && pendingTime === undefined && !scrubbing) {
         requestedTime = undefined;
         ruler.setTime(time, playing);
-        const displayTime = String(Number(time.toFixed(2)));
-        if (!editingFrame && frameInput.value !== displayTime) frameInput.value = displayTime;
+        clock.setTime(time);
       }
       if(!playing&&!seeking&&pendingTime===undefined&&!scrubbing&&time!==inspectedTime)refreshSampledState(time);
       if(playing!==wasPlaying){play.replaceChildren(transportIcon(playing?'pause':'play_arrow'));play.title=playing?'Pause (Space)':'Play (Space)';play.setAttribute('aria-pressed',String(playing));wasPlaying=playing;}

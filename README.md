@@ -174,6 +174,11 @@ other binary files show metadata. Click a file to inspect it. Double-click a USD
 file in the tree or drag it into the viewport to open it as the stage root.
 Files from a dropped folder stay available when switching roots. Single-file
 folder chains appear on one row. Filtering shows each match inside its folders.
+
+Use the top-right fullscreen button in Files or the viewport. In the fullscreen
+viewport, hover an edge to reveal panels docked on that side. Select a panel by
+its tab. Press Escape to return to the workspace.
+
 Selection and sidebar preferences are remembered. Layer and texture references,
 JavaScript imports and USD prim/property paths are clickable. Relative file
 references resolve from the containing layer, and Back/Forward restores source

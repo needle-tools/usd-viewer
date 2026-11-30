@@ -172,3 +172,31 @@ test('explicit floating panels keep their bounds across compact navigation and c
   const panels=await layout(page); expect(panels.properties.location).toBe('grid');
   await page.screenshot({path:info.outputPath('redocked-properties.png')}); expect(errors).toEqual([]);
 });
+
+test('dock separators paint one pixel and can be grabbed beside the line',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('needle-usd-theme',JSON.stringify('dark')));
+  await page.goto('/?workspace=studio&viewer=three');
+  await page.waitForFunction(()=>(window as any).__usdViewerUiReady);
+  await page.evaluate(()=>{const w=(window as any).usdWorkbench;w.reset('inspect');w.openPanel('timeline');});
+  for (const orientation of ['horizontal','vertical']) {
+    const sash=page.locator('.dv-split-view-container.dv-'+orientation+' > .dv-sash-container > .dv-sash:not(.dv-disabled):visible').first();
+    const rect=(await sash.boundingBox())!;
+    const across=orientation==='horizontal';
+    const x=Math.floor(rect.x+rect.width/2),y=Math.floor(rect.y+rect.height/2);
+    const png=await page.screenshot({clip:{x:x-(across?2:0),y:y-(across?0:2),width:across?5:1,height:across?1:5}});
+    const painted=await page.evaluate(async base64=>{
+      const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+base64)).blob());
+      const ctx=new OffscreenCanvas(image.width,image.height).getContext('2d')!;
+      ctx.fillStyle=getComputedStyle(document.querySelector('.usd-dock')!).getPropertyValue('--pane-border-color');
+      ctx.fillRect(0,0,1,1);const ink=ctx.getImageData(0,0,1,1).data.join();
+      ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,image.width,image.height).data;
+      return Array.from({length:5},(_,i)=>pixels.slice(i*4,i*4+4).join()===ink);
+    },png.toString('base64'));
+    expect(painted).toEqual([false,false,true,false,false]);
+    await page.mouse.move(x-(across?1:0),y-(across?0:1));await page.mouse.down();
+    await page.mouse.move(x+(across?24:0),y-(across?0:24),{steps:5});await page.mouse.up();
+    const resized=(await sash.boundingBox())!;
+    expect(Math.abs(across?resized.x-rect.x:resized.y-rect.y)).toBeGreaterThan(15);
+    await page.mouse.move(0,0);
+  }
+});
