@@ -33,7 +33,7 @@ export function createSourceFiles({files = [], asset, handle, usd}) {
   const getFiles=({includeResources = true} = {}) => {
     const current = new Map(entries);
     if (includeResources && handle) for (const path of stageResources(handle.scene, sourcePaths)) {
-      if (!current.has(path)) current.set(path,{path});
+      current.set(path,{...current.get(path),path,loaded:true});
     }
     return [...current.values()].map(describe);
   };

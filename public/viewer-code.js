@@ -79,25 +79,27 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   divider.setAttribute('aria-label','Files width'); divider.setAttribute('aria-orientation','vertical');
   const reader = element('div','usd-code-reader'), toolbar = element('div','usd-code-toolbar');
   const picker = element('select','usd-code-source'); picker.setAttribute('aria-label','Source');
+  const pickerAction = element('span','usd-code-picker-action');
   const filename = element('span','usd-code-filename');
   const copy = element('button','usd-icon-button'); copy.type = 'button'; copy.title = 'Copy'; copy.setAttribute('aria-label','Copy source'); copy.append(codeIcon('content_copy'));
   const announcer = element('span','usd-code-announcer'); announcer.setAttribute('aria-live','polite');
   const tool=(label,action)=>{const button=element('button','usd-code-action',label);button.type='button';button.setAttribute('aria-label',label);button.onclick=action;toolbar.append(button);return button;};
-  const historyButton=(label,icon)=>{const button=element('button','usd-icon-button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(viewerIcon(icon));return button;};
-  const back=historyButton('Previous source','arrow_back'),forward=historyButton('Next source','chevron_right');
-  const linked = historyButton('Follow selection', 'link');
+  const iconButton=(label,icon)=>{const button=element('button','usd-icon-button');button.type='button';button.title=label;button.setAttribute('aria-label',label);button.append(viewerIcon(icon));return button;};
+  const back=iconButton('Previous source','arrow_back'),forward=iconButton('Next source','chevron_right');
+  const linked = iconButton('Follow selection', 'link');
   linked.setAttribute('aria-pressed',String(followSelection));
   linked.onclick=()=>{followSelection=!followSelection;linked.setAttribute('aria-pressed',String(followSelection));saveFiles();if(followSelection)void followSelected();else followRevision++;};
-  toolbar.append(back,forward,picker,filename,announcer);
-  const rawButton=tool('Expand arrays',()=>{closeArray();const {scrollTop,scrollLeft}=view;rawSource=!rawSource;drawSource();view.scrollTop=scrollTop;view.scrollLeft=scrollLeft;});
+  toolbar.append(back,forward,picker,pickerAction,filename,announcer);
+  const rawButton=iconButton('Expand arrays','data_array');
+  rawButton.onclick=()=>{closeArray();const {scrollTop,scrollLeft}=view;rawSource=!rawSource;drawSource();view.scrollTop=scrollTop;view.scrollLeft=scrollLeft;};
   const editButton=tool('Edit source',()=>{closeArray();sourceEditing=!sourceEditing;editButton.setAttribute('aria-pressed',String(sourceEditing));sourceInput.value=text;drawSource();if(sourceEditing)sourceInput.focus();});
   const arrayButton=tool('Array',()=>{});
-  const pageBack=historyButton('Previous source page','chevron_left'),pageNext=historyButton('Next source page','chevron_right'),pageRange=element('span','usd-code-page-range');
+  const pageBack=iconButton('Previous source page','chevron_left'),pageNext=iconButton('Next source page','chevron_right'),pageRange=element('span','usd-code-page-range');
   pageBack.hidden=pageNext.hidden=pageRange.hidden=true;toolbar.append(pageBack,pageRange,pageNext);
   const runButton=tool('Run',async()=>{const bound=binding;runButton.disabled=true;try{await bound.runExample(text);}catch(error){status.textContent=error.message;}finally{if(bound===binding)refreshTools();}});
   const undoButton=tool('Undo array edit',()=>void replayEdit(false)),redoButton=tool('Redo array edit',()=>void replayEdit(true));undoButton.textContent='Undo';redoButton.textContent='Redo';
   const actions = element('div','usd-code-icons');
-  actions.append(linked,copy,fullscreenButton(root,'Files')); toolbar.append(actions);
+  actions.append(rawButton,linked,copy,fullscreenButton(root,'Files')); toolbar.append(actions);
   const status = element('div','usd-code-status'); status.setAttribute('role','status');
   const view = element('pre','usd-code-view'); view.tabIndex = 0; view.setAttribute('role','region');
   const code = element('code'); view.append(code);
@@ -115,6 +117,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   let sourceReader,sourceAnalysis,sourcePageState,pageRequest=0;
   let shownValue,rawSource=false,sourceEditing=false,hasArrays=false,arrayEditor,editOwner;
   let sourceHistory=[],historyIndex=-1;
+  const readingPositions = new Map();
   const drafts=new Map(Object.entries(load(stateKey+':drafts',{})).filter(([,value])=>typeof value==='string'&&value.length<=200000).slice(-10)),draftHistory=new Map();let draftTimer;
   function saveDrafts(){clearTimeout(draftTimer);try{localStorage.setItem(stateKey+':drafts',JSON.stringify(Object.fromEntries([...drafts].filter(([,value])=>value.length<=200000).slice(-10))));}catch{}}
   const draftWindow=root.ownerDocument.defaultView;draftWindow.addEventListener('pagehide',saveDrafts);
@@ -125,14 +128,15 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function closeArray(){arrayEditor?.dispose();arrayEditor=null;arrayInput.close();arrayVisible(false);}
   function refreshTools(){
     back.disabled=historyIndex<=0;forward.disabled=historyIndex>=sourceHistory.length-1;
-    const source=sources.find(source=>sourceKey(source)===selected),js=source?.kind==='example';
+    const js=shownKey==='example';
     const reading=shownKey!==selected;editButton.disabled=reading;arrayButton.disabled=reading;rawButton.disabled=reading;
     editButton.setAttribute('aria-pressed',String(sourceEditing));editButton.hidden=!js;arrayButton.hidden=!js||!sourceEditing;runButton.hidden=!js||!binding?.runExample;rawButton.hidden=shownValue?.kind!=='text'||sourceEditing||!hasArrays;
-    rawButton.textContent=rawSource?'Compact arrays':'Expand arrays';rawButton.setAttribute('aria-label',rawButton.textContent);rawButton.setAttribute('aria-pressed',String(rawSource));
+    rawButton.setAttribute('aria-label',rawSource?'Compact arrays':'Expand arrays');rawButton.setAttribute('aria-pressed',String(rawSource));
     rawButton.title=rawSource?'Collapse array values to compact table links':'Show array values inline in the code';
-    const history=draftHistory.get(draftKey());undoButton.hidden=redoButton.hidden=js?!history?.entries.length:!(editOwner?.canUndo||editOwner?.canRedo);
-    undoButton.disabled=js?!history?.cursor:!editOwner?.canUndo;redoButton.disabled=js?!history||history.cursor>=history.entries.length:!editOwner?.canRedo;
+    const history=draftHistory.get(contextKey()+'|'+shownKey);undoButton.hidden=redoButton.hidden=js?!history?.entries.length:!(editOwner?.canUndo||editOwner?.canRedo);
+    undoButton.disabled=reading||(js?!history?.cursor:!editOwner?.canUndo);redoButton.disabled=reading||(js?!history||history.cursor>=history.entries.length:!editOwner?.canRedo);
     runButton.disabled=reading||text===binding?.example?.code;
+    copy.disabled=reading||shownValue?.kind!=='text';
   }
   function draft(value,record=true){
     if(record&&value!==text){const h=draftHistory.get(draftKey())||{entries:[],cursor:0};h.entries.splice(h.cursor);h.entries.push({before:text,after:value});if(h.entries.length>30)h.entries.shift();h.cursor=h.entries.length;draftHistory.set(draftKey(),h);}
@@ -147,10 +151,10 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       refreshTools();status.textContent='';
     }catch(error){status.textContent=error.message;}
   }
-  function releaseSourceReader(){sourceReader?.dispose();sourceReader=sourceAnalysis=sourcePageState=undefined;pageRequest++;pageBack.hidden=pageNext.hidden=pageRange.hidden=true;root.removeAttribute('aria-busy');}
+  function releaseSourceReader(){sourceReader?.dispose();sourceReader=sourceAnalysis=sourcePageState=undefined;pageRequest++;pageBack.hidden=pageNext.hidden=pageRange.hidden=true;}
   async function rawPage(start){
-    if(!sourceReader)return;const reader=sourceReader,request=++pageRequest;
-    try{const page=await reader.request('page',{start});if(reader!==sourceReader||request!==pageRequest)return;sourcePageState=page;drawSource();view.scrollTop=view.scrollLeft=0;}catch(error){if(reader===sourceReader)status.textContent=error.message;}
+    if(!sourceReader||shownKey!==selected)return;const reader=sourceReader,request=++pageRequest;
+    try{const page=await reader.request('page',{start});if(reader!==sourceReader||request!==pageRequest||shownKey!==selected)return;sourcePageState=page;drawSource();view.scrollTop=view.scrollLeft=0;}catch(error){if(reader===sourceReader)status.textContent=error.message;}
   }
   pageBack.onclick=()=>void rawPage(Math.max(0,(sourcePageState?.start||0)-SOURCE_PAGE));
   pageNext.onclick=()=>void rawPage(sourcePageState?.end||0);
@@ -242,7 +246,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   const extension = path => basename(path).split('.').pop().toLowerCase();
   function contextKey() { return binding?.example?.title || canonical(sources.find(source => source.role === 'root')?.path || ''); }
   function saveFiles() {
-    if (contextKey()) scrolls[contextKey()] = tree.scrollTop;
+    const key = treeScrollKey(sources.find(source => source.role === 'root')) || contextKey();
+    if (key && visible()) scrolls[key] = tree.scrollTop;
     try { localStorage.setItem(stateKey + ':files',JSON.stringify({width:fileWidth,arrayWidth,followSelection,collapsed:[...collapsed],filter:filter.value,scrolls})); } catch {}
   }
   let visibleSessionLayers = new Set(), layerRead = 0;
@@ -268,8 +273,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
         read:layer && binding?.usd ? signal=>exportLayer(file.identifier || file.url || file.path,undefined,signal) : signal=>file.read(signal)});
     }
     picker.replaceChildren();
-    for (const [kind,label] of [['example','JavaScript'],['layer','Layers'],['file','Files']]) {
-      const members = sources.filter(source=>source.kind === kind); if (!members.length) continue;
+    for (const label of ['JavaScript','Stage root','Loaded in stage','Files']) {
+      const members = sources.filter(source=>(source.kind === 'example' ? 'JavaScript' : sourceState(source) || 'Files') === label); if (!members.length) continue;
       const group = element('optgroup'); group.label = label;
       for (const source of members) { const option = element('option','',source.kind === 'file' ? canonical(source.path) : source.label); option.value = sourceKey(source); option.title = source.path; option.dataset.role = source.role || 'example'; group.append(option); }
       picker.append(group);
@@ -306,10 +311,48 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     try { localStorage.setItem(stateKey,JSON.stringify(saved)); } catch {}
   }
   function updateSelection() {
+    picker.value = selected;
+    pickerAction.replaceChildren();
     const source = sources.find(candidate=>sourceKey(candidate) === selected);
-    filename.textContent = source?.kind === 'example' ? source.label : source ? basename(canonical(source.path)) : '';
-    filename.title = source?.path || ''; picker.value = selected;
+    if (source) {
+      const control = sourceControl(source,source.label);
+      if (control) pickerAction.append(control);
+    }
     for (const row of tree.querySelectorAll('[data-source-key]')) row.setAttribute('aria-selected',String(row.dataset.sourceKey === selected));
+  }
+  function sourceState(source) {
+    if (source.role === 'root') return 'Stage root';
+    if (source.kind === 'layer' || source.loaded) return 'Loaded in stage';
+    return '';
+  }
+  function treeScrollKey(source) {
+    if (!source) return;
+    return source.file?.path || source.url || binding?.handle?.driver?.resolveAssetUrl?.(source.identifier || source.path) || source.path;
+  }
+  function openTreeRoot(source) {
+    const key = treeScrollKey(source);
+    if (key) scrolls[key] = tree.scrollTop;
+    return binding.openRoot(source);
+  }
+  function sourceControl(source,name) {
+    const state = sourceState(source);
+    const icon = state && (source.role === 'root' ? viewerIcon('stage_root') : codeIcon('check'));
+    if (source.canOpenAsRoot && source.role !== 'root' && binding?.openRoot) {
+      const action = element('button','usd-file-root-action');
+      action.type = 'button';
+      action.title = state ? state + ' · Open as stage root' : 'Open as stage root';
+      action.setAttribute('aria-label','Open ' + name + ' as stage root');
+      if (icon) action.append(icon);
+      action.append(viewerIcon('open_in_new'));
+      action.onclick = event => { event.stopPropagation(); openTreeRoot(source); };
+      action.ondblclick = event => event.stopPropagation();
+      return action;
+    }
+    if (icon) {
+      const badge = element('span','usd-file-status');
+      badge.title = state; badge.append(icon);
+      return badge;
+    }
   }
   const rootDragType = 'application/x-usd-viewer-entrypoint';
   let draggedKey;
@@ -319,11 +362,12 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     draggedKey = undefined;
     event.preventDefault();
     const source = sources.find(source => sourceKey(source) === key);
-    if (source?.canOpenAsRoot && source.role !== 'root') binding?.openRoot?.(source);
+    if (source?.canOpenAsRoot && source.role !== 'root') openTreeRoot(source);
   }
   viewport?.addEventListener('drop', dropRoot);
   function rebuildTree() {
-    const focused = tree.querySelector(':focus')?.dataset.itemKey, top = tree.scrollTop;
+    const previousFocus = tree.querySelector(':focus'), focused = previousFocus?.closest('[data-item-key]')?.dataset.itemKey;
+    const top = tree.scrollTop;
     const query = filter.value.trim().toLocaleLowerCase();
     const model = {dirs:new Map(),files:[]};
     for (const source of sources) {
@@ -339,20 +383,30 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       node.files.push({source,name,matches});
     }
     const fragment = document.createDocumentFragment();
-    function row(label,key,depth) {
-      const button = element('button','usd-code-file'); button.type = 'button'; button.setAttribute('role','treeitem'); button.setAttribute('aria-level',String(depth));
+    function row(label,key,depth,tag='button') {
+      const button = element(tag,'usd-code-file'); if (tag === 'button') button.type = 'button'; button.setAttribute('role','treeitem'); button.setAttribute('aria-level',String(depth));
       button.tabIndex = -1; button.dataset.itemKey = key; button.style.setProperty('--file-depth',depth); button.title = key;
       button.append(element('span','usd-code-file-name',label)); return button;
     }
     function appendFile(source,name,depth) {
-      const key = sourceKey(source), button = row(name,key,depth); button.dataset.sourceKey = key;
+      const key = sourceKey(source), button = row(name,key,depth,'div'); button.dataset.sourceKey = key;
       button.setAttribute('aria-selected',String(key === selected)); button.title = source.path;
       const disclosure=element('span','usd-code-file-disclosure');disclosure.setAttribute('aria-hidden','true');
       button.prepend(disclosure,source.kind === 'layer' || source.language === 'usda' ? viewerIcon('layers') : codeIcon('code'));
+      button.setAttribute('aria-label',name);
       button.onclick = ()=>choose(key);
-      if (binding?.openRoot && source.canOpenAsRoot && source.role !== 'root') {
+      button.onkeydown = event => {
+        if (event.target === button && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault(); choose(key);
+        }
+      };
+      const state = sourceState(source), control = sourceControl(source,name);
+      if (state) button.setAttribute('aria-description',state);
+      if (control) button.append(control);
+      if (control?.tagName === 'BUTTON') {
+        control.tabIndex = -1;
         button.title += '\nDouble-click or drag into the viewport to open';
-        button.ondblclick = () => binding.openRoot(source);
+        button.ondblclick = () => openTreeRoot(source);
         button.draggable = true;
         button.ondragstart = event => {
           draggedKey = key;
@@ -384,10 +438,17 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     }
     append(model,1); tree.replaceChildren(fragment); tree.scrollTop = top;
     const buttons = [...tree.children], active = buttons.find(row=>row.dataset.itemKey === focused) || buttons.find(row=>row.dataset.sourceKey === selected) || buttons[0];
-    if (active) { active.tabIndex = 0; if (focused) active.focus({preventScroll:true}); }
+    if (active) {
+      setFileTabStop(active,true);
+      if (focused) {
+        const target = previousFocus.matches('.usd-file-root-action') && active.querySelector('.usd-file-root-action');
+        (target || active).focus({preventScroll:true});
+      }
+    }
   }
   function rememberSource(){
-    if(historyIndex>=0&&sourceHistory[historyIndex]?.key===selected)Object.assign(sourceHistory[historyIndex],{top:view.scrollTop,left:view.scrollLeft});
+    if (shownKey && shownKey === selected && !view.hidden) readingPositions.set(shownKey,{top:view.scrollTop,left:view.scrollLeft});
+    if(shownKey===selected&&historyIndex>=0&&sourceHistory[historyIndex]?.key===selected)Object.assign(sourceHistory[historyIndex],{top:view.scrollTop,left:view.scrollLeft});
   }
   async function chooseSource(key,{record=true,target,position}={}){
     const source=sources.find(candidate=>sourceKey(candidate)===key);if(!source)return false;
@@ -398,8 +459,8 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       sourceHistory.splice(historyIndex+1);sourceHistory.push({key,target});historyIndex=sourceHistory.length-1;
       if(sourceHistory.length>100){sourceHistory.shift();historyIndex--;}
     }
-    closeArray();sourceEditing=false;selected=key;persist(source);updateSelection();refreshTools();
-    const bound=binding,reading=render(),request=token;await reading;if(request!==token||bound!==binding||selected!==key||disposed)return false;
+    selected=key;persist(source);updateSelection();refreshTools();
+    const bound=binding,reading=render(),request=token;await reading;if(request!==token||bound!==binding||shownKey!==key||disposed)return false;
     if(position){view.scrollTop=position.top||0;view.scrollLeft=position.left||0;}
     else if(target)revealDefinition(target);
     return true;
@@ -480,8 +541,18 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     if(!next){status.textContent=`Unavailable source: ${path}`;return;}
     await chooseSource(sourceKey(next),{target:link.kind==='prim'?link.target:undefined});
   }
+  function setFileTabStop(row,active) {
+    row.tabIndex = active ? 0 : -1;
+    const action = row.querySelector('.usd-file-root-action');
+    if (action) action.tabIndex = row.tabIndex;
+  }
   tree.addEventListener('focusin',event=>{
-    if (event.target.parentElement === tree) for (const row of tree.children) row.tabIndex = row === event.target ? 0 : -1;
+    const focused = event.target.closest('[role=treeitem]');
+    const previous = tree.querySelector('[role=treeitem][tabindex="0"]');
+    if (focused && focused !== previous) {
+      if (previous) setFileTabStop(previous,false);
+      setFileTabStop(focused,true);
+    }
   });
   tree.onkeydown = event => {
     const rows = [...tree.children], index = rows.indexOf(event.target); if (index < 0) return;
@@ -495,78 +566,118 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       else if (event.key === 'ArrowRight' && expanded === 'true') next = rows[index+1];
       else if (event.key === 'ArrowLeft') next = rows.slice(0,index).reverse().find(parent=>Number(parent.getAttribute('aria-level')) < Number(row.getAttribute('aria-level')));
     }
-    if (next) { event.preventDefault(); event.stopPropagation(); rows.forEach(row=>row.tabIndex=-1); next.tabIndex = 0; next.focus(); }
+    if (next) { event.preventDefault(); event.stopPropagation(); next.focus(); }
   };
   filter.oninput = ()=>{ rebuildTree(); tree.scrollTop = 0; saveFiles(); };
   tree.onscroll = ()=>{ clearTimeout(scrollTimer); scrollTimer = setTimeout(saveFiles,120); };
   picker.onchange = ()=>choose(picker.value);
 
   function clearPreview() { if (imageUrl) URL.revokeObjectURL(imageUrl); imageUrl = ''; shownValue = undefined; preview.replaceChildren(); }
+  async function readValue(source, signal) {
+    const ext = extension(source.path);
+    const textual = source.kind !== 'file' || source.language === 'usda' || /^(?:js|mjs|cjs|ts|json|xml|mtlx|mdl|txt|md|svg|glsl|wgsl|yaml|yml|obj|csv)$/.test(ext);
+    if (!textual) {
+      if (ext === 'dds' || ext === 'tga') return {kind:'texture',extension:ext,blob:await source.read(signal)};
+      if (/^(?:png|jpe?g|gif|webp|avif|bmp)$/.test(ext)) return {kind:'image', blob:await source.read(signal)};
+      return {kind:'binary', size:source.size, extension:ext};
+    }
+    const data = await source.read(signal);
+    const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer,data.byteOffset,data.byteLength)
+      : data instanceof Blob && data.size > LARGE_SOURCE ? new Uint8Array(await data.arrayBuffer()) : null;
+    if (bytes?.length > LARGE_SOURCE) return {kind:'text',bytes};
+    return {kind:'text', text:bytes ? new TextDecoder().decode(bytes) : typeof data === 'string' ? data : await data.text()};
+  }
+  function clearDisplay() {
+    releaseSourceReader(); closeArray(); clearPreview(); code.replaceChildren();
+    text = shownKey = ''; sourceEditing = false;
+    sourceInput.hidden = preview.hidden = view.hidden = copy.disabled = true;
+    empty.hidden = false; status.textContent = ''; filename.textContent = filename.title = '';
+  }
   async function render() {
     clearTimeout(timer); timer = undefined; firstNotice = 0;
     if (disposed) return;
-    if (dirty) {
-      dirty = false; cache.clear();
-      const bound = binding;
-      if (bound?.handle && bound?.usd) {
-        const revision = ++layerRead;
-        try {
-          const layers = await readStageLayers(bound.handle, bound.usd);
-          if (disposed || bound !== binding || revision !== layerRead) return;
-          visibleSessionLayers = new Set(layers.filter(layer=>layer.role==='session').map(layer=>layer.identifier));
-        } catch (error) {
-          if (disposed || bound !== binding || revision !== layerRead) return;
-          status.textContent = error.message;
-        }
-      }
-      rebuildSources();
-    }
-    const source = sources.find(candidate=>sourceKey(candidate) === selected);
-    empty.hidden = !!source; view.hidden = !source; preview.hidden = true; copy.disabled = true;
+    const current = ++token, bound = binding;
     readAbort?.abort(); readAbort = new AbortController();
-    const current = ++token, bound = binding, key = selected;
-    if (!source) { status.textContent = ''; text = ''; shownKey = ''; code.replaceChildren(); clearPreview(); return; }
-    let value = cache.get(key), failure;
-    if (value === undefined) {
-      if (key !== shownKey) { releaseSourceReader(); text = ''; shownKey = ''; code.replaceChildren(); clearPreview(); view.hidden = true; status.textContent = ''; }
-      if (bound?.isCurrent && !bound.isCurrent()) return;
-      try {
-        const ext = extension(source.path);
-        const textual = source.kind !== 'file' || source.language === 'usda' || /^(?:js|mjs|cjs|ts|json|xml|mtlx|mdl|txt|md|svg|glsl|wgsl|yaml|yml|obj|csv)$/.test(ext);
-        if (textual) {
-          status.textContent='Reading source…';root.setAttribute('aria-busy','true');const data=await source.read(readAbort.signal);
-          const bytes=ArrayBuffer.isView(data)?new Uint8Array(data.buffer,data.byteOffset,data.byteLength):data instanceof Blob&&data.size>LARGE_SOURCE?new Uint8Array(await data.arrayBuffer()):null;
-          value=bytes&&bytes.length>LARGE_SOURCE?{kind:'text',bytes}:{kind:'text',text:bytes?new TextDecoder().decode(bytes):typeof data==='string'?data:await data.text()};
+    const {signal} = readAbort;
+    const currentRead = () => !signal.aborted && (!bound?.isCurrent || bound.isCurrent());
+    root.setAttribute('aria-busy','true');
+    let nextReader, nextImageUrl;
+    try {
+      if (dirty) {
+        dirty = false; cache.clear();
+        if (bound?.handle && bound?.usd) {
+          const revision = ++layerRead;
+          try {
+            const layers = await readStageLayers(bound.handle, bound.usd);
+            if (disposed || bound !== binding || revision !== layerRead) return;
+            visibleSessionLayers = new Set(layers.filter(layer=>layer.role==='session').map(layer=>layer.identifier));
+          } catch (error) {
+            if (disposed || bound !== binding || revision !== layerRead) return;
+            status.textContent = error.message;
+          }
         }
-        else if (/^(?:png|jpe?g|gif|webp|avif|bmp)$/.test(ext)) value = {kind:'image',blob:await source.read(readAbort.signal)};
-        else value = {kind:'binary',size:source.size,extension:ext};
-      } catch (error) { failure = error; }
-      if (disposed || current !== token || bound !== binding || (bound?.isCurrent && !bound.isCurrent())) return;
-      if (!failure && !(value.kind==='text'&&(value.bytes||value.text.length>LARGE_SOURCE))) cache.set(key,value);
+        rebuildSources();
+      }
+      if (!currentRead()) return;
+      const key = selected, source = sources.find(candidate=>sourceKey(candidate) === key);
+      if (!source) { clearDisplay(); return; }
+      const switched = key !== shownKey;
+      body.inert = switched;
+      const value = cache.get(key) ?? await readValue(source,signal);
+      if (!currentRead()) return;
+      let content = value.text ?? '', analysis, page, image;
+      const large = value.kind === 'text' && (value.bytes || content.length > LARGE_SOURCE);
+      if (!large) cache.set(key,value);
+      status.textContent = '';
+      if (!switched && (value.kind === 'text' ? !value.bytes && text === content : shownValue === value)) return;
+      if (large) {
+        nextReader = createSourceReader();
+        signal.addEventListener('abort',nextReader.dispose,{once:true});
+        analysis = await nextReader.request('analyze',value.bytes ? {bytes:value.bytes,language:source.language} : {source:content,language:source.language},value.bytes ? [value.bytes.buffer] : []);
+        if (value.bytes) content = analysis.text;
+        if (analysis.rawOnly || rawSource) page = await nextReader.request('page',{start:0});
+      } else if (value.kind === 'texture') {
+        const {texturePreview} = await import('./viewer-texture-preview.js');
+        image = await texturePreview(value.blob,value.extension);
+        image.setAttribute('role','img'); image.setAttribute('aria-label',source.label);
+      } else if (value.kind === 'image') {
+        image = element('img'); image.alt = source.label;
+        image.src = nextImageUrl = URL.createObjectURL(value.blob);
+        await image.decode();
+      }
+      if (!currentRead()) return;
+      // Keep the displayed document and its resources alive until the replacement is ready.
+      if (switched) { closeArray(); sourceEditing = false; }
+      releaseSourceReader(); clearPreview();
+      if (nextReader) signal.removeEventListener('abort',nextReader.dispose);
+      sourceReader = nextReader; nextReader = undefined;
+      sourceAnalysis = analysis; sourcePageState = page;
+      text = content; shownKey = key; shownValue = value; root.dataset.revision = String(++revision);
+      filename.textContent = source.label; filename.title = source.path;
+      view.setAttribute('aria-label',source.label); view.dataset.language = source.language;
+      empty.hidden = true; view.hidden = value.kind !== 'text'; preview.hidden = !view.hidden;
+      sourceInput.hidden = !sourceEditing;
+      if (value.kind === 'text') drawSource();
+      else if (image) { imageUrl = nextImageUrl; nextImageUrl = undefined; preview.append(image); }
+      else {
+        const info = element('dl','usd-code-file-info');
+        for (const [label,data] of [['File',basename(source.path)],['Format',value.extension.toUpperCase()],['Size',Number.isFinite(value.size)?`${value.size.toLocaleString()} bytes`:null]]) if (data) info.append(element('dt','',label),element('dd','',data));
+        preview.append(info);
+      }
+      if (switched) {
+        const position = readingPositions.get(key);
+        view.scrollTop = position?.top || 0;
+        view.scrollLeft = position?.left || 0;
+      }
+    } catch (error) {
+      if (currentRead()) status.textContent = error.message || String(error);
+    } finally {
+      if (nextReader) { signal.removeEventListener('abort',nextReader.dispose); nextReader.dispose(); }
+      if (nextImageUrl) URL.revokeObjectURL(nextImageUrl);
+      if (current === token) {
+        root.removeAttribute('aria-busy'); body.inert = selected !== shownKey; refreshTools();
+      }
     }
-    root.removeAttribute('aria-busy');updateSelection(); status.textContent = failure ? failure.message || String(failure) : '';
-    view.setAttribute('aria-label',source.label); view.dataset.language = source.language;
-    if (failure) { text = ''; shownKey = ''; code.replaceChildren(); clearPreview(); view.hidden = true; return; }
-    copy.disabled = value.kind !== 'text'; view.hidden = value.kind !== 'text'; preview.hidden = value.kind === 'text';
-    let content=value.kind==='text'?value.text||'':'';
-    if (key === shownKey && (value.kind === 'text' ? !value.bytes&&content === text : value === shownValue)) return;
-    const switched = key !== shownKey;
-    if(value.kind==='text'&&(value.bytes||content.length>LARGE_SOURCE)){
-      releaseSourceReader();const reader=sourceReader=createSourceReader();status.textContent='Reading source…';root.setAttribute('aria-busy','true');
-      // Let the file tree and busy state paint before source analysis. Native
-      // layer bytes transfer directly; numeric values stay out of the DOM lexer.
-      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-      try{const analysis=await reader.request('analyze',value.bytes?{bytes:value.bytes,language:source.language}:{source:content,language:source.language},value.bytes?[value.bytes.buffer]:[]);
-        if(disposed||current!==token||bound!==binding||reader!==sourceReader)return;
-        sourceAnalysis=analysis;if(value.bytes)content=analysis.text;status.textContent='';root.removeAttribute('aria-busy');
-      }catch(error){if(reader===sourceReader){status.textContent=error.message;root.removeAttribute('aria-busy');}return;}
-    }else releaseSourceReader();
-    text = content; shownKey = key; revision++; root.dataset.revision = String(revision); clearPreview(); shownValue = value;
-    if (value.kind === 'text') drawSource();
-    else if (value.kind === 'image') { const image = element('img'); image.alt = source.label; imageUrl = URL.createObjectURL(value.blob); image.src = imageUrl; preview.append(image); }
-    else { const info = element('dl','usd-code-file-info'); for (const [label,data] of [['File',basename(source.path)],['Format',value.extension.toUpperCase()],['Size',Number.isFinite(value.size)?`${value.size.toLocaleString()} bytes`:null]]) if (data) info.append(element('dt','',label),element('dd','',data)); preview.append(info); }
-    refreshTools();
-    if (switched) view.scrollTop = view.scrollLeft = 0;
   }
   function schedule() {
     if (disposed || !visible()) return;
@@ -576,7 +687,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function invalidate() { dirty = true; schedule(); }
   function unbind() {
     draggedKey = undefined;
-    followRevision++;selectionPath='';releaseSourceReader();closeArray();sourceEditing=false;sourceInput.hidden=true;editOwner?.dispose();editOwner=null;token++; readAbort?.abort(); clearTimeout(timer); timer = undefined;
+    followRevision++;selectionPath='';editOwner?.dispose();editOwner=null;token++; readAbort?.abort(); root.removeAttribute('aria-busy'); clearTimeout(timer); timer = undefined;
     if (listener !== null && binding?.stage) { try { binding.stage.RevokeObjectsChanged(listener); } catch {} }
     listener = null; binding = null;
   }
@@ -648,14 +759,17 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   return {
     show(next) {
       if (disposed) return;
-      saveFiles(); unbind(); sourceHistory=[];historyIndex=-1;selected = ''; binding = next && (next.stage || next.example) ? next : null; visibleSessionLayers.clear();
+      saveFiles(); unbind(); readingPositions.clear(); sourceHistory=[];historyIndex=-1;selected = ''; binding = next && (next.stage || next.example) ? next : null; visibleSessionLayers.clear();
       if(binding?.stage&&binding?.edit)editOwner=createArrayEdits({usd:binding.usd,stage:binding.stage,edit:binding.edit,isCurrent:()=>!disposed&&binding===next&&(!binding.isCurrent||binding.isCurrent())});
       if (binding?.stage) {
         try { listener = binding.stage.RegisterObjectsChanged(()=>invalidate()); }
         catch (error) { listener = null; console.warn('Files pane could not observe stage changes',error); }
       }
-      text = ''; shownKey = ''; code.replaceChildren(); clearPreview(); status.textContent = ''; cache.clear(); dirty = false;
-      rebuildSources(); tree.scrollTop = scrolls[contextKey()] || 0; empty.hidden = !!sources.length; view.hidden = !sources.length; preview.hidden = true;
+      shownKey = ''; body.inert = true; cache.clear(); dirty = false;
+      if (!binding || !visible()) clearDisplay();
+      rebuildSources();
+      const key = treeScrollKey(sources.find(source => source.role === 'root'));
+      tree.scrollTop = scrolls[key] ?? scrolls[contextKey()] ?? 0;
       dirty = true; refreshTools();wasVisible=visible();if (wasVisible) void render();
     },
     invalidate,refreshVisibility,follow,
@@ -664,7 +778,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     dispose() {
       if (disposed) return;
       viewport?.removeEventListener('drop', dropRoot);
-      saveFiles();saveDrafts();draftWindow.removeEventListener('pagehide',saveDrafts);unbind(); arrayInput.dispose(); drafts.clear();draftHistory.clear();disposed = true; clearTimeout(copiedTimer); clearTimeout(scrollTimer); resize.disconnect();
+      saveFiles();saveDrafts();draftWindow.removeEventListener('pagehide',saveDrafts);unbind(); clearDisplay(); arrayInput.dispose(); drafts.clear();draftHistory.clear();disposed = true; clearTimeout(copiedTimer); clearTimeout(scrollTimer); resize.disconnect();
       if (resizeFrame) resizeWindow.cancelAnimationFrame(resizeFrame); finishDrag(); finishArrayDrag(); clearPreview(); cache.clear(); sources = []; text = ''; root.remove();
     },
   };

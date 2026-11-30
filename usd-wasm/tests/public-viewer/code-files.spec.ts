@@ -101,7 +101,14 @@ test('slow sidecar reads cannot overwrite a newer selection',async({page})=>{
   let intercepted!:()=>void;const reading=new Promise<void>(resolve=>intercepted=resolve);
   let release!:()=>void;const held=new Promise<void>(resolve=>release=resolve);
   await page.route('**/test-fixtures/api/scene-helpers.js',async route=>{intercepted();await held;await route.fulfill({contentType:'text/javascript',body:'// OLD SLOW FILE'}).catch(()=>{});});
+  const view=page.locator('.usd-code-view');
+  const example=replExamples.find(example=>example.title==='Hello World')!.code;
+  await expect.poll(()=>text(page)).toBe(example);
+  const displayed=await view.innerText(), bounds=await view.boundingBox();
   await choose(page,'scene-helpers.js');await reading;
+  await expect(page.locator('.usd-code')).toHaveAttribute('aria-busy','true');
+  expect(await view.innerText()).toBe(displayed);
+  expect(await view.boundingBox()).toEqual(bounds);
   await page.evaluate(()=>(window as any).usdWorkbench.code.select('example'));
   await expect.poll(()=>text(page)).toBe(replExamples.find(example=>example.title==='Hello World')!.code);
   release();await page.waitForTimeout(200);
@@ -115,7 +122,8 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
       ['/root.usda','#usda 1.0\n def Cube "Original" {}'],
       ['/alternates/other.usda','#usda 1.0\n(subLayers = [@../geo/shared.usda@])\n def Sphere "Alternate" {}'],
       ['/geo/shared.usda','#usda 1.0\ndef Cone "Shared" {}'],
-      ['/geo/note.txt','geometry note'],['/looks/note.txt','material note'],
+      ['/geo/note.txt','geometry note'],['/looks/note.txt','material note'],['/geo/long.txt','line\n'.repeat(1500)],
+      ...Array.from({length:80},(_,i)=>['/aaa/'+i+'.txt','note']),
     ];
     const items=data.map(([fullPath,content])=>{
       const name=fullPath.split('/').pop()!,file=new File([content],name);
@@ -129,15 +137,32 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   const entries=await sources(page);expect(entries.filter((entry:any)=>entry.path.endsWith('note.txt'))).toHaveLength(2);
   await choose(page,'geo/note.txt');await expect.poll(()=>text(page)).toBe('geometry note');
   await choose(page,'looks/note.txt');await expect.poll(()=>text(page)).toBe('material note');
+  await choose(page,'geo/long.txt');await expect.poll(()=>text(page)).toContain('line');
+  const sourceView=page.locator('.usd-code-view');
+  const readingOffset=await sourceView.evaluate(el=>el.scrollTop=250);
+  await choose(page,'looks/note.txt');await expect.poll(()=>text(page)).toBe('material note');
+  await choose(page,'geo/long.txt');await expect.poll(()=>sourceView.evaluate(el=>el.scrollTop)).toBe(readingOffset);
   const alternate=await choose(page,'alternates/other.usda');expect(alternate.canOpenAsRoot).toBe(true);
   await expect.poll(()=>text(page)).toContain('def Sphere "Alternate"');
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Original').IsValid())).toBe(true);
   expect(await page.evaluate(()=>(window as any).usdStage.GetPrimAtPath('/Alternate').IsValid())).toBe(false);
 
-  await page.getByRole('treeitem',{name:'alternates/other.usda',exact:true}).dblclick();
+  const alternateRow=page.getByRole('treeitem',{name:'alternates/other.usda',exact:true});
+  await alternateRow.scrollIntoViewIfNeeded();
+  const tree=page.getByRole('tree',{name:'Sample files'});
+  const scroll=()=>tree.evaluate(el=>el.scrollTop);
+  const before=await scroll();
+  expect(before).toBeGreaterThan(100);
+  await alternateRow.click();
+  expect(await scroll()).toBe(before);
+  await alternateRow.dblclick();
   const hasPrim = (path:string) => page.evaluate(path => !!(window as any).usdStage?.GetPrimAtPath(path).IsValid(), path);
   await expect.poll(() => hasPrim('/Alternate')).toBe(true);
   await expect.poll(() => hasPrim('/Shared')).toBe(true);
+  const rootRow=page.getByRole('treeitem',{name:/other\.usda$/});
+  await expect(rootRow).toHaveAccessibleDescription('Stage root');
+  await expect.poll(scroll).toBe(before);
+  await expect(page.getByRole('treeitem',{name:/shared\.usda$/})).toHaveAccessibleDescription('Loaded in stage');
   expect(await hasPrim('/Original')).toBe(false);
   await page.evaluate(() => {
     const panel = (window as any).usdWorkbench.dock.getPanel('code');
@@ -148,6 +173,12 @@ test('inspect dropped files, then switch the stage by double-clicking or draggin
   await expect.poll(() => hasPrim('/Original')).toBe(true);
   expect(await hasPrim('/Alternate')).toBe(false);
   await expect.poll(async()=>(await sources(page)).filter((entry:any)=>entry.path.endsWith('note.txt')).length).toBe(2);
+  await wide(page);
+  await expect(rootRow).not.toHaveAccessibleDescription('Stage root');
+  await rootRow.hover();
+  await rootRow.getByRole('button',{name:/Open .* as stage root/}).click();
+  await expect.poll(()=>hasPrim('/Alternate')).toBe(true);
+  await expect(rootRow).toHaveAccessibleDescription('Stage root');
 });
 
 test('HTTP source inventory exposes root-relative folders and real parent dependencies',async({page},info)=>{

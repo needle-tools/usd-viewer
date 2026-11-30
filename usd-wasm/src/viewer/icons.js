@@ -134,6 +134,11 @@ Object.assign(ICONS, {
     "group": "menu",
     "svg": "<path fill=\"currentColor\" stroke=\"none\" transform=\"translate(0 16) scale(0.016666666667)\" d=\"m240-240-92 92q-19 19-43.5 8.5T80-177v-623q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240Zm-34-80h594v-480H160v525l46-45Zm-46 0v-480 480Z\"/>"
   },
+  "data_array": {
+    "label": "Expand arrays",
+    "group": "menu",
+    "svg": "<path fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M5 3H2.5v10H5m6-10h2.5v10H11'/><path fill='currentColor' d='M5 7.25h1.5v1.5H5zm4.5 0H11v1.5H9.5z'/>"
+  },
   "fullscreen": {
     "label": "Maximize or restore",
     "group": "menu",
@@ -261,6 +266,7 @@ Object.assign(ICONS, {
 
 const stroke = d => `<path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
 Object.assign(ICONS, {
+  stage_root: {label:'Stage root',group:'menu',svg:stroke('M2 7.5L8 2l6 5.5M4 6.5v7h8v-7M7 13v-4h2v4')},
   instance: {label:'Native instance',group:'instancing',svg:stroke('M2 4.5L6 2.5L10 4.5V6M2 4.5V8.5L3 9M2 4.5L6 6.5L10 4.5M6 6.5V8M6 9L10 7L14 9V12.5L10 14.5L6 12.5ZM6 9L10 11L14 9M10 11V14.5')},
   'instance-proxy': {label:'Instance proxy',group:'instancing',svg:stroke('M8 2H14V8H8ZM2 8V14H8V11M2 8H5M4 6L2 8L4 10')},
   prototype: {label:'Shared prototype',group:'instancing',svg:stroke('M3 4L8 1.5L13 4V9L8 11.5L3 9ZM3 4L8 6.5L13 4M8 6.5V11.5M3 14.5H13')},
