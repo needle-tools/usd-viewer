@@ -38,11 +38,13 @@ def Xform "${root}" (prepend variantSets = "wrap")
 
 test('USD Museum tours use their authored cameras and published variant fallbacks', async ({page}) => {
   const received = new Set<string>();
+  let layerRequests = 0;
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route(url => url.href.startsWith(raw), route => {
+  await page.context().route(url => url.href.startsWith(raw), route => {
     const relative = route.request().url().slice(raw.length).split('/').slice(1).join('/');
     received.add(relative);
+    if (relative.endsWith('.usda')) layerRequests++;
     if (relative.endsWith('.jpg')) return route.fulfill({status: 204});
     if (relative === 'tour.usda') return route.fulfill({contentType: 'text/plain', body: tour('museum')});
     if (relative === 'gallery.usda') return route.fulfill({contentType: 'text/plain', body: gallery('museum')});
@@ -125,14 +127,16 @@ test('USD Museum tours use their authored cameras and published variant fallback
   await expect.poll(lighting).toEqual({cameraX: 2, sunShadows: false});
   expect(errors).toEqual([]);
 
+  const requestsBeforeReload = layerRequests;
   await page.reload();
   await stageReady(page);
+  expect(layerRequests).toBe(requestsBeforeReload);
   await expect(page.locator('select[aria-label="Camera"]')).toHaveValue('/cameras/cameras/tour_cam');
 });
 
 test('opening local files from the museum reloads with their sidecars and ordinary USD defaults', async ({page}) => {
   const museum = raw + 'b76fc5a5a6aedd040e7d1cbcef0c3761e3890bc9/tour.usda';
-  await page.route(museum, route => route.fulfill({body: gallery('museum')}));
+  await page.context().route(museum, route => route.fulfill({body: gallery('museum')}));
   await page.goto('/?viewer=three&render=basic&file=' + encodeURIComponent(museum));
   await stageReady(page);
   const timeOrigin = await page.evaluate(() => performance.timeOrigin);

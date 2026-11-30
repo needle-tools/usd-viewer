@@ -39,7 +39,7 @@ import { stashHandoffPayload } from './cloud-handoff-store.js';
 import { testAssetLibrary, fixtureUrl as testFixtureUrl } from '/test-fixtures/test-asset-library.js';
 import { fixtureNavigation } from './viewer-fixture-routing.js';
 import { runApiExample } from './viewer-api-examples.js';
-import { createSourceFiles } from './viewer-source-files.js';
+import { createLoadingFileInventory, createRemoteFileProject, createSourceFiles } from './viewer-source-files.js';
 import {formatBytes} from './viewer-transfer-tracker.js';
 import {fetchAsset} from './usd/assetFetch.js';
 import { replExamples, apiExampleAssets } from '/test-fixtures/api/examples.js';
@@ -262,7 +262,8 @@ window.addEventListener('scroll', () => {
 // to Needle Cloud — where it's converted to glTF and hosted. Reset whenever the
 // stage is cleared (i.e. a new model is loaded).
 let localProject;
-let capturedFiles = [];          // [{ relativePath, bytes: ArrayBuffer }] — drag-drop loads
+let remoteProject;
+let capturedFiles = [];          // Original Files, read only for upload.
 let capturedRootFilename = null; // the entrypoint USD's relative path
 // URL / sample loads (?file=…) are downloaded INSIDE the USD WASM runtime, so JS
 // never sees the bytes. We remember the source URL + name and re-fetch on upload.
@@ -287,15 +288,22 @@ async function uploadToNeedleCloud(asset) {
   let files = asset?.files || capturedFiles;
   let rootFilename = asset?.rootFilename || capturedRootFilename;
 
-  // URL / sample load: no captured drop bytes — re-fetch the original source.
+  // Capture the original catalog bundle only when the user requests an upload.
   if (!files.length && loadedSourceUrl) {
     try {
-      const resp = await fetch(loadedSourceUrl);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const bytes = await resp.arrayBuffer();
-      // Must be a PLAIN filename — the upload SDK rejects names with slashes/URLs.
-      rootFilename = cloudUploadBasename(loadedSourceUrl, loadedSourceFilename);
-      files = [{ relativePath: rootFilename, bytes }];
+      const catalog = activeCatalogAsset;
+      if (catalog?.files?.length && new URL(loadedSourceUrl, location.href).href === new URL(testFixtureUrl(catalog.root), location.href).href) {
+        rootFilename = catalog.root;
+        files = [];
+        for (const relativePath of new Set([...catalog.files, rootFilename])) {
+          files.push({relativePath, file:await fetchCatalogFile(relativePath)});
+        }
+      } else {
+        const resp = await fetch(loadedSourceUrl);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        rootFilename = cloudUploadBasename(loadedSourceUrl, loadedSourceFilename);
+        files = [{relativePath:rootFilename, bytes:await resp.arrayBuffer()}];
+      }
     } catch (err) {
       console.error('[needle-cloud] could not fetch source for upload', err);
       trackError('upload_to_cloud_fetch', err);
@@ -313,7 +321,7 @@ async function uploadToNeedleCloud(asset) {
     source: 'usd-viewer',
     name,
     rootFilename,
-    files: files.map(f => ({ relativePath: f.relativePath, bytes: f.bytes })),
+    files: await Promise.all(files.map(async f => ({relativePath:f.relativePath, bytes:f.bytes ?? await f.file.arrayBuffer()}))),
   };
   await stashHandoffPayload(payload);
   track('upload_to_cloud', { format: /\.(glb|gltf|zip|usdz|usd|usda|usdc)$/i.exec(rootFilename)?.[1].toLowerCase()||'other', files: files.length===1?'one':files.length<=8?'few':'many' });
@@ -735,7 +743,7 @@ let startRenderMode;
 const pathTracingTextureSources = createPathTracingTextureSources();
 let suiteControls;
 let reloadView;
-let awaitingShotCamera;
+let deferRenderGeneration, openingFrame;
 let preparingTimelineFrame, presentedSeek;
 try {
   const saved = JSON.parse(sessionStorage.getItem('usd-viewer-reload-view'));
@@ -1120,6 +1128,7 @@ async function applyStageLighting(handle, context, stage, generation) {
 }
 
 function catalogAssetForUrlPath(urlPath) {
+  if (urlPath?.startsWith(location.origin + '/')) urlPath = urlPath.slice(location.origin.length);
   if (!urlPath?.startsWith(testFixtureBaseUrl)) return usdMuseumAssetForUrl(urlPath);
   const root = decodeURIComponent(urlPath.substring(testFixtureBaseUrl.length));
   return testAssetLibrary.find(asset => asset.root === root);
@@ -1772,7 +1781,11 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   }
   apiExampleAbort?.abort(); apiExampleAbort = null;
   compositionWarmupAbort?.abort();compositionWarmupAbort=null;
-  loadGeneration++;
+  openingFrame?.abort();
+  const retiring = ++loadGeneration;
+  // Disposing the stage resets the authored camera before removing its meshes.
+  // A frame in that interval would draw the old project from the free camera.
+  deferRenderGeneration = retiring;
   // Revoke the Files pane's stage listener before the Hydra handle is disposed.
   if (!replacing) window.usdWorkbench?.finishPanelReplacement();
   window.usdWorkbench?.code.show(null, replacing);
@@ -1833,6 +1846,7 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   // A new model is being loaded — drop any previously captured upload set.
   capturedFiles = [];
   localProject = undefined;
+  if (!replacing) remoteProject = undefined;
   capturedRootFilename = null;
   loadedSourceUrl = null;
   loadedSourceFilename = null;
@@ -1840,6 +1854,7 @@ async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = 
   activeCatalogAsset = null;
   if (window.scene) window.scene.environment = hostEnvironmentTexture;
   window.usdRoot.clear();
+  if (deferRenderGeneration === retiring) deferRenderGeneration = undefined;
   window.usdRoot.rotation.set(0, 0, 0);
   
   // Clear console output when stage is cleared
@@ -2286,6 +2301,7 @@ async function openCodeRoot(source, files) {
   // addressable layers so the selected stage can be bookmarked and reloaded.
   if (source.url || (!file && loadedSourceUrl)) {
     const sourceUrl = source.url || new URL(source.path, new URL(loadedSourceUrl, location.href)).href;
+    remoteProject?.urls.add(sourceUrl);
     const url = projectNavigationUrl([['file', sourceUrl]]);
     return requestFileLinkLoad({href: url.href, dataset: {name: source.label}});
   }
@@ -2347,6 +2363,14 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   ready = false;
   const generation = loadGeneration;
   window.showLoadingOverlay?.(filename);
+  const rootUrl = directory === undefined && path ? new URL(path, location.href).href : undefined;
+  if (isRootFile) {
+    if (!rootUrl) remoteProject = undefined;
+    else if (!remoteProject?.urls.has(rootUrl)) remoteProject = createRemoteFileProject(rootUrl);
+    const catalog = rootUrl && catalogAssetForUrlPath(path);
+    const inventory = createLoadingFileInventory(remoteProject, rootUrl, filesForHydra, catalog?.files?.map(file => testFixtureUrl(file)));
+    window.usdWorkbench?.code.beginLoadingFiles(inventory);
+  }
   await prepareSimreadyResources(path);
   await window.usdWorkbench?.prepareStage();
   if (generation !== loadGeneration) return;
@@ -2373,7 +2397,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   const initialCamera = reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera;
   // Upload only what the opening shot sees. Rendering the free camera while Hydra
   // composes a tour can allocate textures for every gallery before the first frame.
-  if (initialCamera && viewerMode === VIEWER_MODE_THREE) awaitingShotCamera = generation;
+  if (viewerMode === VIEWER_MODE_THREE) deferRenderGeneration = generation;
   try {
     await usdModuleReadyPromise;
     if (generation !== loadGeneration) return;
@@ -2482,7 +2506,16 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     await suiteControls?.dispose();
     const { mountUsdSuite } = await import('./viewer-suite.js');
     let followingSource=false;
-    const getFiles = createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD});
+    if (remoteProject && rootUrl && handle.sourcePaths && stage?.GetUsedLayers) {
+      for (const layer of stage.GetUsedLayers(false)) {
+        if (!layer.identifier.startsWith('anon:')) {
+          const path = handle.sourcePaths.path(layer.identifier);
+          if (!/\.usdz\[/i.test(path)) remoteProject.urls.add(new URL(path, rootUrl).href);
+        }
+      }
+    }
+    if (remoteProject) window.usdWorkbench?.code.updateLoadingFiles(assetDownloads.snapshot.files);
+    const getFiles = createSourceFiles({files: filesForHydra, asset: activeCatalogAsset, handle, usd: USD, project:remoteProject, rootUrl});
     const panel = await mountUsdSuite({ handle, stage,
       seekTime: viewerMode === VIEWER_MODE_THREE ? (time, signal) => seekViewportTime(handle, time, signal) : undefined,
       usd: USD, getFiles, getTransfers:()=>assetDownloads.snapshot.files,resolveTextureUrl:resolveViewerTextureUrl,
@@ -2506,13 +2539,30 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     }, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     if (generation !== loadGeneration) { panel.dispose(); return; }
     suiteControls = panel;
-    awaitingShotCamera = undefined;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
-    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles, projectId:localProject?.id, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
+    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles, projectId:localProject?.id || remoteProject?.id, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     viewportInteraction?.select(suiteControls.selection);
     await lightingReady;
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
+    let drawables = 0;
+    if (viewerMode === VIEWER_MODE_THREE && renderModes) {
+      handle.scene.traverseVisible(object => { if (object.material) drawables++; });
+    }
+    if (drawables > 24) {
+      await startRenderMode?.();
+      if (generation !== loadGeneration) return;
+      openingFrame = new AbortController();
+      const {signal} = openingFrame;
+      await handle.readStage(async () => {
+        resizeBeforeRender();
+        suiteControls?.updateCamera();
+        await renderModes.prepareFrame(window.usdViewportCamera || window.usdRenderCamera || window.camera, signal);
+      });
+      if (generation !== loadGeneration) return;
+      openingFrame = undefined;
+    }
+    deferRenderGeneration = undefined;
     if (viewerMode === VIEWER_MODE_THREE && metadata?.endTimeCode > metadata?.startTimeCode) {
       // Present the opening pose before starting its clock. Initial GPU uploads
       // and shader compilation can otherwise skip the first seconds of a shot.
@@ -2568,11 +2618,12 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     // the HTTP status (e.g. 404). Surface the card only for the current load.
     const current = generation === loadGeneration;
     const info = current ? await classifyLoadError(filesForHydra?.length ? undefined : path, filename) : null;
+    if (generation === loadGeneration) window.usdWorkbench?.code.show(null);
     trackError('usd_load', err, { type: extOf(filename), name: safeName(filename), status: info?.status });
     // Keep telemetry for the failed request, but never cover its replacement.
     if (info && generation === loadGeneration && window.showLoadError) window.showLoadError(info.message);
   } finally {
-    if (awaitingShotCamera === generation) awaitingShotCamera = undefined;
+    if (deferRenderGeneration === generation) deferRenderGeneration = undefined;
   }
 }
 
@@ -2595,6 +2646,11 @@ async function loadCatalogAssetBundle(asset, displayName) {
   activeCatalogAsset = asset;
   if (window.scene) window.scene.environment = asset.environment === 'none' ? null : hostEnvironmentTexture;
   const rootPath = asset.root;
+  // Let OpenUSD resolve composition arcs. The catalog inventory also contains
+  // inactive variants and references that stronger opinions can replace.
+  if (viewerMode === VIEWER_MODE_THREE && /\.usd[ac]?$/i.test(rootPath)) {
+    return loadUsdFile(undefined, rootPath.split('/').pop(), testFixtureUrl(rootPath));
+  }
   const allPaths = Array.from(new Set([...(asset.files || []), rootPath]));
   const dependencyPaths = allPaths.filter(path => path !== rootPath);
   const rootIndex = allPaths.indexOf(rootPath);
@@ -4898,7 +4954,7 @@ async function seekViewportTime(handle, time, signal) {
 }
 
 function render() {
-  if (preparingTimelineFrame || awaitingShotCamera === loadGeneration || currentHydraHandle?.isUpdating) return;
+  if (preparingTimelineFrame || deferRenderGeneration === loadGeneration || currentHydraHandle?.isUpdating) return;
   resizeBeforeRender();
   if (window.usdViewportVisible === false) return;
   if (window.renderer.render && window.scene){
@@ -4925,74 +4981,35 @@ function render() {
 }
 
 async function loadFile(fileOrHandle, isRootFile = true, fullPath = undefined, localNavigation) {
-  let file = undefined;
   const generation = loadGeneration;
   try {
-    if(fileOrHandle.getFile !== undefined) {
-      file = await fileOrHandle.getFile();
-    }
-    else
-      file = fileOrHandle;
+    const file = fileOrHandle.getFile ? await fileOrHandle.getFile() : fileOrHandle;
     if (generation !== loadGeneration) return;
+    const path = fullPath ?? file.name;
+    const relPath = path.replace(/^\/+/, '');
+    capturedFiles.push({relativePath:relPath, file});
 
-    const loadingPromise = new Promise((resolve, reject) => {
-      var reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = async function(event) {
-        if (generation !== loadGeneration) {
-          resolve();
-          return;
-        }
-        let fileName = file.name;
-        let directory = "/";
-        if (fullPath !== undefined) {
-          fileName = fullPath.split('/').pop();
-          directory = fullPath.substring(0, fullPath.length - fileName.length);
-          if (debugFileHandling) console.warn("directory", directory, "fileName", fileName);
-        }
-
-        // Keep the original bytes + relative path so the user can upload this exact
-        // USD set to Needle Cloud (see uploadToNeedleCloud).
-        const relPath = (fullPath !== undefined ? fullPath : file.name).replace(/^\/+/, "");
-        capturedFiles.push({ relativePath: relPath, bytes: event.target.result });
-        if (isRootFile) capturedRootFilename = relPath;
-
-        try {
-          if (generation !== loadGeneration) {
-            resolve();
-            return;
-          }
-          const hydraFile = toHydraFile(file, relPath);
-          if (!isRootFile) {
-            pendingHydraFiles.push(hydraFile);
-            resolve();
-            return;
-          }
-
-          const filesForHydra = [
-            hydraFile,
-            ...pendingHydraFiles.filter(entry => entry.path !== hydraFile.path),
-          ];
-          pendingHydraFiles = [];
-          if (localNavigation) {
-            filename = '';
-            const restore = localNavigation.restore;
-            const project = await rememberLocalProject(filesForHydra,restore?.usdLocalProject);
-            if (generation !== loadGeneration) { resolve(); return; }
-            localProject = project;
-            const state = {usdLocalProject:project.id,usdLocalRoot:relPath};
-            if (!restore) history.pushState(state,'',projectNavigationUrl([]));
-            else if (!restore.usdLocalRoot) history.replaceState(state,'',projectNavigationUrl([]));
-          }
-          await loadUsdFile(directory, fileName, fullPath, isRootFile, filesForHydra);
-          resolve();
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-    await loadingPromise;
+    const hydraFile = toHydraFile(file, relPath);
+    if (!isRootFile) {
+      pendingHydraFiles.push(hydraFile);
+      return;
+    }
+    capturedRootFilename = relPath;
+    const filesForHydra = [hydraFile, ...pendingHydraFiles.filter(entry => entry.path !== hydraFile.path)];
+    pendingHydraFiles = [];
+    if (localNavigation) {
+      filename = '';
+      const restore = localNavigation.restore;
+      const project = await rememberLocalProject(filesForHydra, restore?.usdLocalProject);
+      if (generation !== loadGeneration) return;
+      localProject = project;
+      const state = {usdLocalProject:project.id, usdLocalRoot:relPath};
+      if (!restore) history.pushState(state, '', projectNavigationUrl([]));
+      else if (!restore.usdLocalRoot) history.replaceState(state, '', projectNavigationUrl([]));
+    }
+    const slash = path.lastIndexOf('/');
+    const directory = fullPath === undefined ? '/' : path.slice(0, slash + 1);
+    await loadUsdFile(directory, path.slice(slash + 1), fullPath, true, filesForHydra);
   }
   catch(ex) {
     if (generation !== loadGeneration) return;
@@ -5210,6 +5227,10 @@ async function handleFilesystemEntries(entries, restore) {
   // remove the root file from the list of all files, we load it last
   if (rootFile) {
     allFiles.splice(allFiles.indexOf(rootFile), 1);
+    if (replacing) {
+      const paths = [rootFile, ...allFiles].map(entry => ({path:entry.fullPath}));
+      window.usdWorkbench?.code.beginLoadingFiles(createLoadingFileInventory(null, null, paths));
+    }
   }
 
   async function getFile(fileEntry) {

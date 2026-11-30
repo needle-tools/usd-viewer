@@ -341,6 +341,7 @@ export async function mountWorkbench() {
   function defaultKind() { return workspace.clientWidth < COMPACT_WIDTH ? 'viewport' : workspace.clientWidth < 1100 ? 'review' : 'inspect'; }
   function defaults(kind = defaultKind(), explicit = true) {
     if (explicit) { awaitingStage = false; }
+    const inspectingFiles = !explicit && isPanelVisible('code');
     const browsing = !explicit && isPanelVisible('examples'), browserWidth=dock.getPanel('examples')?.api.width;
     state.preset = kind; presets.value = kind;
     restoring = true; compactPanel = 'viewport'; dock.clear();
@@ -364,7 +365,9 @@ export async function mountWorkbench() {
     }
     if (browsing && dock.getPanel('examples')) { dock.getPanel('examples').api.setActive(); dock.getPanel('examples').api.setSize({width:browserWidth}); }
     dock.getPanel('properties')?.api.setSize({ width: inspectorWidth });
-    dock.getPanel('viewport').api.setActive(); restoring = false; layoutResponsive();
+    dock.getPanel('viewport').api.setActive();
+    if (inspectingFiles) dock.getPanel('code')?.api.setActive();
+    restoring = false; layoutResponsive();
   }
   function restore(layout) {
     restoring = true;

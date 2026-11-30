@@ -20,4 +20,33 @@ test('asset cache honors HTTP freshness and accepts large assets without ignorin
  await Promise.all(jobs);assert.equal(requests.length,1);assert.equal(requests[0].cache,'default');
  context.pinned=new URL('https://huggingface.co/datasets/agibot-assets/simready-assets/resolve/'+'a'.repeat(40)+'/robot.usda');
  assert.equal(vm.runInContext('isImmutableSimreadyUrl(pinned)',context),true);
+ context.event.request = new Request('https://raw.githubusercontent.com/beersandrew/usd-museum/'+'a'.repeat(40)+'/tour.usda');
+ assert.equal(vm.runInContext('isCacheableRequest(event.request)',context),true);
+ assert.equal(await (await vm.runInContext('cacheFirst(event)',context)).text(),'existing asset');
+ await Promise.all(jobs);
+ assert.equal(requests.length,1,'pinned project files require no network revalidation');
+});
+
+test('missing sparse tiles honor the HEAD response lifetime and never supply a GET body', async () => {
+  let now = 0;
+  const methods = [];
+  const context = vm.createContext({URL, Request, Response, Date:{now:()=>now},
+    self:{addEventListener(){}}, caches:{open:async()=>({match:async()=>undefined})},
+    fetch:async request=>{
+      methods.push(request.method);
+      return new Response(null, {status:404, headers:{'cache-control':'public, max-age=60'}});
+    },
+  });
+  vm.runInContext(await fs.readFile('public/usd-asset-cache-sw.js','utf8'), context);
+  const url = 'https://raw.githubusercontent.com/example/assets/' + 'a'.repeat(40) + '/paint.1011.png';
+  async function load(method) {
+    context.event = {request:new Request(url,{method, headers:{accept:'application/x-usd-udim-probe'}})};
+    assert.equal((await vm.runInContext('cacheFirst(event)',context)).status,404);
+  }
+  await load('HEAD');
+  await load('HEAD');
+  await load('GET');
+  now = 61000;
+  await load('HEAD');
+  assert.deepEqual(methods, ['HEAD', 'GET', 'HEAD']);
 });

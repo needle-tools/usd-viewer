@@ -43,10 +43,10 @@ export function createDownloadProgress({getHost,onUpdate = () => {},now} = {}) {
       return;
     }
     root.dataset.state=snapshot.active?'active':snapshot.failed?'error':'done';
-    const title=snapshot.active?`Downloading ${snapshot.active} ${snapshot.active===1?'file':'files'}`:snapshot.failed?'Download failed':'Downloads complete';
+    const title=snapshot.active?`Loading ${snapshot.active} ${snapshot.active===1?'file':'files'}`:snapshot.failed?'Download failed':'Files loaded';
     if(heading.textContent!==title)heading.textContent=title;toggle.setAttribute('aria-label',title);
     root.title=snapshot.files.filter(file=>file.state!=='done').map(file=>file.url.split('/').pop()).join('\n');
-    amount.textContent=snapshot.total==null?`${formatBytes(snapshot.loaded)} downloaded`:downloadAmount(snapshot);count.textContent=`${snapshot.completed} / ${snapshot.files.length} ${snapshot.files.length===1?'file':'files'}`;
+    amount.textContent=snapshot.total==null?`${formatBytes(snapshot.loaded)} read`:downloadAmount(snapshot);count.textContent=`${snapshot.completed} / ${snapshot.files.length} ${snapshot.files.length===1?'file':'files'}`;
     setBar(bar,snapshot.failed?null:snapshot.ratio);
     timing.textContent=[`${Math.floor(snapshot.elapsed)} s elapsed`,snapshot.rate>0?`${formatBytes(snapshot.rate)}/s`:snapshot.active?snapshot.loaded?'Waiting…':'Connecting…':'',snapshot.active?(formatEta(snapshot.eta)||'Time left unknown'):'',snapshot.unknown?`${snapshot.unknown} ${snapshot.unknown===1?'size':'sizes'} unknown`:''].filter(Boolean).join(' · ');
     const visible=new Set();

@@ -1,8 +1,39 @@
 import {readStageAsset, stageResources} from './usd/scene/sources.js';
 import {createStageSourcePaths} from './usd/scene/source-paths.js';
 
+/** Names discovered by the resolver belong to the project, even when a
+ * different layer becomes its root. This index holds URLs, never response bodies. */
+export function createRemoteFileProject(rootUrl) {
+  const paths = createStageSourcePaths(rootUrl);
+  const urls = new Set([rootUrl]);
+  return {id:rootUrl, urls, path:url => paths.path(url)};
+}
+
+export function createLoadingFileInventory(project, rootUrl, files = [], catalogUrls = []) {
+  const requested = new Set();
+  if (project) for (const url of catalogUrls) project.urls.add(new URL(url, location.href).href);
+  return {
+    discover(transfers) {
+      if (!project) return false;
+      const before = requested.size;
+      for (const {url, state} of transfers) {
+        if (state === 'error' || !/^https?:\/\//.test(url)) continue;
+        requested.add(url);
+        project.urls.add(url);
+      }
+      return requested.size !== before;
+    },
+    rows() {
+      if (project) return Array.from(project.urls, url => ({
+        path:project.path(url), root:url === rootUrl, referenced:requested.has(url),
+      }));
+      return files.map(file => ({path:(file.path || file.name).replace(/^\/+/, ''), root:file === files[0]}));
+    },
+  };
+}
+
 /** File inventory for Files. Retain the original File or URL for opening a stage from the tree. */
-export function createSourceFiles({files = [], asset, handle, usd}) {
+export function createSourceFiles({files = [], asset, handle, usd, project, rootUrl}) {
   const entries = new Map();
   const sourcePaths = handle?.sourcePaths;
   const uploadPaths = files.length ? createStageSourcePaths('/' + (files[0].path || files[0].name).replace(/^\/+/, '')) : null;
@@ -30,15 +61,22 @@ export function createSourceFiles({files = [], asset, handle, usd}) {
     return response.blob();
   }
   const describe=entry=>({...entry, read:signal=>read(entry,signal),canOpenAsRoot:/\.(?:usd[acz]?|usdz)(?:[?#]|$)/i.test(entry.path)});
-  const getFiles=({includeResources = true} = {}) => {
+  const getFiles=({includeResources = true, includeProject = false} = {}) => {
     const current = new Map(entries);
+    if (includeProject && project && sourcePaths) for (const url of project.urls) {
+      const path = sourcePaths.path(url);
+      if (!current.has(path)) current.set(path, {path, url});
+    }
     if (includeResources && handle) for (const path of stageResources(handle.scene, sourcePaths)) {
       current.set(path,{...current.get(path),path,loaded:true});
     }
     return [...current.values()].map(describe);
   };
   // Map a stage-relative dependency back into the folder supplied by the user.
-  getFiles.projectPath = uploadPaths?.resolve;
+  getFiles.projectPath = uploadPaths?.resolve || (project && (path => {
+    const url = entries.get(path)?.url || new URL(path, rootUrl).href;
+    return project.path(url);
+  }));
   // Explicit source navigation can request a dependency not yet loaded by Hydra.
   getFiles.resolve=identifier=>{const path=sourcePaths ? sourcePaths.path(identifier) : identifier;
     const entry={path,identifier:path,...(/^https?:\/\//i.test(identifier)?{url:identifier}:{})};add(entry);return describe(entry);};

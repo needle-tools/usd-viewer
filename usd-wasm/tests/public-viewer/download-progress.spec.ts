@@ -27,7 +27,7 @@ test('concurrent download rows expose totals, percentages and ETA in both themes
     await panel.screenshot({path:info.outputPath(`downloads-${theme}.png`)});
     expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   }
-  const toggle=panel.getByRole('button',{name:'Downloading 3 files'});await toggle.click();
+  const toggle=panel.getByRole('button',{name:'Loading 3 files'});await toggle.click();
   await expect(files.first()).toBeVisible();await toggle.click();await expect(files.first()).toBeHidden();await toggle.click();
   await page.evaluate(()=>(window as any).testDownloads.update({url:'https://assets.test/extra-texture.png',state:'progress',loaded:500000,total:0}));
   await expect(panel).toContainText('1 size unknown');await expect(panel.locator(':scope > progress')).not.toHaveAttribute('value');

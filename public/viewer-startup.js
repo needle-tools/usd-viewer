@@ -8,8 +8,9 @@ import {createDownloadProgress} from './viewer-download-progress.js';
 export const assetDownloads = createDownloadProgress({
   getHost: () => window.usdWorkbench?.viewport,
   onUpdate(snapshot,runtime) {
+    window.usdWorkbench?.code.updateLoadingFiles(snapshot.files);
     if (runtime) return;
-    window.updateLoadingOverlayProgress?.(snapshot.active ? {text:`Downloading ${snapshot.active} ${snapshot.active===1?'file':'files'}${snapshot.ratio==null?'':` ${Math.floor(snapshot.ratio*100)}%`}`} : null);
+    window.updateLoadingOverlayProgress?.(snapshot.active ? {text:`Loading ${snapshot.active} ${snapshot.active===1?'file':'files'}${snapshot.ratio==null?'':` ${Math.floor(snapshot.ratio*100)}%`}`} : null);
     window.usdStagePanel?.refreshInfoFiles?.();
   },
 });
@@ -63,8 +64,8 @@ const runtimeOptions = {
 const viewerMemory=createViewerMemory();
 if(viewerMemory)runtimeOptions.wasmMemory=viewerMemory;
 // Dedicated workers inherit their owner's controller at creation. For remote
-// SimReady composition, establish it before starting the native worker pool.
-export const viewerUsdReady = simreadyLocation(file) && window.__usdViewerAssetCacheMode
+// composition, establish it before starting the native worker pool.
+export const viewerUsdReady = window.__usdViewerAssetCacheMode
   ? Promise.resolve(window.__usdViewerAssetCacheReady).then(()=>getUsdModule(runtimeOptions))
   : getUsdModule(runtimeOptions);
 // Keep the shared panel on initialization until the module can open a stage.

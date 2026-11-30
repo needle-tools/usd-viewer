@@ -273,22 +273,26 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }
   let visibleSessionLayers = new Set(), layerRead = 0;
   function rebuildSources() {
-    const files = binding?.getFiles?.({includeResources:visible()}) || [];
+    const files = binding?.getFiles?.({includeResources:visible(), includeProject:true}) || [];
     sources = [];
     if (binding?.example) sources.push({kind:'example',label:binding.example.title,path:binding.example.path || 'examples.js',language:'javascript',read:()=>drafts.get(contextKey()+'|example')??binding.example.code});
     let layers = [];
     try { if (binding?.stage) layers = stageLayers(binding.stage); } catch (error) { console.warn('Files pane could not list layers',error); }
     const paths = binding?.handle?.sourcePaths;
+    const filesByPath = new Map(files.map(file => [file.path, file]));
     const usedFiles = new Set();
     for (const layer of layers) {
       if (layer.role === 'session' && !visibleSessionLayers.has(layer.identifier)) continue;
       const path = layer.role === 'session' ? layer.displayName : paths ? paths.path(layer.identifier) : layer.identifier;
-      const file = layer.role !== 'session' && files.find(file => paths ? file.path === path : matches(layer.identifier,file.path) || matches(layer.realPath,file.path));
+      const file = layer.role !== 'session' && (paths ? filesByPath.get(path) : files.find(file => matches(layer.identifier,file.path) || matches(layer.realPath,file.path)));
       if (file) usedFiles.add(file);
       sources.push({...file,kind:'layer',role:layer.role,identifier:layer.identifier,path:file?.path || path,label:layer.role === 'session' ? layer.displayName : basename(path),language:'usda',canOpenAsRoot:layer.role !== 'session' && /\.usd[acz]?(?:[?#]|$)/i.test(path),read:signal=>exportLayer(layer.identifier,layer.role,signal)});
     }
+    const listed = new Set(sources.map(source => canonical(source.path)));
     for (const file of files) {
-      if (usedFiles.has(file) || sources.some(source=>canonical(source.path) === canonical(file.path))) continue;
+      const key = canonical(file.path);
+      if (usedFiles.has(file) || listed.has(key)) continue;
+      listed.add(key);
       const layer = ['usd','usda','usdc','usdz'].includes(extension(file.path));
       sources.push({...file,kind:'file',role:'file',label:basename(file.path),language:layer?'usda':language(file.path),
         read:layer && binding?.usd ? signal=>exportLayer(file.identifier || file.url || file.path,undefined,signal) : signal=>file.read(signal)});
@@ -320,9 +324,9 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function resolveSelection() {
     if (sources.some(source=>sourceKey(source) === selected)) return selected;
     let match;
-    if (binding?.projectId && binding.projectId === saved.projectId)
+    if (saved.role === 'root') match = sources.find(source => source.role === 'root');
+    if (!match && binding?.projectId && binding.projectId === saved.projectId)
       match = sources.find(source=>source.browserPath === saved.path);
-    if (!match && saved.role === 'root') match = sources.find(source=>source.role === 'root');
     if (match) return sourceKey(match);
     if (saved.kind === 'example') match = sources.find(source=>source.kind === 'example');
     else if (saved.kind === 'file') match = sources.find(source=>source.kind === 'file' && canonical(source.path) === saved.path);
@@ -414,7 +418,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     const filtered = query || preferences.referencedOnly || preferences.loadableOnly;
     const model = {dirs:new Map(),files:[]};
     for (const source of sources) {
-      const matches = (!preferences.referencedOnly || (source.role !== 'session' && !!sourceState(source)))
+      const matches = (!preferences.referencedOnly || source.referenced || (source.role !== 'session' && !!sourceState(source)))
         && (!preferences.loadableOnly || source.canOpenAsRoot)
         && (!query || `${source.browserPath} ${source.label}`.toLocaleLowerCase().includes(query));
       let parts = source.role === 'session' ? [source.label] : source.browserPath.split('/'), node = model, path = '';
@@ -510,7 +514,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     else if(target)revealDefinition(target);
     return true;
   }
-  function choose(key){if(!sources.some(source=>sourceKey(source)===key))return false;void chooseSource(key);return true;}
+  function choose(key){if(root.hasAttribute('data-loading-files'))return false;if(!sources.some(source=>sourceKey(source)===key))return false;void chooseSource(key);return true;}
   async function replaySource(direction){
     const at=historyIndex+direction;if(at<0||at>=sourceHistory.length)return;
     rememberSource();historyIndex=at;const entry=sourceHistory[at];await chooseSource(entry.key,{record:false,position:entry});
@@ -641,7 +645,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }
   async function render() {
     clearTimeout(timer); timer = undefined; firstNotice = 0;
-    if (disposed || root.inert) return;
+    if (disposed || root.inert || root.hasAttribute('data-loading-files')) return;
     const current = ++token, bound = binding;
     readAbort?.abort(); readAbort = new AbortController();
     const {signal} = readAbort;
@@ -755,7 +759,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   function measureSplit() {
     const styles = root.ownerDocument.defaultView.getComputedStyle(root), token = (name,fallback)=>parseFloat(styles.getPropertyValue(name)) || fallback;
     const width = root.clientWidth, wide = width >= token('--usd-code-sidebar-breakpoint',480);
-    root.dataset.sidebar = String(wide); browser.hidden = divider.hidden = !wide;
+    root.dataset.sidebar = String(wide); divider.hidden = !wide; browser.hidden = !wide && !root.hasAttribute('data-loading-files');
     const available = width - token('--usd-splitter-size',5), min = token('--usd-code-files-min-width',144), max = Math.max(min,available-token('--usd-code-reader-min-width',240));
     const pixels = Math.max(min,Math.min(max,fileWidth ?? token('--usd-code-files-width',180)));
     root.style.setProperty('--usd-code-current-files-width',`${pixels}px`); layout = {wide,min,max,pixels};
@@ -804,10 +808,23 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
   }); resize.observe(root);
   measureSplit(); rebuildSources(); empty.hidden = !!sources.length; view.hidden = !sources.length; preview.hidden = true;
   return {
+    showLoadingFiles(inventory) {
+      // Keep the old document and tree painted during a stage replacement.
+      if (binding || root.dataset.stageRetired !== undefined) return;
+      sources = inventory.rows().map(({path, root: isRoot, referenced}) => ({
+        kind:'file', path, browserPath:path, label:basename(path), language:language(path),
+        role:isRoot ? 'root' : 'file', referenced, canOpenAsRoot:/\.usd[acz]?$/i.test(path),
+      }));
+      root.dataset.loadingFiles = '';
+      browser.hidden = false;
+      rebuildTree();
+    },
     finishReplacement() { if (root.inert) this.show(null); },
     show(next, retain = false) {
       if (disposed) return;
-      if (!root.inert) saveFiles();
+      if (!root.inert && !root.hasAttribute('data-loading-files')) saveFiles();
+      delete root.dataset.loadingFiles;
+      browser.hidden = !layout.wide;
       unbind();
       if (!next && retain && (sources.length || root.inert)) {
         root.inert = true;

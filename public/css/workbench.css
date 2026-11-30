@@ -518,6 +518,8 @@ body.usd-product ::-webkit-scrollbar-thumb { background: var(--usd-scrollbar-col
 .usd-code-reader { position:relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .usd-code-browser { display: flex; flex: 0 0 var(--usd-code-current-files-width,var(--usd-code-files-width)); flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .usd-code-browser[hidden], .usd-code-divider[hidden], .usd-code-array-sidebar[hidden] { display: none; }
+.usd-code[data-loading-files] .usd-code-browser { display: flex; flex: 1; }
+.usd-code[data-loading-files] :is(.usd-code-reader,.usd-code-divider) { display: none; }
 .usd-code-filters { display: flex; align-items: center; gap: var(--usd-space-half); margin: var(--usd-space-field); }
 .usd-code-filter { flex: 1; min-width: 0; }
 .usd-code-files { flex: 1; min-height: 0; overflow: auto; padding: var(--usd-space-half); }
