@@ -15,7 +15,7 @@ export function readTextureSamples(image, options) {
     canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
     canvas.width = image.width;
     canvas.height = image.height;
-    context = canvas.getContext('2d');
+    context = canvas.getContext('2d', {willReadFrequently: true});
     context.drawImage(image, 0, 0);
     imageData = context.getImageData(0, 0, image.width, image.height);
     pixels = imageData.data;
@@ -26,6 +26,25 @@ export function readTextureSamples(image, options) {
     throw new Error('Unsupported USD texture channel layout.');
   }
   return { pixels, canvas, context, imageData, count, components };
+}
+
+// Three reads opacity from the green channel. Compositing a white silhouette
+// over black gives RGB = source alpha, without a synchronous GPU readback.
+export function alphaMaskImage(image) {
+  if (!image?.width || !image.height || image.data || typeof document === 'undefined') return;
+  const canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.drawImage(image, 0, 0);
+  context.globalCompositeOperation = 'source-in';
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'destination-over';
+  context.fillStyle = 'black';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 export function remapTextureSamples(image, channel, target, transform, options = {}) {

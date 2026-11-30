@@ -138,13 +138,14 @@ export function readStageLayerBytes(handle, usd, identifier, options = {}) {
  * @returns {string[]}
  */
 export function stageResources(root, sourcePaths) {
-  const paths = new Set();
+  const paths = new Set(), materials = new Set();
   root?.traverse(object => {
-    for (const material of [object.material].flat()) if (material) {
+    for (const material of [object.material].flat()) if (material && !materials.has(material)) {
+      materials.add(material);
       for (const value of Object.values(material)) {
-        if (value?.isTexture && value.name && !value.name.startsWith('blob:')) paths.add(sourcePaths ? sourcePaths.path(value.name) : value.name);
+        if (value?.isTexture && value.name && !value.name.startsWith('blob:')) paths.add(value.name);
       }
     }
   });
-  return [...paths];
+  return sourcePaths ? [...new Set(Array.from(paths, path => sourcePaths.path(path)))] : [...paths];
 }

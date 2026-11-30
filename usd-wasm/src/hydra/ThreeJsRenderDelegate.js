@@ -5,7 +5,7 @@ import { HydraStroke } from './HydraStroke.js';
 import { HydraNurbsPatch } from './HydraNurbsPatch.js';
 import { mdlToPreview } from './mdlPreview.js';
 import { configurePreviewPrimvars, installPreviewPrimvarShader, preparePreviewPrimvars, getInstancePrimvar, updateInstancePrimvars, configureMaterialXPrimvars, prepareMaterialXPrimvars, prepareUvSets } from './materialPrimvars.js';
-import { remapNormalTextureSamples, remapTextureSamples, padImageWithBlackBorder } from './textureChannels.js';
+import { alphaMaskImage, remapNormalTextureSamples, remapTextureSamples, padImageWithBlackBorder } from './textureChannels.js';
 import { createEncodedPng, decodeEncodedTexture, getEncodedImage } from './encodedTexture.js';
 import { textureFileType, imageEncoding, stripImageColorMetadata, flipRows } from './textureFileType.js';
 import { resolveColorSpace, colorToLinearRec709, convertTextureColorSpace } from './colorSpaces.js';
@@ -3001,7 +3001,8 @@ class HydraMaterial {
           if (target !== undefined && (channel !== ['r', 'g', 'b', 'a'][target] || node.sampleTransform || (!texture.isCompressedTexture && texture.format !== RGBAFormat))) {
             // A clone initially shares its Source with the cached texture. Replacing
             // source avoids corrupting other maps that use a different channel.
-            cloned.source = new THREE.Source(remapTextureSamples(texture.image, channel, target, node.sampleTransform,
+            const mask = slot === 'alphaMap' && channel === 'a' && !node.sampleTransform ? alphaMaskImage(texture.image) : undefined;
+            cloned.source = new THREE.Source(mask || remapTextureSamples(texture.image, channel, target, node.sampleTransform,
               { type: texture.type, format: texture.format }));
           }
           if (slot === 'normalMap' && (node.identifier === 'UsdUVTexture' || node.scale || node.bias)) {

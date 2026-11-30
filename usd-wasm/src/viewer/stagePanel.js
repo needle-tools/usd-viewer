@@ -344,7 +344,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     // A tabular-numeral variant can make CSSOM's font shorthand empty. Compose
     // the canvas font explicitly so column widths still use the rendered face.
     measure.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
-    const width=Math.ceil(info.prims.reduce((width,prim)=>Math.max(width,measure.measureText(prim.type).width),measure.measureText('Type').width))+(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0)+2;
+    const types = new Set(['Type', ...info.prims.map(prim => prim.type)]);
+    const width=Math.ceil(Math.max(...Array.from(types, type => measure.measureText(type).width)))+(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0)+2;
     hierarchy.style.setProperty('--usd-tree-type-width',`${width}px`);
   }
   document.fonts?.ready.then(()=>{if(!disposed)fitTypes();});

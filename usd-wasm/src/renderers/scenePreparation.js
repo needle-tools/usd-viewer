@@ -1,4 +1,4 @@
-import { Frustum, Matrix4 } from 'three';
+import { Frustum, Group, Matrix4 } from 'three';
 
 function matches(object, entry) {
   if (!entry || entry.geometry !== object.geometry || entry.material !== object.material) return false;
@@ -6,6 +6,16 @@ function matches(object, entry) {
   if (!Array.isArray(material)) return entry.version === material.version;
   return material.length === entry.parts.length &&
     material.every((part, i) => entry.parts[i] === part && entry.versions[i] === part?.version);
+}
+
+// Preparing a leaf against its target scene preserves lighting, but cannot
+// reconstruct a clipping group that lives above it in the real scene graph.
+function canPrepareLeaf(object) {
+  if (object.children.length) return false;
+  for (let parent = object.parent; parent; parent = parent.parent) {
+    if (parent.isClippingGroup) return false;
+  }
+  return true;
 }
 
 // Preparation is a scheduling hint. Three still validates and draws every
@@ -38,11 +48,22 @@ export function createScenePreparation(scene) {
     // When a camera move reveals one leaf, leave the already prepared room
     // alone. Subtrees with clipping groups require the full hierarchy.
     const leaf = cold.length === 1 && !changed ? cold[0] : null;
-    let scoped = leaf && !leaf.children.length;
-    for (let parent = leaf?.parent; scoped && parent; parent = parent.parent) {
-      if (parent.isClippingGroup) scoped = false;
-    }
-    await compile(scoped ? leaf : scene);
+    // compileAsync waits for GPU pipelines asynchronously, but builds their
+    // shader graphs on the UI thread. Yield between batches on a large first draw.
+    if (cold.length > 24 && cold.every(canPrepareLeaf)) {
+      const batch = new Group();
+      batch.matrixWorldAutoUpdate = false;
+      for (let first = 0; first < cold.length; first += 24) {
+        // Non-owning selection: the objects retain their actual scene parents,
+        // world transforms and the lighting of compileAsync's targetScene.
+        batch.children = cold.slice(first, first + 24);
+        await compile(batch);
+        if (first + 24 < cold.length) {
+          if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+          else await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+    } else await compile(leaf && canPrepareLeaf(leaf) ? leaf : scene);
     if (changed) {
       state = {lighting, environment: scene.environment, override: scene.overrideMaterial, objects: new WeakMap()};
       passes.set(pass, state);
