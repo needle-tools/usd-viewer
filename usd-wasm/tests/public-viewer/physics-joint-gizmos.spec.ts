@@ -14,8 +14,11 @@ for (const viewer of ['three', 'needle']) test(`${viewer}: glasses with a misali
     await page.evaluate(() => (window as any).usdWorkbench.openPanel('simulation'));
     await page.locator('#usd-physics-controls').getByRole('button', {name: 'Interact', exact: true}).click();
     await expect(page.locator('#usd-physics-controls').getByRole('button', {name: 'Interact', exact: true})).toHaveAttribute('aria-pressed', 'true');
-    const warning = page.locator('#usd-physics-controls [data-warning]');
-    await expect(warning).toHaveAttribute('title', /joint_lenses.*preserves its rest offset/);
+    const adaptations = await page.evaluate(() => (window as any).usdPhysics.simulation.adaptations);
+    expect(adaptations).toEqual(expect.arrayContaining([expect.objectContaining({
+        path: expect.stringMatching(/joint_lenses/),
+        reason: expect.stringContaining('rest-frame offset'),
+    })]));
     const slider = page.getByRole('slider', {name: `Joint ${hinge}`, exact: true});
     await expect(slider).toBeEnabled();
     const point = await page.evaluate(async () => {
