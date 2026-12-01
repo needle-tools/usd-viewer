@@ -15,7 +15,7 @@ For commercial use of the source code, please contact [hi@needle.tools](mailto:h
 ## Features
 
 - Load USD, USDA, USDC, USDZ, and glTF/GLB assets in the browser.
-- Load folders or multiple dropped files so USD references, payloads, textures, and nested packages can resolve together.
+- Open ZIP archives, folders, or multiple dropped files so USD references, payloads, textures, and nested packages can resolve together.
 - Render OpenUSD composition through Hydra, including variants, payloads, visibility, purpose filtering, native instances, PointInstancer prims, cameras, and USD Lux lights.
 - Use OpenSubdiv, Adobe `usdGltf` with Draco-compressed glTF/GLB import, native `usdDraco` payloads, and Hydra-provided MaterialX documents in the OpenUSD 26.11.1 wasm bundle.
 - Render meshes, Gaussian particle fields and bounded volumes together with WebGPURenderer. Choose Basic, Beauty or MuTracer path tracing; MuTracer loads when selected.

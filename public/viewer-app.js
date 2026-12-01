@@ -653,12 +653,16 @@ onDomReady(function() {
   const loadErrorDismiss = document.getElementById('load-error-dismiss');
   if (loadErrorDismiss) loadErrorDismiss.addEventListener('click', () => window.hideLoadError());
 
-  // Cancel genuinely stops loading: the USD WASM driver has no abort API, so the
-  // only reliable way to interrupt an in-flight load is to reload into the empty
-  // (no-file) state.
+  // Archive extraction can be cancelled before it reaches the USD WASM driver.
   const loadingCancelBtn = document.getElementById('loading-cancel-btn');
   if (loadingCancelBtn) {
     loadingCancelBtn.addEventListener('click', function() {
+      if (openingArchive) {
+        openingArchive.abort();
+        window.hideLoadingOverlay?.();
+        return;
+      }
+      // The USD WASM driver has no abort API.
       window.location.href = '?file=';
     });
   }
@@ -824,6 +828,7 @@ var timeout = 40;
 var endTimeCode = 1;
 var ready = false;
 var loadGeneration = 0;
+let openingArchive;
 var currentHydraHandle = null;
 var pendingHydraFiles = [];
 var lastAnimationTimeSeconds = performance.now() / 1000;
@@ -1791,6 +1796,7 @@ async function showUsdVariants(stage, handle) {
 }
 
 async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = false, preserveView = false, replacing = false } = {}) {
+  openingArchive?.abort();
   if (!preserveStartupPackage) {
     reloadView = preserveView ? captureView() : undefined;
     startupPackageAbort.abort();
@@ -5048,9 +5054,9 @@ function projectNavigationUrl(targetParams) {
   return url;
 }
 
-async function reopenLocalFiles(files) {
+async function reopenLocalFiles(files, usdLocalRoot) {
   const usdLocalProject = await saveLocalProject(files);
-  history.pushState({usdLocalProject}, '', projectNavigationUrl([]));
+  history.pushState({usdLocalProject, usdLocalRoot}, '', projectNavigationUrl([]));
   location.reload();
 }
 
@@ -5130,6 +5136,38 @@ async function readDirectory(directory) {
  * @param {FileSystemEntry[]} entries
  */
 async function handleFilesystemEntries(entries, restore) {
+  openingArchive?.abort();
+  const isArchive = entry => entry?.isFile && /\.zip$/i.test(entry.name);
+  const archives = entries.filter(isArchive);
+  if (archives.length) {
+    const opening = new AbortController();
+    openingArchive = opening;
+    window.showLoadingOverlay?.(archives[0].name);
+    try {
+      const expanded = [];
+      for (const entry of entries) {
+        if (!isArchive(entry)) {
+          expanded.push(entry);
+          continue;
+        }
+        const archive = await getFile(entry);
+        opening.signal.throwIfAborted();
+        const files = await unpackDroppedZip(archive, opening.signal);
+        const prefix = entries.length === 1 ? '' : (entry.fullPath || '/' + entry.name).slice(0, -4);
+        for (const {file, path} of files) expanded.push(droppedFileToEntry(file, prefix + '/' + path));
+      }
+      entries = expanded;
+    } catch (error) {
+      if (!opening.signal.aborted) {
+        window.hideLoadingOverlay?.();
+        window.showLoadError?.(error.message || 'Could not open the ZIP archive.');
+      }
+      return;
+    } finally {
+      if (openingArchive === opening) openingArchive = undefined;
+    }
+  }
+
   /** @type {FileSystemEntry[]} */
   const allFiles = [];
   const fileIgnoreList = [
@@ -5167,11 +5205,6 @@ async function handleFilesystemEntries(entries, restore) {
     }
   }
 
-  if (museumProject && allFiles.length) {
-    const files = await Promise.all(allFiles.map(async entry => ({path: entry.fullPath, file: await getFile(entry)})));
-    return reopenLocalFiles(files);
-  }
-
   // determine which of these is likely the root file
   let rootFileCandidates = [];
   let usdaCandidates = [];
@@ -5204,31 +5237,19 @@ async function handleFilesystemEntries(entries, restore) {
     }
   }
 
-  let rootFile = undefined;
-
-  // if there's multiple, use the first usda
-  if (rootFileCandidates.length > 1) {
-    if (usdaCandidates.length > 0) {
-      rootFile = usdaCandidates[0];
-    }
-    else {
-      rootFile = rootFileCandidates[0];
-    }
+  // Archive roots commonly use .usd with deeper .usda payloads and materials.
+  let rootFile = (archives.length ? rootFileCandidates[0] : usdaCandidates[0] || rootFileCandidates[0])
+    || materialXCandidates[0] || gltfCandidates[0];
+  if (archives.length && !rootFile) {
+    window.hideLoadingOverlay?.();
+    window.showLoadError?.('The ZIP contains no supported scene files.');
+    return;
   }
-  else {
-    // find the first usda file
-    for (const file of allFiles) {
-      if(isUsdFileName(file.name)) {
-        rootFile = file;
-        break;
-      }
-    }
+  if (museumProject && allFiles.length) {
+    const files = await Promise.all(allFiles.map(async entry => ({path: entry.fullPath, file: await getFile(entry)})));
+    return reopenLocalFiles(files, rootFile?.fullPath.replace(/^\/+/, ''));
   }
-
-  if (!rootFile && allFiles.length > 0) {
-    // Prefer generated-preview roots before falling back to the first sidecar.
-    rootFile = materialXCandidates[0] || gltfCandidates[0] || allFiles[0];
-  }
+  rootFile ||= allFiles[0];
 
   // TODO if there are still multiple candidates we should ask the user which one to use
   console.log("Assuming this is the root file: " + rootFile?.name); // + ". Total: " + allFiles.length, allFiles.map(f => f.fullPath).join('\n'));
@@ -5345,6 +5366,24 @@ async function handleFilesystemEntries(entries, restore) {
       await loadFile(resolvedRoot, true, rootFile.fullPath, {restore});
     }
   }
+}
+
+function unpackDroppedZip(archive, signal) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./viewer-zip.worker.js', import.meta.url), {type: 'module'});
+    const finish = (error, files) => {
+      worker.terminate();
+      signal.removeEventListener('abort', abort);
+      if (error) reject(error);
+      else resolve(files);
+    };
+    const abort = () => finish(signal.reason);
+    signal.addEventListener('abort', abort, {once: true});
+    worker.onmessage = ({data}) => finish(data.error ? new Error(data.error) : null, data.files);
+    worker.onerror = () => finish(new Error('Could not read the ZIP archive.'));
+    try { worker.postMessage(archive); }
+    catch (error) { finish(error); }
+  });
 }
 
 /**

@@ -79,9 +79,9 @@ export async function mountWorkbench() {
   const feedback = document.querySelector('#feedback-link');
   feedback?.classList.add('header-tool-button');
   commandIcon(share,'share'); commandIcon(about,'info'); if(feedback)commandIcon(feedback,'chat_bubble');
-  const input = element('input'); input.type = 'file'; input.multiple = true; input.accept = '.usd,.usda,.usdc,.usdz,.gltf,.glb'; input.hidden = true;
+  const input = element('input'); input.type = 'file'; input.multiple = true; input.accept = '.usd,.usda,.usdc,.usdz,.zip,.gltf,.glb'; input.hidden = true;
   input.onchange = () => { if (!input.files.length) return; const data = new DataTransfer(); for (const file of input.files) data.items.add(file); window.dispatchEvent(new DragEvent('drop', { dataTransfer: data, cancelable: true })); input.value = ''; };
-  const open = button('Open…', () => input.click(), 'Open a USD, USDZ or glTF file'); open.disabled = input.disabled = true;
+  const open = button('Open…', () => input.click(), 'Open a USD, USDZ, ZIP or glTF file'); open.disabled = input.disabled = true;
   const menus = [], menuUpdates = new Map();
   let downloadControl, downloadSource = null;
   function openMenu(disclosure) {
