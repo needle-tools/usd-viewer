@@ -2937,6 +2937,15 @@ class HydraMaterial {
     const specularWorkflow = !!HydraMaterial.parameterValue(mainMaterial.useSpecularWorkflow);
     if (slot === 'specularColorMap' && !specularWorkflow) return;
     if (slot === 'metalnessMap' && specularWorkflow) return;
+    if (node.identifier === 'UsdUVTexture') {
+      // Fallback values are already linear. Apply the same scale and bias as
+      // a decoded sample, then read the output connected to the surface.
+      const fallback = Array.isArray(node.fallback) ? node.fallback : [0, 0, 0, 1];
+      const rgba = fallback.map((value, i) =>
+        value * (node.scale?.[i] ?? 1) + (node.bias?.[i] ?? 0));
+      const channel = {r: 0, g: 1, b: 2, a: 3}[connection.inputName];
+      connection.fallback = connection.inputName === 'rgb' ? rgba.slice(0, 3) : rgba[channel];
+    }
     const file = this._resolveMaterialTexturePath(node.resolvedPath || node.resolvedUrl || node.file);
     if (!file) return;
     try {

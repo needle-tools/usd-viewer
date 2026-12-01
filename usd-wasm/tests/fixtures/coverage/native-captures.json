@@ -2077,6 +2077,45 @@
       ],
       "image": "thumbnails/lesson-velocity-motion.png",
       "sha256": "bfd5f3ccb71651ecb624e4c768aacfb88b3cbe1ac916d49000f8e01a1dff8a66"
+    },
+    {
+      "id": "textures-udim-kiln-tiles",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/textures-udim-kiln-tiles.png",
+      "sha256": "1804539752c07135322fd34187e129665b417917123674d5a52c52bbbee82de2"
+    },
+    {
+      "id": "textures-udim-night-signal",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/textures-udim-night-signal.png",
+      "sha256": "10fdefc842e962854e191d073c380ddd7a82d5c2fecbf9f4ea0ecb0c235f1012"
+    },
+    {
+      "id": "textures-udim-enamel-repair",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/textures-udim-enamel-repair.png",
+      "sha256": "65a570498f452e7da1a88d1e306a2d816df9bdc3d46ca846182a65537507b4e4"
     }
   ]
 }

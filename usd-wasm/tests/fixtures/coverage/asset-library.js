@@ -4366,6 +4366,77 @@ export const coverageAssetLibrary = [
     "thumbnail": "thumbnails/textures-exr-neon.png"
   },
   {
+    "id": "textures-udim-kiln-tiles",
+    "label": "Kiln Tiles",
+    "group": "UDIM Textures",
+    "root": "coverage/textures/udim/kiln/kiln-tiles.usda",
+    "files": [
+      "coverage/textures/udim/kiln/kiln-tiles.usda",
+      "coverage/textures/udim/kiln/tiles/glaze.1001.png",
+      "coverage/textures/udim/kiln/tiles/glaze.1002.png",
+      "coverage/textures/udim/kiln/tiles/glaze.1011.png",
+      "coverage/textures/udim/kiln/tiles/glaze.1012.png"
+    ],
+    "description": "A four-tile ceramic panel with numbered designs that expose UV rotation and row order.",
+    "initialCamera": "/World/Camera",
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "features": [
+      "UDIM",
+      "UsdUVTexture",
+      "face-varying primvars"
+    ],
+    "thumbnail": "thumbnails/textures-udim-kiln-tiles.png"
+  },
+  {
+    "id": "textures-udim-night-signal",
+    "label": "Night Signal",
+    "group": "UDIM Textures",
+    "root": "coverage/textures/udim/signal/night-signal.usda",
+    "files": [
+      "coverage/textures/udim/signal/look/scan.usda",
+      "coverage/textures/udim/signal/look/tiles/scan.1002.png",
+      "coverage/textures/udim/signal/look/tiles/scan.1011.png",
+      "coverage/textures/udim/signal/look/tiles/scan.1013.png",
+      "coverage/textures/udim/signal/night-signal.usda"
+    ],
+    "description": "A radio console with a sparse UDIM pattern and tile paths anchored to a look sublayer.",
+    "initialCamera": "/World/Camera",
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "features": [
+      "UDIM",
+      "sparse UDIM",
+      "relative asset paths",
+      "sublayers"
+    ],
+    "thumbnail": "thumbnails/textures-udim-night-signal.png"
+  },
+  {
+    "id": "textures-udim-enamel-repair",
+    "label": "Enamel Repair",
+    "group": "UDIM Textures",
+    "root": "coverage/textures/udim/repair/enamel-repair.usda",
+    "files": [
+      "coverage/textures/udim/repair/enamel-repair.usda",
+      "coverage/textures/udim/repair/tiles/enamel.1001.png",
+      "coverage/textures/udim/repair/tiles/enamel.1002.png",
+      "coverage/textures/udim/repair/tiles/relief.1001.png",
+      "coverage/textures/udim/repair/tiles/relief.1002.png"
+    ],
+    "description": "A finish sampler with tiled color and normal maps, plus a swatch whose image is intentionally unavailable.",
+    "initialCamera": "/World/Camera",
+    "scenePrimitiveLightIntensityScale": 1,
+    "environment": "none",
+    "features": [
+      "UDIM",
+      "tiled normal maps",
+      "texture fallback",
+      "USDZ export"
+    ],
+    "thumbnail": "thumbnails/textures-udim-enamel-repair.png"
+  },
+  {
     "id": "lesson-layer-strength",
     "label": "Which Opinion Wins?",
     "group": "USD Concepts",

@@ -1,0 +1,153 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+# Four numbered designs share one shader and one face-varying st primvar.
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 47
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ((0.96536, 0, -0.26091, 0), (-0.050105, 0.98139, -0.18539, 0), (0.25605, 0.19204, 0.9474, -0), (2, 1.5, 7.4, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        color3f inputs:color = (1, 0.94, 0.84)
+        float inputs:intensity = 2.3
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-28, -32, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "Fill"
+    {
+        color3f inputs:color = (0.72, 0.84, 1)
+        float inputs:intensity = 0.75
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (17, 26, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Scope "Looks"
+    {
+        def Material "Frame"
+        {
+            token outputs:surface.connect = </World/Looks/Frame/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.18, 0.09, 0.052)
+                float inputs:metallic = 0.08
+                float inputs:roughness = 0.38
+                token outputs:surface
+            }
+        }
+
+        def Material "Biscuit"
+        {
+            token outputs:surface.connect = </World/Looks/Biscuit/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.68, 0.49, 0.3)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.61
+                token outputs:surface
+            }
+        }
+
+        def Material "Backdrop"
+        {
+            token outputs:surface.connect = </World/Looks/Backdrop/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.3, 0.39, 0.39)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.9
+                token outputs:surface
+            }
+        }
+
+        def Material "GlazedPattern"
+        {
+            token outputs:surface.connect = </World/Looks/GlazedPattern/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:diffuseColor.connect = </World/Looks/GlazedPattern/Color.outputs:rgb>
+                float inputs:roughness = 0.43
+                token outputs:surface
+            }
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "st"
+                float2 outputs:result
+            }
+            def Shader "Color"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @tiles/glaze.<UDIM>.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float4 inputs:fallback = (0, 0, 0, 1)
+                float2 inputs:st.connect = </World/Looks/GlazedPattern/UV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+    }
+
+    def Cube "Backdrop" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Backdrop>
+        double3 xformOp:translate = (0, 0, -0.55)
+        float3 xformOp:scale = (20, 20, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Frame" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Frame>
+        double3 xformOp:translate = (0, 0, 0)
+        float3 xformOp:scale = (3.04, 3.04, 0.24)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Mount" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Biscuit>
+        double3 xformOp:translate = (0, 0, 0.12)
+        float3 xformOp:scale = (2.81, 2.81, 0.08)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Mesh "Glaze" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Looks/GlazedPattern>
+        int[] faceVertexCounts = [4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        point3f[] points = [(-1.325, -1.325, 0.18), (-0.035, -1.325, 0.18), (-0.035, -0.035, 0.18), (-1.325, -0.035, 0.18), (0.035, -1.325, 0.18), (1.325, -1.325, 0.18), (1.325, -0.035, 0.18), (0.035, -0.035, 0.18), (-1.325, 0.035, 0.18), (-0.035, 0.035, 0.18), (-0.035, 1.325, 0.18), (-1.325, 1.325, 0.18), (0.035, 0.035, 0.18), (1.325, 0.035, 0.18), (1.325, 1.325, 0.18), (0.035, 1.325, 0.18)]
+        texCoord2f[] primvars:st = [(0.004, 0.004), (0.996, 0.004), (0.996, 0.996), (0.004, 0.996), (1.004, 0.004), (1.996, 0.004), (1.996, 0.996), (1.004, 0.996), (0.004, 1.004), (0.996, 1.004), (0.996, 1.996), (0.004, 1.996), (1.004, 1.004), (1.996, 1.004), (1.996, 1.996), (1.004, 1.996)] (
+            interpolation = "faceVarying"
+        )
+    }
+}

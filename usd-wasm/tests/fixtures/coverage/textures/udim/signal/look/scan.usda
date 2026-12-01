@@ -1,0 +1,36 @@
+#usda 1.0
+
+over "World"
+{
+    over "Looks"
+    {
+        def Material "Scan"
+        {
+            token outputs:surface.connect = </World/Looks/Scan/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:diffuseColor.connect = </World/Looks/Scan/Color.outputs:rgb>
+                color3f inputs:emissiveColor.connect = </World/Looks/Scan/Color.outputs:rgb>
+                float inputs:roughness = 0.43
+                token outputs:surface
+            }
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "st"
+                float2 outputs:result
+            }
+            def Shader "Color"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @tiles/scan.<UDIM>.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float4 inputs:fallback = (0, 0, 0, 1)
+                float2 inputs:st.connect = </World/Looks/Scan/UV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+    }
+}

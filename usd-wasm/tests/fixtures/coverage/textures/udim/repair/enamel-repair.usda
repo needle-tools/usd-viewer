@@ -1,0 +1,268 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+# Two surviving color and normal tiles. The explicit third color file is intentionally absent.
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 47
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ((0.95378, -6.9389e-18, -0.30051, 0), (-0.065158, 0.97621, -0.20681, 0), (0.29336, 0.21683, 0.93109, -0), (2.3, 1.7, 7.3, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        color3f inputs:color = (1, 0.94, 0.84)
+        float inputs:intensity = 2.3
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-28, -32, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "Fill"
+    {
+        color3f inputs:color = (0.72, 0.84, 1)
+        float inputs:intensity = 0.75
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (17, 26, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Scope "Looks"
+    {
+        def Material "Tray"
+        {
+            token outputs:surface.connect = </World/Looks/Tray/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.12, 0.22, 0.21)
+                float inputs:metallic = 0.55
+                float inputs:roughness = 0.4
+                token outputs:surface
+            }
+        }
+
+        def Material "Inset"
+        {
+            token outputs:surface.connect = </World/Looks/Inset/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.72, 0.49, 0.24)
+                float inputs:metallic = 0.4
+                float inputs:roughness = 0.42
+                token outputs:surface
+            }
+        }
+
+        def Material "Backdrop"
+        {
+            token outputs:surface.connect = </World/Looks/Backdrop/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.32, 0.33, 0.23)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.8
+                token outputs:surface
+            }
+        }
+
+        def Material "Enamel"
+        {
+            token outputs:surface.connect = </World/Looks/Enamel/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                color3f inputs:diffuseColor.connect = </World/Looks/Enamel/Color.outputs:rgb>
+                normal3f inputs:normal.connect = </World/Looks/Enamel/Relief.outputs:rgb>
+                float inputs:roughness = 0.25
+                token outputs:surface
+            }
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "st"
+                float2 outputs:result
+            }
+            def Shader "Color"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @tiles/enamel.<UDIM>.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float4 inputs:fallback = (0, 0, 0, 1)
+                float2 inputs:st.connect = </World/Looks/Enamel/UV.outputs:result>
+                float3 outputs:rgb
+            }
+            def Shader "Relief"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @tiles/relief.<UDIM>.png@
+                token inputs:sourceColorSpace = "raw"
+                float4 inputs:scale = (2, 2, 2, 1)
+                float4 inputs:bias = (-1, -1, -1, 0)
+                float4 inputs:fallback = (0.5, 0.5, 1, 1)
+                float2 inputs:st.connect = </World/Looks/Enamel/UV.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "Replacement"
+        {
+            token outputs:surface.connect = </World/Looks/Replacement/Surface.outputs:surface>
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Looks/Replacement/Color.outputs:rgb>
+                float inputs:roughness.connect = </World/Looks/Replacement/Color.outputs:r>
+                token outputs:surface
+            }
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                string inputs:varname = "st"
+                float2 outputs:result
+            }
+            def Shader "Color"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @tiles/enamel.1003.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float4 inputs:fallback = (0.24, 0.055, 0.04, 1)
+                float4 inputs:scale = (2, 2, 2, 1)
+                float4 inputs:bias = (0.04, 0, 0, 0)
+                float2 inputs:st.connect = </World/Looks/Replacement/UV.outputs:result>
+                float outputs:r
+                float3 outputs:rgb
+            }
+        }
+    }
+
+    def Cube "Backdrop" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Backdrop>
+        double3 xformOp:translate = (0, 0, -0.58)
+        float3 xformOp:scale = (20, 20, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Tray" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Tray>
+        double3 xformOp:translate = (0, 0, 0)
+        float3 xformOp:scale = (3.8, 1.85, 0.29)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "SampleBed" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (0, 0.07, 0.143)
+        float3 xformOp:scale = (3.49, 1.25, 0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "RepairLabel" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 1
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (1.17, -0.66, 0.155)
+        float3 xformOp:scale = (0.52, 0.075, 0.02)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Mesh "OriginalEnamel" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Looks/Enamel>
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7]
+        point3f[] points = [(-1.72, -0.48, 0.18), (-0.62, -0.48, 0.18), (-0.62, 0.62, 0.18), (-1.72, 0.62, 0.18), (-0.55, -0.48, 0.18), (0.55, -0.48, 0.18), (0.55, 0.62, 0.18), (-0.55, 0.62, 0.18)]
+        texCoord2f[] primvars:st = [(0.004, 0.004), (0.996, 0.004), (0.996, 0.996), (0.004, 0.996), (1.004, 0.004), (1.996, 0.004), (1.996, 0.996), (1.004, 0.996)] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    def Mesh "RepairSwatch" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform token subdivisionScheme = "none"
+        rel material:binding = </World/Looks/Replacement>
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 1, 2, 3]
+        point3f[] points = [(0.62, -0.48, 0.18), (1.72, -0.48, 0.18), (1.72, 0.62, 0.18), (0.62, 0.62, 0.18)]
+        texCoord2f[] primvars:st = [(2.004, 0.004), (2.996, 0.004), (2.996, 0.996), (2.004, 0.996)] (
+            interpolation = "faceVarying"
+        )
+    }
+
+    def Cylinder "Rivet1" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        token axis = "Z"
+        double radius = 0.044
+        double height = 0.025
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (-1.77, -0.76, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Rivet2" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        token axis = "Z"
+        double radius = 0.044
+        double height = 0.025
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (-1.77, 0.76, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Rivet3" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        token axis = "Z"
+        double radius = 0.044
+        double height = 0.025
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (1.77, -0.76, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Rivet4" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        token axis = "Z"
+        double radius = 0.044
+        double height = 0.025
+        rel material:binding = </World/Looks/Inset>
+        double3 xformOp:translate = (1.77, 0.76, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
