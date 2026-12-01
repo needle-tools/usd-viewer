@@ -340,6 +340,32 @@ npm run test:three-matrix
 npm run test:viewer-visual
 ```
 
+### Viewer asset sweep
+
+Run from the repository root with Chrome and the root and `usd-wasm`
+dependencies installed.
+
+```sh
+npm run test:viewer-assets
+npm run test:viewer-assets -- --only 'basicTextured_flatten,standard_shader_ball_scene' --screenshots all
+```
+
+The sweep opens the **Needle USD Test Assets** and **USD Working Group Assets**
+collections in Beauty, one asset at a time. It excludes the external SimReady
+catalogues. Use `--catalog needle`, `--catalog usd-wg`, `--limit`, or `--render basic`
+to focus a run. Use `--list` to see which assets will open.
+
+The report records load and settled-frame times, main-thread stalls during
+opening, steady frame intervals, browser and shader errors, missing dependencies,
+and visual review findings.
+Compare timings on the same hardware, renderer, and network conditions.
+`--slow-load-ms`, `--slow-frame-ms`, and `--stall-ms` set the performance budgets.
+Errors return a failing exit code. Add `--fail-on-slow` to gate performance too.
+
+Reports are written under `.cache/viewer-sweep/` by default. Each completed asset
+is appended to `results.jsonl`, and `report.json` summarizes the run. Screenshots
+are saved for failures and review findings. Use `--help` for all options.
+
 ## Release checks
 
 [Viewer changes](CHANGELOG.md) and [SDK changes](usd-wasm/CHANGELOG.md) are recorded

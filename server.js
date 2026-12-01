@@ -363,7 +363,7 @@ fastify.register(require('@fastify/static'), {
 
 const port = process.env.PORT || 3003;
 
-fastify.listen({port, host: '0.0.0.0'}, function(err, address) {
+fastify.listen({port, host: process.env.USD_VIEWER_HOST || '0.0.0.0'}, function(err, address) {
   if (err) {
     fastify.log.error(err);
     console.error(`Error starting server on port ${port}`, err);

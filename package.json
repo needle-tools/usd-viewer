@@ -13,6 +13,7 @@
     "prepare:usd-museum-catalog": "node scripts/generate-usd-museum-catalog.mjs",
     "prepare:simready-manifest": "node scripts/generate-simready-manifest.mjs",
     "test": "node --test scripts/*.test.js scripts/*.test.mjs",
+    "test:viewer-assets": "node usd-wasm/scripts/test-viewer-assets.mjs",
     "test:release": "npm test && npm run --prefix usd-wasm test:release",
     "test:package": "npm run --prefix usd-wasm test:package"
   },

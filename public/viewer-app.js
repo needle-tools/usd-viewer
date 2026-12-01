@@ -2824,6 +2824,7 @@ async function loadApiExample(asset, prepared) {
       output.scrollTop = output.scrollHeight;
     }
     if (!result.hasGeometry) window.usdWorkbench?.openPanel('console');
+    if (ready) window.__usdViewerLoaded = {generation, file: new URL(location.href).searchParams.get('file'), example: asset.executable};
   } catch (error) {
     if (controller.signal.aborted || generation !== loadGeneration) return;
     ready = false; console.error('API example failed:', error);
@@ -4197,6 +4198,7 @@ async function init() {
       root: target.root || '',
       converter: target.converter || '',
       files: Array.isArray(target.files) ? [...target.files] : [],
+      ...(target.executable && {executable: target.executable}),
     });
   }
 
@@ -4219,15 +4221,17 @@ async function init() {
     }
   }
 
-  async function collectDebugLoadTargets() {
+  async function collectDebugLoadTargets(sources) {
     const targets = [];
     const seen = new Set();
+    const includes = source => !sources || sources.includes(source);
     const [assetExplorerCards, usdWgManifestValue] = await Promise.all([
-      loadAssetExplorerCards(),
-      loadUsdWgManifest().catch(err => {
+      includes('gltf-conversions') ? loadAssetExplorerCards() : [],
+      includes('usd-wg') ? loadUsdWgManifest().catch(err => {
+        if (sources) throw err;
         console.warn("Debug test could not load USD-WG manifest", err);
         return null;
-      }),
+      }) : null,
     ]);
 
     for (const card of assetExplorerCards || []) {
@@ -4240,17 +4244,18 @@ async function init() {
       }
     }
 
-    for (const card of needleCloudCards) {
+    for (const card of includes('needle-cloud') ? needleCloudCards : []) {
       addCardDebugLoadTargets(targets, seen, 'needle-cloud', card);
     }
 
-    for (const asset of testAssetLibrary) {
+    for (const asset of includes('needle-fixture') ? testAssetLibrary : []) {
       addDebugLoadTarget(targets, seen, {
         source: 'needle-fixture',
         name: asset.label || asset.root,
         url: testFixtureUrl(asset.root),
         root: asset.root,
         files: asset.files || [],
+        executable: asset.executable,
       });
     }
 
@@ -4509,6 +4514,7 @@ async function init() {
       });
     });
     window.runUsdViewerAssetTest = runDebugAssetTest;
+    window.collectUsdViewerDebugTargets = collectDebugLoadTargets;
   }
 
   function buildGalleryCards(cards) {
