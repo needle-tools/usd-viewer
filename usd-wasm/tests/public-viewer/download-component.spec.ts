@@ -105,6 +105,9 @@ test('standalone busy state, stale source, error callback and disposal cancel sa
   await expect(button).toHaveAttribute('aria-busy','false'); await expect(button).toBeDisabled(); expect(downloads).toEqual([]);
   await page.evaluate(()=>{const w=window as any;w.source={filename:'failed.usda',handle:{exportUsdz:async()=>{throw new Error('package failed');}}};w.component.refresh();});
   await button.click(); await expect.poll(()=>page.evaluate(()=>(window as any).errors)).toEqual(['package failed']); await expect(button).toBeEnabled();
+  const failure = page.locator('.usd-download-status[data-notice=error]');
+  await expect(failure).toHaveText('package failed');
+  await expect(failure).toBeInViewport({ratio:1});
   await page.evaluate(bytes=>{const w=window as any;w.source.handle.exportUsdz=()=>new Promise(resolve=>{w.finish=()=>{resolve(new Uint8Array(bytes));w.resolved=true;};});},archive);
   await button.click(); await page.evaluate(()=>{const w=window as any;w.component.dispose();w.finish();});
   await expect(button).toHaveCount(0); expect(downloads).toEqual([]);

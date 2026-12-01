@@ -81,13 +81,22 @@ test('USDZ export preserves editable variants, sublayers, binary assets and queu
   await assert.rejects(handle.exportUsdz(), /closed stage/);
 });
 
-test('missing dependencies reject the archive and leave the live stage usable', async () => {
+test('missing dependencies are omitted from the archive and preserved in the live stage', async () => {
   const USD = await getUsdModule({print(){}, printErr(){}});
   const handle = await createThreeHydra({USD, scene:new Group(), buffer:encoder.encode('#usda 1.0\ndef Sphere "Ball" {\n custom asset missing=@never-present.png@\n}\n'), url:'missing.usda'});
   try {
     await handle.ready();
-    await assert.rejects(handle.exportUsdz(), /Could not package/);
+    let omitted;
+    const archive = await handle.exportUsdz({onOmittedDependencies: paths => { omitted = paths; }});
+    assert.deepEqual(omitted, ['never-present.png']);
+    const entries = unzipSync(archive);
+    assert.deepEqual(Object.keys(entries), ['missing.usda']);
+    const exported = new TextDecoder().decode(entries['missing.usda']);
+    assert.match(exported, /def Sphere "Ball"/);
+    assert.doesNotMatch(exported, /never-present\.png/);
     await handle.setTime(0);
-    assert.ok(handle.driver.GetStage().GetPrimAtPath('/Ball').IsValid());
+    const stage = handle.driver.GetStage();
+    assert.ok(stage.GetPrimAtPath('/Ball').IsValid());
+    assert.match(stage.GetRootLayer().ExportToString(), /never-present\.png/);
   } finally { await handle.dispose(); }
 });

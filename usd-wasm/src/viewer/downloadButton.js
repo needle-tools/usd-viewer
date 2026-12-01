@@ -46,6 +46,7 @@ export function mountDownloadButton(options) {
   let format = options.format || 'zip', sharing = false, busy = false, disposed = false, progress = null, activeSource = null, compressionAbort = null;
   let announcedPhase = '', announcedPercent = -1;
   let exportingFormat = format, exportingShare = false;
+  let noticeSource = null;
   let exportChangedPose = false, poseHandle;
   let textureResolution = options.textureResolution || 'original';
   try { if(options.stateKey) textureResolution=JSON.parse(localStorage.getItem(options.stateKey+':textures'))||textureResolution; } catch {}
@@ -94,6 +95,9 @@ export function mountDownloadButton(options) {
   function refresh() {
     if (disposed) return;
     const source = options.getSource(), allowed = sourceFormats(source);
+    if (noticeSource && (!source || noticeSource.isCurrent?.() === false || noticeSource.handle !== source.handle)) {
+      clearNotice();
+    }
     if (poseHandle !== source?.handle) {
       poseHandle = source?.handle;
       exportChangedPose = false;
@@ -115,7 +119,11 @@ export function mountDownloadButton(options) {
       else button.setAttribute('aria-haspopup', 'menu');
     }
     if (busy) button.setAttribute('aria-describedby', status.id);
-    else { button.title = !source?'Open a file first':menuOnly?'Download':sharing?'Share on Needle Cloud':`Download ${formatLabel[format]}`; element.dataset.tip=button.dataset.tip=button.title;button.removeAttribute('aria-describedby'); }
+    else {
+      button.title = !source?'Open a file first':menuOnly?'Download':sharing?'Share on Needle Cloud':`Download ${formatLabel[format]}`;
+      element.dataset.tip = button.dataset.tip = button.title;
+      if (!noticeSource) button.removeAttribute('aria-describedby');
+    }
     menuTrigger.setAttribute('aria-disabled', String(button.disabled)); menuTrigger.tabIndex = button.disabled ? -1 : 0;
     items.forEach((item, index) => {
       item.disabled = button.disabled || !allowed.includes(formats[index]);
@@ -146,25 +154,50 @@ export function mountDownloadButton(options) {
     try {if(options.stateKey)localStorage.setItem(options.stateKey+':textures',JSON.stringify(value));}catch{}
     refresh();options.onTextureResolutionChange?.(value);
   }
-  function positionMenu() {
-    if (!menuElement.open || disposed) return;
+  function positionPopup() {
+    if (disposed || (!menuElement.open && !noticeSource)) return;
     const anchor = (options.menuAnchor || (menuOnly ? menuTrigger : element)).getBoundingClientRect();
-    const bounds = menu.getBoundingClientRect();
+    const popup = noticeSource ? status : menu;
+    const bounds = popup.getBoundingClientRect();
     const top = anchor.bottom + 4 + bounds.height <= innerHeight - 8 ? anchor.bottom + 4 : Math.max(8, anchor.top - bounds.height - 4);
-    menu.style.left = `${Math.max(8, Math.min(anchor.right - bounds.width, innerWidth - bounds.width - 8))}px`;
-    menu.style.top = `${top}px`;
+    popup.style.left = `${Math.max(8, Math.min(anchor.right - bounds.width, innerWidth - bounds.width - 8))}px`;
+    popup.style.top = `${top}px`;
   }
   function openMenu() {
     refresh(); if (disposed || busy || button.disabled || menuElement.open) return;
+    clearNotice();
     menuElement.open = true; menuTrigger.setAttribute('aria-expanded', 'true');
     if (topLayer) menu.showPopover();
-    positionMenu(); options.onOpenChange?.(true);
+    positionPopup(); options.onOpenChange?.(true);
   }
   function closeMenu() {
     const wasOpen = menuElement.open;
     if (topLayer && menu.matches(':popover-open')) menu.hidePopover();
     menuElement.open = false; menuTrigger.setAttribute('aria-expanded', 'false');
     if (wasOpen) options.onOpenChange?.(false);
+  }
+  function clearNotice() {
+    if (!noticeSource) return;
+    noticeSource = null;
+    if (topLayer && status.matches(':popover-open')) status.hidePopover();
+    status.removeAttribute('popover');
+    delete status.dataset.notice;
+    status.removeAttribute('title');
+    status.textContent = '';
+    status.style.removeProperty('left');
+    status.style.removeProperty('top');
+    button.removeAttribute('aria-describedby');
+  }
+  function showNotice(source, kind, message, details = '') {
+    noticeSource = source;
+    status.dataset.notice = kind;
+    if (topLayer) {
+      status.setAttribute('popover', 'manual');
+      status.showPopover();
+    }
+    status.textContent = message;
+    if (details) status.title = details;
+    positionPopup();
   }
   async function download(requestedFormat) {
     if (disposed || busy) return;
@@ -177,6 +210,7 @@ export function mountDownloadButton(options) {
     const changedPose = !poseItem.disabled && !poseItem.hidden && exportChangedPose;
     exportingFormat = selectedFormat;
     exportingShare = selectedShare;
+    clearNotice();
     closeMenu(); busy = true; activeSource = source; compressionAbort = new AbortController(); refresh();
     announcedPhase = ''; announcedPercent = -1; reportProgress({phase:'preparing',completed:0,total:0});
     const current = () => !disposed && !compressionAbort.signal.aborted && options.getSource()?.handle === source.handle && source.isCurrent?.() !== false;
@@ -187,18 +221,33 @@ export function mountDownloadButton(options) {
       if (!current()) return;
       if(selectedShare){reportProgress({phase:'sharing',completed:0,total:0});await source.share({format:selectedFormat,textureResolution:selectedTextures,exportChangedPose:changedPose,signal:compressionAbort.signal,onProgress:reportProgress});return;}
       const exportUsdz = source.exportUsdz || (options => source.handle.exportUsdz(options));
-      let bytes = selectedFormat==='gltf' ? await source.exportGltf({onProgress:reportProgress,signal:compressionAbort.signal,textureResolution:selectedTextures,exportChangedPose:changedPose}) : await exportUsdz({textureResolution:selectedTextures,exportChangedPose:changedPose,signal:compressionAbort.signal,onProgress:value => {
-        if (current() && value.phase !== 'complete') reportProgress(value);
-      }});
+      let omitted = [];
+      const exportOptions = {textureResolution:selectedTextures, exportChangedPose:changedPose, signal:compressionAbort.signal};
+      let bytes = selectedFormat === 'gltf'
+        ? await source.exportGltf({...exportOptions, onProgress:reportProgress})
+        : await exportUsdz({
+          ...exportOptions,
+          onProgress(value) { if (current() && value.phase !== 'complete') reportProgress(value); },
+          onOmittedDependencies(paths) { omitted = paths; },
+        });
       if (!current()) return;
       if (selectedFormat === 'zip') {
         reportProgress({phase:'compressing',completed:0,total:0});
         bytes = await compressArchive(bytes, {onProgress:reportProgress,signal:compressionAbort.signal});
       }
-      if (current()) { saveDownload(bytes, source.filename, selectedFormat); reportProgress({phase:'complete',completed:1,total:1}); }
+      if (current()) {
+        saveDownload(bytes, source.filename, selectedFormat);
+        reportProgress({phase:'complete', completed:1, total:1});
+        if (omitted.length) {
+          const label = omitted.length === 1 ? omitted[0].split('/').pop() : `${omitted.length} files`;
+          showNotice(source, 'warning', `Downloaded without ${label}`, omitted.join('\n'));
+        }
+      }
     } catch (error) {
       if (compressionAbort.signal.aborted || !current()) return;
-      status.textContent = 'Export failed'; throw error;
+      const detail = typeof error?.cause === 'string' ? error.cause : error?.message;
+      showNotice(source, 'error', detail || 'Export failed.');
+      throw error;
     } finally {
       if (menuOnly && compressionAbort.signal.aborted) status.textContent = 'Export cancelled';
       busy = false; activeSource = null; compressionAbort = null; refresh();
@@ -249,8 +298,8 @@ export function mountDownloadButton(options) {
     if (event.key === 'Escape' && menuElement.open) { event.preventDefault(); closeMenu(); menuTrigger.focus(); }
   };
   document.addEventListener('pointerdown', outside); document.addEventListener('keydown', escape);
-  window.addEventListener('resize', positionMenu); document.addEventListener('scroll', positionMenu, true);
-  const observer = new ResizeObserver(positionMenu); observer.observe(element);
+  window.addEventListener('resize', positionPopup); document.addEventListener('scroll', positionPopup, true);
+  const observer = new ResizeObserver(positionPopup); observer.observe(element);
   refresh();
   return {
     element, button, menuElement, menuTrigger, refresh, setFormat, setTextureResolution, download, share, openMenu, closeMenu,
@@ -261,7 +310,7 @@ export function mountDownloadButton(options) {
       if (disposed) return;
       closeMenu(); disposed = true; compressionAbort?.abort(); observer.disconnect();
       document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape);
-      window.removeEventListener('resize', positionMenu); document.removeEventListener('scroll', positionMenu, true);
+      window.removeEventListener('resize', positionPopup); document.removeEventListener('scroll', positionPopup, true);
       element.remove();
     },
   };

@@ -6,12 +6,12 @@ export async function packageStage(USD, stage, directory, driver, options = {}) 
     catch (error) { console.warn('Export progress callback failed:', error); }
   };
   report('preparing');
-  let bytes;
+  let bytes, omitted;
   try {
     if (typeof driver?.ExportUsdzAsync === 'function') {
-      await new Promise((resolve, reject) => {
+      omitted = await new Promise((resolve, reject) => {
         const started = driver.ExportUsdzAsync(directory, resolve,
-          error => reject(new Error('Could not package USD and its dependencies: ' + error)), report);
+          error => reject(new Error('Could not package USD and its dependencies: ' + error, {cause:error})), report);
         if (!started) reject(new Error('USD export could not start while another operation is running'));
       });
     } else {
@@ -24,6 +24,10 @@ export async function packageStage(USD, stage, directory, driver, options = {}) 
       bytes = await editPackagedRoot(USD, bytes, directory, options);
     }
   } finally { await removeDirectory(USD, directory); }
+  if (omitted?.length) {
+    try { options.onOmittedDependencies?.(omitted); }
+    catch (error) { console.warn('Export warning callback failed:', error); }
+  }
   report('complete', 1, 1);
   return bytes;
 }

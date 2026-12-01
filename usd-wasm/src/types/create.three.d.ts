@@ -19,6 +19,8 @@ export interface UsdExportBodyTransform {
 }
 export type UsdExportOptions = {
     onProgress?: (progress: UsdExportProgress) => void;
+    /** Authored paths omitted from the export because the source files were unavailable. */
+    onOmittedDependencies?: (paths: readonly string[]) => void;
     signal?: AbortSignal;
     textureResolution?: 'original' | 'preview';
     /** Optional creator string for customLayerData in the exported root layer. */

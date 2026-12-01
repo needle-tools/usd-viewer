@@ -126,6 +126,64 @@ def Xform "World" {
   });
 });
 
+test('USDZ and ZIP package sparse remote UDIMs and warn about unavailable authored files', async ({page}) => {
+  const tile = await readFile(new URL('../fixtures/materialx/textures/checker.png', import.meta.url));
+  await page.route(url => url.pathname.startsWith('/sparse-archive/'), async route => {
+    const {pathname} = new URL(route.request().url());
+    if (pathname.endsWith('.usda')) {
+      const required = pathname.endsWith('/missing.usda') ? '\n  custom asset required = @textures/color.1003.png@' : '';
+      await route.fulfill({body: `#usda 1.0
+def Sphere "Ball" {
+  custom asset paint = @textures/color.<UDIM>.png@${required}
+}
+`});
+    } else if (/color\.(1002|1011)\.png$/.test(pathname)) {
+      await route.fulfill({contentType:'image/png', body:route.request().method() === 'HEAD' ? undefined : tile});
+    } else {
+      await route.fulfill({status:404});
+    }
+  });
+
+  const url = '/?viewer=three&render=basic&assetCache=0&file=/sparse-archive/';
+  const button = page.getByRole('button', {name:'Download', exact:true});
+  await page.goto(url + 'paint.usda');
+  await stageReady(page);
+  await button.click();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('menuitem', {name:'USDZ', exact:true}).click();
+  const archive = await downloaded;
+  const files = unzipSync(new Uint8Array(await readFile((await archive.path())!)));
+  expect(Object.keys(files).filter(name => name.endsWith('.png')).map(name => name.split('/').pop()).sort())
+    .toEqual(['color.1002.png', 'color.1011.png']);
+  expect(new TextDecoder().decode(files['paint.usda'])).toContain('color.<UDIM>.png');
+  const notice = page.locator('.usd-download-status[data-notice]');
+  await expect(notice).toHaveCount(0);
+
+  await page.goto(url + 'missing.usda');
+  await stageReady(page);
+  for (const [format, extension] of [['USDZ', 'usdz'], ['USD (ZIP archive)', 'zip']]) {
+    await button.click();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name:format, exact:true}).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe(`missing.${extension}`);
+    const contents = unzipSync(new Uint8Array(await readFile((await file.path())!)));
+    const root = new TextDecoder().decode(contents['missing.usda']);
+    expect(root).toContain('def Sphere "Ball"');
+    expect(root).toContain('color.<UDIM>.png');
+    expect(root).not.toContain('color.1003.png');
+    expect(Object.keys(contents).filter(name => name.endsWith('.png'))).toHaveLength(2);
+    await expect(notice).toHaveAttribute('data-notice', 'warning');
+    await expect(notice).toHaveText('Downloaded without color.1003.png');
+  }
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(notice).toHaveCount(0);
+  const gltf = page.waitForEvent('download');
+  await page.getByRole('menuitem', {name:'glTF', exact:true}).click();
+  expect((await gltf).suggestedFilename()).toBe('missing.glb');
+});
+
 test('closing a stage during a dependency fetch safely cancels its download', async ({page}) => {
   let release: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });

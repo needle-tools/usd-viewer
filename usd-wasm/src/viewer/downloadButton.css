@@ -13,6 +13,26 @@
 .usd-download-spinner { box-sizing: border-box; width: var(--usd-icon-size,16px); height: var(--usd-icon-size,16px); border: 1.5px solid color-mix(in srgb,currentColor 25%,transparent); border-top-color: currentColor; border-radius: 50%; animation: usd-export-spin .8s linear infinite; animation-play-state: paused; }
 .usd-download[data-exporting=true] .usd-download-spinner { animation-play-state: running; }
 .usd-download-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.usd-download-status[data-notice] {
+  position: fixed;
+  z-index: 120;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(var(--usd-download-width, 320px), calc(100vw - 24px));
+  height: auto;
+  max-height: 40dvh;
+  overflow: auto;
+  padding: var(--usd-space-2, 8px) var(--usd-space-3, 12px);
+  border: 1px solid var(--border-strong, #9ba59b);
+  border-radius: var(--usd-radius-control, 4px);
+  background: var(--surface-panel, #fff);
+  color: inherit;
+  box-shadow: var(--shadow-floating, 0 3px 16px #172e3320);
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @keyframes usd-export-spin { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .usd-download-spinner { animation: none; } }
 .usd-download > .usd-download-button:not(.usd-download-trigger) { border-start-end-radius: 0; border-end-end-radius: 0; }

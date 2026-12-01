@@ -4,6 +4,7 @@ export type DownloadFormat = 'zip' | 'usdz' | 'gltf';
 export interface DownloadProgress {phase: string; completed: number; total: number}
 export interface DownloadOptions {
   onProgress: (progress: DownloadProgress) => void;
+  onOmittedDependencies?: (paths: readonly string[]) => void;
   signal: AbortSignal;
   textureResolution: 'original' | 'preview';
   exportChangedPose: boolean;
