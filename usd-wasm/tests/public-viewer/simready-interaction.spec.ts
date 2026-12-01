@@ -18,6 +18,7 @@ test('SimReady glasses drag their rendered arm within its hinge limits and keep 
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  const rapierRequests:string[]=[];page.on('request',request=>{if(request.url().includes('/rapier/'))rapierRequests.push(request.url());});
  await page.goto(url('accessory_eyeglasses_a01'));await stageReady(page);await page.evaluate(()=>(window as any).usdWorkbench.openPanel('simulation'));
+ await page.locator('#usd-physics-controls').getByRole('checkbox',{name:'Joints',exact:true}).check();
  await page.locator('#usd-physics-controls').getByRole('button',{name:'Interact',exact:true}).click();
  await expect(page.locator('#usd-physics-controls').getByRole('button',{name:'Interact',exact:true})).toHaveAttribute('aria-pressed','true');
  const point=await page.evaluate(async()=>{
@@ -49,9 +50,14 @@ test('SimReady glasses drag their rendered arm within its hinge limits and keep 
  const state=await page.evaluate(async()=>{
   const w=window as any,sim=w.usdPhysics.simulation,{Quaternion,Vector3}=await import('three'),arm=sim.bodies.get('/RootNode/Geometry/arm_01_obj_00').body,frame=sim.bodies.get('/RootNode/Geometry/base_01_obj_00').body,lens=sim.bodies.get('/RootNode/Geometry/glass_01_obj_00').body;
   const q=new Quaternion().copy(frame.rotation()).invert().multiply(new Quaternion().copy(arm.rotation()));
-  return{angle:2*Math.atan2(q.z,q.w)*180/Math.PI,base:new Vector3().copy(frame.translation()).length(),lensDistance:new Vector3().copy(lens.translation()).distanceTo(frame.translation()),joints:sim.joints.size,unsupported:sim.unsupported};
+  const helper=sim.root.children.find((object:any)=>object.userData.usdJointPath&&object.userData.usdInteractBody==='/RootNode/Geometry/arm_01_obj_00');
+  const markers=helper?.children[0].geometry.attributes.position;
+  const helperRadius=markers?.count ? new Vector3().fromBufferAttribute(markers,0).length()*sim.metersPerUnit : 0;
+  return{angle:2*Math.atan2(q.z,q.w)*180/Math.PI,base:new Vector3().copy(frame.translation()).length(),lensDistance:new Vector3().copy(lens.translation()).distanceTo(frame.translation()),joints:sim.joints.size,unsupported:sim.unsupported,helperRadius};
  });
  expect(rapierRequests).toEqual([]);expect(state.joints).toBe(point.joints);expect(state.angle).toBeGreaterThanOrEqual(-1);expect(state.angle).toBeLessThanOrEqual(91);expect(state.base).toBeLessThan(.001);expect(state.lensDistance).toBeLessThan(.001);expect(state.unsupported).toEqual([]);
+ expect(state.helperRadius).toBeGreaterThan(0);
+ expect(state.helperRadius).toBeLessThan(.02);
  await page.screenshot({path:info.outputPath('glasses-dragged.png')});
  await page.getByRole('button',{name:'Reset',exact:true}).click();expect(await page.evaluate(()=>(window as any).usdPhysics.simulation)).toBeNull();expect(errors).toEqual([]);
 });

@@ -231,9 +231,11 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
         simulation=created;simulationMode=mode;usesHostWorld=createdInHost;
         initialPose=bodyPose(created);
         if(helpers && created.joints && created.bodies){
-          const visibility={visible:()=>handle.helpers?.joints!==false,selected:(path,body)=>handle.isHelperSelected?.(path)||handle.isHelperSelected?.(body)};
-          jointHelpers=mode==='interaction'?helpers.createJointHelpers(created,visibility)
-            :helpers.createSimulationJointHelpers(created,snapshot,{...visibility,worldSpace:usesHostWorld});
+          const helperOptions={visible:()=>handle.helpers?.joints!==false,
+            selected:(path,body)=>handle.isHelperSelected?.(path)||handle.isHelperSelected?.(body),
+            radius:helpers.createJointHelperRadius(created,snapshot.metersPerUnit)};
+          jointHelpers=mode==='interaction'?helpers.createJointHelpers(created,helperOptions)
+            :helpers.createSimulationJointHelpers(created,snapshot,{...helperOptions,worldSpace:usesHostWorld});
         }
         if(mode==='interaction'){
           jointControls=kinematics.mountJointControls(container,created,{onError:message=>showWarnings(message ? [{reason:message}] : created.unsupported)});
