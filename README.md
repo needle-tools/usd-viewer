@@ -184,6 +184,10 @@ view-dependent Gaussian splats. Each example has a short exercise in the guide.
 for opinion strength, payloads, relocates, animation blocks, and other USD rules.
 Open **Files** for the USDA behind each exercise.
 
+**Examples → Needle → UDIM Textures** includes Kiln Tiles for tile numbering and
+orientation, Night Signal for sparse tiles resolved relative to a look sublayer,
+and Enamel Repair for tiled color and normal maps with a missing-image fallback.
+
 **Examples → Needle → OpenExec** includes a signal rail, tide dial, and desk
 lamp with connected transforms. The Beacon scene uses the same evaluation to
 drive a light. Scrub the timeline to see the computed motion and lighting.

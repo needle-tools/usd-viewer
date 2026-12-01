@@ -2,6 +2,14 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.4.1] - 2026-12-01
+
+- Embedded viewers offer **Open in a new tab** when OpenUSD needs a separate tab. Use `theme=light` or `theme=dark` to override the color theme for a viewer URL.
+- Preview Surface uses authored texture fallback values for unavailable images. USDZ and ZIP downloads retain sparse UDIMs and report unavailable assets after saving the archive.
+- Explore UDIM orientation, sparse tile sets, and tiled color and normal maps under **Examples → Needle → UDIM Textures**.
+- Use spatial grabs in the Needle viewer. Joint markers scale to their moving parts, and multi-turn joints stay continuous during interaction.
+- Glass renders with authored USDA transmission in Beauty.
+
 ## [2.4.0] - 2026-11-30
 
 - Open a project folder and switch stage roots in Files. The tree keeps its folder order and scroll position, selects the new root, and marks referenced files. Browser Back and Forward revisit roots.

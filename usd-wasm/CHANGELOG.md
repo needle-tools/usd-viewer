@@ -2,6 +2,12 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## [2.4.1] - 2026-12-01
+
+- USDZ archives retain available UDIM tiles and omit unavailable assets. Hosts can report omissions with `exportUsdz({onOmittedDependencies})`.
+- Preview Surface uses the authored `UsdUVTexture` color and scalar fallback values when a texture is unavailable.
+- Render authored USD transmission in Beauty and retain multi-turn joint behavior during SimReady interaction.
+
 ## [2.4.0] - 2026-11-30
 
 - WebGPU prepares visible materials in batches on large stages. Browser opacity maps sourced from image alpha avoid a synchronous pixel readback.
