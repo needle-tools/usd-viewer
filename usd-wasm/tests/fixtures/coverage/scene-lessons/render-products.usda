@@ -1,0 +1,141 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "An offline render settings prim routes distinct cameras and RenderVars to two render products."
+    metersPerUnit = 1
+    renderSettingsPrimPath = "/Render/Settings"
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "group"
+)
+{
+    def Camera "Camera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 40
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9369025928653387, 0, -0.34959051972587263, 0), (-0.08175152887793684, 0.9722728341436487, -0.21909409739287075, 0), (0.3398973654036252, 0.2338493873976942, 0.9109249392817156, -0), (2.4999999999999996, 2.3499999999999996, 6.7, 0.9999999999999999) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 2.5
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-32, -40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "Fill"
+    {
+        float inputs:intensity = 0.28
+    }
+
+    def Cube "Deck"
+    {
+        color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+        double size = 1
+        float3 xformOp:scale = (4.8, 0.16, 2.15)
+        double3 xformOp:translate = (0, -0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "DisplayA"
+    {
+        color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+        double size = 1
+        float3 xformOp:scale = (1.33, 0.98, 0.85)
+        double3 xformOp:translate = (-1.12, 0.49, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Sphere "LensA"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double radius = 0.24
+        double3 xformOp:translate = (-1.12, 0.66, 0.54)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cube "DisplayB"
+    {
+        color3f[] primvars:displayColor = [(0.92, 0.42, 0.075)]
+        double size = 1
+        float3 xformOp:scale = (1.33, 0.98, 0.85)
+        double3 xformOp:translate = (1.12, 0.49, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Sphere "LensB"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double radius = 0.24
+        double3 xformOp:translate = (1.12, 0.66, 0.54)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Camera "Portrait"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 49
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9606265665100112, 1.3877787807814457e-17, 0.27784276077520326, -0), (0.08661503100787359, 0.9501670561809679, -0.2994668625272225, 0), (-0.26399703808696784, 0.31174118327290873, 0.9127557167900482, 0), (0.18000000000000005, 1.7299999999999995, 3.249999999999999, 0.9999999999999998) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}
+
+def "Render"
+{
+    def RenderSettings "Settings"
+    {
+        rel camera = </World/Camera>
+        prepend rel products = [
+            </Render/Products/Overview>,
+            </Render/Products/Portrait>,
+        ]
+        uniform int2 resolution = (960, 540)
+    }
+
+    def "Vars"
+    {
+        def RenderVar "Color"
+        {
+            uniform token dataType = "color3f"
+            uniform string sourceName = "Ci"
+            uniform token sourceType = "raw"
+        }
+
+        def RenderVar "Depth"
+        {
+            uniform token dataType = "float"
+            uniform string sourceName = "depth"
+            uniform token sourceType = "raw"
+        }
+    }
+
+    def "Products"
+    {
+        def RenderProduct "Overview"
+        {
+            rel camera = </World/Camera>
+            rel orderedVars = [
+                </Render/Vars/Color>,
+                </Render/Vars/Depth>,
+            ]
+            token productName = "overview.exr"
+            uniform int2 resolution = (960, 540)
+        }
+
+        def RenderProduct "Portrait"
+        {
+            rel camera = </World/Portrait>
+            rel orderedVars = </Render/Vars/Color>
+            token productName = "portrait.exr"
+            uniform int2 resolution = (480, 640)
+        }
+    }
+}

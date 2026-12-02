@@ -19,6 +19,9 @@ Each suite manifest lists root layers, dependencies and authored assertions.
 | [Textures](textures/README.md) | KTX2, EXR, PNG, JPEG and TGA |
 | [Texture conventions](texture-conventions/README.md) | Orientation, UV transforms, image formats, packaging and color spaces, with specification-derived expected values |
 | [glTF Composition](gltf-composition/README.md) | glTF and GLB references, Draco, variant reference swaps, and KTX2 material overrides |
+| [glTF Features](gltf-features/README.md) | Punctual lights, cameras, node animation, skins and an animated morph comparison |
+| [Draco](draco-lessons/README.md) | Position quantization, compressed face-varying UVs and Draco skinning |
+| [Scene schemas and edge cases](scene-lessons/README.md) | Typed primitives, model metadata, render products, transform resets, mirrored winding and value blocks |
 
 The remote comparison assets are separate under **Examples → Hugging
 Face test set**. Executable JavaScript lessons have their own category.
@@ -37,6 +40,8 @@ python3 scripts/generate-curved-surfaces-fixtures.py
 python3 scripts/generate-production-texture-fixtures.py
 python3 scripts/generate-texture-convention-fixtures.py
 node scripts/generate-gltf-composition-models.mjs
+node scripts/generate-gltf-feature-models.mjs
+python3 scripts/generate-draco-lesson-meshes.py
 npm run fixtures:catalog
 ```
 

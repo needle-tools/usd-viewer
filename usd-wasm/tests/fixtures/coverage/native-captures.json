@@ -2155,6 +2155,180 @@
       ],
       "image": "thumbnails/gltf-beacon-overrides.png",
       "sha256": "4a8e42fbd737d2d76a3192cba77df5eba91412349bf4463156aa5b836114dcbf"
+    },
+    {
+      "id": "draco-nozzle-quantization",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/draco-nozzle-quantization.png",
+      "sha256": "4b12ce3baeaf5a57fbcddee4e45286e0eeb025a17a94521b00ebf43fab76af62"
+    },
+    {
+      "id": "draco-nozzle-uv-seam",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/draco-nozzle-uv-seam.png",
+      "sha256": "f0026de06f87f10f8d96e75a0301d6b38be5abda0e5a829d9c7452043f9b8024"
+    },
+    {
+      "id": "gltf-punctual-light-bench",
+      "renderer": "Storm",
+      "camera": "/light_bench/LightBench/PerspectiveCamera",
+      "capture": "surface",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-punctual-light-bench.png",
+      "sha256": "f0421a5595f5071137171becc6fdcb3e58596bf76b280d2b2edf314995481d58"
+    },
+    {
+      "id": "gltf-animated-turntable",
+      "renderer": "Storm",
+      "camera": "/turntable/Overview/PerspectiveCamera",
+      "capture": "surface",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-animated-turntable.png",
+      "sha256": "bde5a391437bb59ef1e8267572479f1fc225c4e9c63c31f522186e26eabf5650"
+    },
+    {
+      "id": "gltf-weighted-flex-arm",
+      "renderer": "Storm",
+      "camera": "/flex_arm/FlexView/PerspectiveCamera",
+      "capture": "native UsdSkel.BakeSkinning; Storm",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-weighted-flex-arm.png",
+      "sha256": "f986eedbe5fdc6cc46a1dfd0c635c1be445b0fc0e2e8409a114f8bde1f643618"
+    },
+    {
+      "id": "gltf-morph-lantern",
+      "renderer": "Storm",
+      "camera": "/morph_lantern/GlobeView/PerspectiveCamera",
+      "capture": "surface",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-morph-lantern.png",
+      "sha256": "49e0f614b4a6337e298bc4510daa2c003c5cd098e91b1b2df1cbe6719318a8b6"
+    },
+    {
+      "id": "gltf-draco-flex-arm",
+      "renderer": "Storm",
+      "camera": "/flex_arm_draco/FlexView/PerspectiveCamera",
+      "capture": "native UsdSkel.BakeSkinning; Storm",
+      "timeCode": 1,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-draco-flex-arm.png",
+      "sha256": "c120637d73e1f99bcee27a14e7aaa90426220c3ce4b00ff4cf5d3a43553bca23"
+    },
+    {
+      "id": "edge-reset-transform",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 24,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/edge-reset-transform.png",
+      "sha256": "8995e4fcd220c2959f8bc694e59c38843a280782e7784781bf02cb6b0d1a351b"
+    },
+    {
+      "id": "edge-mirrored-front-faces",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/edge-mirrored-front-faces.png",
+      "sha256": "b6284595ce7efa49196571017a90ee0cafa0a3c8b0b7e5fa551886b2bc2c073b"
+    },
+    {
+      "id": "edge-blocked-color",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/edge-blocked-color.png",
+      "sha256": "5ab41bbb7798d2f2c138a0528ac3f198b2ed68b6a358cc2cb5e74e66a11a3773"
+    },
+    {
+      "id": "schemas-analytic-forms",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/schemas-analytic-forms.png",
+      "sha256": "9d4ca6940b6a8fe44264b81300d41765ccad5204e942e5f1bedab05006ce4f8e"
+    },
+    {
+      "id": "schemas-model-hierarchy",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/schemas-model-hierarchy.png",
+      "sha256": "f6b546d6c48765b81b0617404d8624cf091b529a7977c7fe75e6b30a685ab0a2"
+    },
+    {
+      "id": "schemas-render-products",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/schemas-render-products.png",
+      "sha256": "4ddd26cf97d544f09773cae586f7b71abf0cf664b14ee3e0ed54e2db8081af7a"
     }
   ]
 }

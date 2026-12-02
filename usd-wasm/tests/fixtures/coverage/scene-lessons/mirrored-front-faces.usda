@@ -1,0 +1,92 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "A mirrored reference reverses its transform determinant. Both front-facing arrows remain visible."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "group"
+)
+{
+    def Camera "Camera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 40
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.996763955011845, 3.4694469519536134e-18, -0.08038418992031009, 0), (-0.018249395387121625, 0.9738884241761869, -0.2262925028003081, 0), (0.07828523205017013, 0.22702717294549335, 0.9707368774221095, -0), (0.5, 2.1, 6.199999999999998, 0.9999999999999998) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 2.5
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-32, -40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "Fill"
+    {
+        float inputs:intensity = 0.28
+    }
+
+    def Cube "Deck"
+    {
+        color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+        double size = 1
+        float3 xformOp:scale = (4.7, 0.16, 1.9)
+        double3 xformOp:translate = (0, -0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "RightArrow"
+    {
+        double3 xformOp:translate = (-1.16, 0.65, 0.14)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Mesh "Face"
+        {
+            uniform bool doubleSided = 0
+            int[] faceVertexCounts = [4, 3]
+            int[] faceVertexIndices = [0, 1, 5, 6, 2, 3, 4]
+            point3f[] points = [(-0.74, -0.16, 0), (0.06, -0.16, 0), (0.06, -0.38, 0), (0.77, 0, 0), (0.06, 0.38, 0), (0.06, 0.16, 0), (-0.74, 0.16, 0)]
+            color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+            uniform token subdivisionScheme = "none"
+        }
+    }
+
+    def Xform "LeftArrow" (
+        prepend references = </World/RightArrow>
+    )
+    {
+        float3 xformOp:scale = (-1, 1, 1)
+        double3 xformOp:translate = (1.16, 0.65, 0.14)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+
+        over "Face"
+        {
+            color3f[] primvars:displayColor = [(0.92, 0.42, 0.075)]
+        }
+    }
+
+    def Cube "StandA"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double size = 1
+        float3 xformOp:scale = (0.16, 0.46, 0.17)
+        double3 xformOp:translate = (-1.11, 0.23, 0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "StandB"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double size = 1
+        float3 xformOp:scale = (0.16, 0.46, 0.17)
+        double3 xformOp:translate = (1.11, 0.23, 0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+}

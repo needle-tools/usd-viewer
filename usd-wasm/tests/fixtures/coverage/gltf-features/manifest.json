@@ -1,0 +1,112 @@
+[
+  {
+    "id": "gltf-punctual-light-bench",
+    "label": "Punctual Light Bench",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/light-bench.glb",
+    "files": [
+      "coverage/gltf-features/light-bench.glb"
+    ],
+    "description": "Compare the imported sun, blue point light and coral spotlight.",
+    "initialCamera": "/light_bench/LightBench/PerspectiveCamera",
+    "features": [
+      "glTF",
+      "KHR_lights_punctual",
+      "camera"
+    ],
+    "assertions": [
+      "The three imported lights are a DistantLight, SphereLight and shaped DiskLight.",
+      "The coral beam is concentrated on the right, while the cyan point lights a broader area."
+    ]
+  },
+  {
+    "id": "gltf-animated-turntable",
+    "label": "Animated Turntable",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/turntable.gltf",
+    "files": [
+      "coverage/gltf-features/turntable.gltf",
+      "coverage/gltf-features/turntable.bin"
+    ],
+    "description": "Scrub a rotating arm with a rising beacon. Switch between the imported overview and side cameras.",
+    "initialCamera": "/turntable/Overview/PerspectiveCamera",
+    "features": [
+      "glTF external buffer",
+      "node rotation",
+      "node translation",
+      "cameras"
+    ],
+    "assertions": [
+      "The clip lasts three seconds.",
+      "Lift inherits the axle’s rotation and rises twice per turn.",
+      "The overview and side cameras offer different views of the same motion."
+    ],
+    "thumbnailFrame": 1
+  },
+  {
+    "id": "gltf-weighted-flex-arm",
+    "label": "Weighted Flex Arm",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/flex-arm.glb",
+    "files": [
+      "coverage/gltf-features/flex-arm.glb"
+    ],
+    "description": "Scrub a two-joint rig. The striped sleeve bends continuously between the joints.",
+    "initialCamera": "/flex_arm/FlexView/PerspectiveCamera",
+    "features": [
+      "glTF skin",
+      "inverse bind matrices",
+      "joint animation",
+      "vertex colors"
+    ],
+    "assertions": [
+      "The socket stays fixed while joint transforms deform the continuous striped mesh.",
+      "The animated skin retains its per-vertex color and weighted transition."
+    ],
+    "thumbnailFrame": 1
+  },
+  {
+    "id": "gltf-morph-lantern",
+    "label": "Morph Lantern",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/morph-lantern.glb",
+    "files": [
+      "coverage/gltf-features/morph-lantern.glb"
+    ],
+    "description": "The source glTF folds the orb while it slides. The USD importer currently plays the slide only.",
+    "initialCamera": "/morph_lantern/GlobeView/PerspectiveCamera",
+    "features": [
+      "glTF blend shape",
+      "animated weights",
+      "node translation"
+    ],
+    "assertions": [
+      "At 1.5 seconds the glTF authors morph weight 1 and moves the globe to the right.",
+      "In the USD stage the translation is imported. The animated morph remains unsupported."
+    ],
+    "thumbnailFrame": 1
+  },
+  {
+    "id": "gltf-draco-flex-arm",
+    "label": "Draco Flex Arm",
+    "group": "Draco",
+    "root": "coverage/gltf-features/flex-arm-draco.glb",
+    "files": [
+      "coverage/gltf-features/flex-arm-draco.glb",
+      "coverage/gltf-features/flex-arm.glb"
+    ],
+    "description": "The same rig with Draco-compressed geometry. Open flex-arm.glb in Files to compare.",
+    "initialCamera": "/flex_arm_draco/FlexView/PerspectiveCamera",
+    "features": [
+      "KHR_draco_mesh_compression",
+      "joint indices and weights",
+      "vertex colors",
+      "glTF skeleton animation"
+    ],
+    "assertions": [
+      "The GLB requires Draco for the mesh. The skeletal animation and inverse bind matrices are separate glTF data.",
+      "The compressed and uncompressed sleeves bend and keep their stripes at the same frames."
+    ],
+    "thumbnailFrame": 1
+  }
+]

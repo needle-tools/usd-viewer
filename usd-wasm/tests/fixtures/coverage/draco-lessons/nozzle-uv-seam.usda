@@ -1,0 +1,165 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "The sidecar stores face-varying UVs. Both copies use the same texture with different U offsets."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "group"
+)
+{
+    def Camera "Camera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 40
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9547258558450579, 0, -0.29748704203867743, 0), (-0.06621378153189912, 0.9749151075024444, -0.21250004305586231, 0), (0.29002461156972137, 0.22257702748373967, 0.9307766603865478, -0), (2.15, 2.45, 6.9, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 2.5
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-32, -40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "Fill"
+    {
+        float inputs:intensity = 0.28
+    }
+
+    def Cube "Deck"
+    {
+        color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+        double size = 1
+        float3 xformOp:scale = (4.43, 0.16, 2.05)
+        double3 xformOp:translate = (0, -0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "LeftMount"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double size = 1
+        float3 xformOp:scale = (1.25, 0.18, 1.25)
+        double3 xformOp:translate = (-0.99, 0.088, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Mesh "Left" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        prepend references = @nozzle-precise.drc@
+    )
+    {
+        rel material:binding = </Looks/Left>
+        color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (-0.99, 0.18, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cube "RightMount"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double size = 1
+        float3 xformOp:scale = (1.25, 0.18, 1.25)
+        double3 xformOp:translate = (0.99, 0.088, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Mesh "Right" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+        prepend references = @nozzle-precise.drc@
+    )
+    {
+        rel material:binding = </Looks/Right>
+        color3f[] primvars:displayColor = [(0.92, 0.42, 0.075)]
+        uniform token subdivisionScheme = "none"
+        double3 xformOp:translate = (0.99, 0.18, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+
+def "Looks"
+{
+    def Material "Left"
+    {
+        token outputs:surface.connect = </Looks/Left/Surface.outputs:surface>
+
+        def Shader "ST"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Offset"
+        {
+            uniform token info:id = "UsdTransform2d"
+            float2 inputs:in.connect = </Looks/Left/ST.outputs:result>
+            float2 inputs:translation = (0, 0)
+            float2 outputs:result
+        }
+
+        def Shader "Texture"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @seam-guide.png@
+            token inputs:sourceColorSpace = "sRGB"
+            float2 inputs:st.connect = </Looks/Left/Offset.outputs:result>
+            token inputs:wrapS = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "Surface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </Looks/Left/Texture.outputs:rgb>
+            float inputs:roughness = 0.42
+            token outputs:surface
+        }
+    }
+
+    def Material "Right"
+    {
+        token outputs:surface.connect = </Looks/Right/Surface.outputs:surface>
+
+        def Shader "ST"
+        {
+            uniform token info:id = "UsdPrimvarReader_float2"
+            string inputs:varname = "st"
+            float2 outputs:result
+        }
+
+        def Shader "Offset"
+        {
+            uniform token info:id = "UsdTransform2d"
+            float2 inputs:in.connect = </Looks/Right/ST.outputs:result>
+            float2 inputs:translation = (0.25, 0)
+            float2 outputs:result
+        }
+
+        def Shader "Texture"
+        {
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @seam-guide.png@
+            token inputs:sourceColorSpace = "sRGB"
+            float2 inputs:st.connect = </Looks/Right/Offset.outputs:result>
+            token inputs:wrapS = "repeat"
+            float3 outputs:rgb
+        }
+
+        def Shader "Surface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor.connect = </Looks/Right/Texture.outputs:rgb>
+            float inputs:roughness = 0.42
+            token outputs:surface
+        }
+    }
+}

@@ -1,0 +1,100 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "The turquoise carriage follows its lift. The amber gauge remains at its authored world position."
+    endTimeCode = 48
+    metersPerUnit = 1
+    startTimeCode = 0
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "group"
+)
+{
+    def Camera "Camera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 40
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9530227563888266, 0, -0.3028987055189294, 0), (-0.038182223668635336, 0.9920231169267396, -0.12013431349399899, 0), (0.30048251796196296, 0.12605608070599422, 0.9454206052949568, -0), (2.05, 1.9, 6.450000000000001, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 2.5
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-32, -40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "Fill"
+    {
+        float inputs:intensity = 0.28
+    }
+
+    def Cube "Deck"
+    {
+        color3f[] primvars:displayColor = [(0.115, 0.16, 0.225)]
+        double size = 1
+        float3 xformOp:scale = (4.4, 0.16, 2.1)
+        double3 xformOp:translate = (0, -0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Rail"
+    {
+        color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+        double size = 1
+        float3 xformOp:scale = (0.19, 2, 0.19)
+        double3 xformOp:translate = (-1.04, 1, -0.22)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "GaugePost"
+    {
+        color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+        double size = 1
+        float3 xformOp:scale = (0.13, 1.24, 0.14)
+        double3 xformOp:translate = (1.03, 0.62, -0.13)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "Lift"
+    {
+        double3 xformOp:translate.timeSamples = {
+            0: (-1.04, 0.46, 0),
+            24: (-1.04, 1.71, 0),
+            48: (-1.04, 0.46, 0),
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Carriage"
+        {
+            color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+            double size = 1
+            float3 xformOp:scale = (0.63, 0.24, 0.64)
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Sphere "Ball"
+        {
+            color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+            double radius = 0.24
+            double3 xformOp:translate = (0, 0.3, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "Gauge"
+        {
+            color3f[] primvars:displayColor = [(0.92, 0.42, 0.075)]
+            double radius = 0.22
+            double3 xformOp:translate = (1.03, 1.37, 0)
+            uniform token[] xformOpOrder = ["!resetXformStack!", "xformOp:translate"]
+        }
+    }
+}

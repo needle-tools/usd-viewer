@@ -2461,6 +2461,45 @@ export const coverageAssetLibrary = [
     "thumbnail": "thumbnails/curved-animated-subdivision-buddies.png"
   },
   {
+    "id": "draco-nozzle-quantization",
+    "label": "Nozzle Quantization",
+    "group": "Draco",
+    "root": "coverage/draco-lessons/nozzle-quantization.usda",
+    "files": [
+      "coverage/draco-lessons/nozzle-quantization.usda",
+      "coverage/draco-lessons/nozzle-precise.drc",
+      "coverage/draco-lessons/nozzle-coarse.drc"
+    ],
+    "description": "Compare the same Draco mesh at 14 and 5 position bits. Look along the rim for the effect of rounding.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "USD Draco sidecar",
+      "position quantization",
+      "polygon preservation"
+    ],
+    "thumbnail": "thumbnails/draco-nozzle-quantization.png"
+  },
+  {
+    "id": "draco-nozzle-uv-seam",
+    "label": "Compressed UV Seam",
+    "group": "Draco",
+    "root": "coverage/draco-lessons/nozzle-uv-seam.usda",
+    "files": [
+      "coverage/draco-lessons/nozzle-uv-seam.usda",
+      "coverage/draco-lessons/nozzle-precise.drc",
+      "coverage/draco-lessons/seam-guide.png"
+    ],
+    "description": "One Draco sidecar supplies face-varying UVs to both nozzles. The right print is shifted a quarter turn.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "USD Draco sidecar",
+      "face-varying UVs",
+      "UsdTransform2d",
+      "repeat wrap"
+    ],
+    "thumbnail": "thumbnails/draco-nozzle-uv-seam.png"
+  },
+  {
     "id": "gltf-receiver-array",
     "label": "Receiver Array",
     "group": "glTF Composition",
@@ -2524,6 +2563,100 @@ export const coverageAssetLibrary = [
       "KTX2 UASTC"
     ],
     "thumbnail": "thumbnails/gltf-beacon-overrides.png"
+  },
+  {
+    "id": "gltf-punctual-light-bench",
+    "label": "Punctual Light Bench",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/light-bench.glb",
+    "files": [
+      "coverage/gltf-features/light-bench.glb"
+    ],
+    "description": "Compare the imported sun, blue point light and coral spotlight.",
+    "initialCamera": "/light_bench/LightBench/PerspectiveCamera",
+    "features": [
+      "glTF",
+      "KHR_lights_punctual",
+      "camera"
+    ],
+    "thumbnail": "thumbnails/gltf-punctual-light-bench.png"
+  },
+  {
+    "id": "gltf-animated-turntable",
+    "label": "Animated Turntable",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/turntable.gltf",
+    "files": [
+      "coverage/gltf-features/turntable.gltf",
+      "coverage/gltf-features/turntable.bin"
+    ],
+    "description": "Scrub a rotating arm with a rising beacon. Switch between the imported overview and side cameras.",
+    "initialCamera": "/turntable/Overview/PerspectiveCamera",
+    "features": [
+      "glTF external buffer",
+      "node rotation",
+      "node translation",
+      "cameras"
+    ],
+    "thumbnailFrame": 1,
+    "thumbnail": "thumbnails/gltf-animated-turntable.png"
+  },
+  {
+    "id": "gltf-weighted-flex-arm",
+    "label": "Weighted Flex Arm",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/flex-arm.glb",
+    "files": [
+      "coverage/gltf-features/flex-arm.glb"
+    ],
+    "description": "Scrub a two-joint rig. The striped sleeve bends continuously between the joints.",
+    "initialCamera": "/flex_arm/FlexView/PerspectiveCamera",
+    "features": [
+      "glTF skin",
+      "inverse bind matrices",
+      "joint animation",
+      "vertex colors"
+    ],
+    "thumbnailFrame": 1,
+    "thumbnail": "thumbnails/gltf-weighted-flex-arm.png"
+  },
+  {
+    "id": "gltf-morph-lantern",
+    "label": "Morph Lantern",
+    "group": "glTF Features",
+    "root": "coverage/gltf-features/morph-lantern.glb",
+    "files": [
+      "coverage/gltf-features/morph-lantern.glb"
+    ],
+    "description": "The source glTF folds the orb while it slides. The USD importer currently plays the slide only.",
+    "initialCamera": "/morph_lantern/GlobeView/PerspectiveCamera",
+    "features": [
+      "glTF blend shape",
+      "animated weights",
+      "node translation"
+    ],
+    "thumbnailFrame": 1,
+    "thumbnail": "thumbnails/gltf-morph-lantern.png"
+  },
+  {
+    "id": "gltf-draco-flex-arm",
+    "label": "Draco Flex Arm",
+    "group": "Draco",
+    "root": "coverage/gltf-features/flex-arm-draco.glb",
+    "files": [
+      "coverage/gltf-features/flex-arm-draco.glb",
+      "coverage/gltf-features/flex-arm.glb"
+    ],
+    "description": "The same rig with Draco-compressed geometry. Open flex-arm.glb in Files to compare.",
+    "initialCamera": "/flex_arm_draco/FlexView/PerspectiveCamera",
+    "features": [
+      "KHR_draco_mesh_compression",
+      "joint indices and weights",
+      "vertex colors",
+      "glTF skeleton animation"
+    ],
+    "thumbnailFrame": 1,
+    "thumbnail": "thumbnails/gltf-draco-flex-arm.png"
   },
   {
     "id": "lighting-mdl-studio-variants",
@@ -3434,6 +3567,112 @@ export const coverageAssetLibrary = [
       "material variants"
     ],
     "thumbnail": "thumbnails/production-lookdev.png"
+  },
+  {
+    "id": "edge-reset-transform",
+    "label": "World-Locked Gauge",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/reset-transform.usda",
+    "files": [
+      "coverage/scene-lessons/reset-transform.usda"
+    ],
+    "description": "Scrub the lift. The teal carriage follows the parent while the amber gauge stays fixed.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "resetXformStack",
+      "animated parent transform"
+    ],
+    "thumbnailFrame": 24,
+    "thumbnail": "thumbnails/edge-reset-transform.png"
+  },
+  {
+    "id": "edge-mirrored-front-faces",
+    "label": "Mirrored Front Faces",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/mirrored-front-faces.usda",
+    "files": [
+      "coverage/scene-lessons/mirrored-front-faces.usda"
+    ],
+    "description": "A negative scale mirrors a single-sided arrow. Both fronts stay visible and both backs are culled.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "negative scale",
+      "single-sided meshes",
+      "internal reference"
+    ],
+    "thumbnail": "thumbnails/edge-mirrored-front-faces.png"
+  },
+  {
+    "id": "edge-blocked-color",
+    "label": "Blocked Signal Color",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/blocked-color.usda",
+    "files": [
+      "coverage/scene-lessons/blocked-color.usda",
+      "coverage/scene-lessons/blocked-color-base.usda"
+    ],
+    "description": "A stronger layer blocks the right lens’s color primvar. The shader uses its amber fallback.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "SdfValueBlock",
+      "primvar fallback",
+      "sublayer strength"
+    ],
+    "thumbnail": "thumbnails/edge-blocked-color.png"
+  },
+  {
+    "id": "schemas-analytic-forms",
+    "label": "Analytic Forms",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/analytic-forms.usda",
+    "files": [
+      "coverage/scene-lessons/analytic-forms.usda"
+    ],
+    "description": "Inspect three shapes authored with radius, height and different axes.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "UsdGeomCapsule",
+      "UsdGeomCone",
+      "UsdGeomCylinder",
+      "axis"
+    ],
+    "thumbnail": "thumbnails/schemas-analytic-forms.png"
+  },
+  {
+    "id": "schemas-model-hierarchy",
+    "label": "Model Hierarchy",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/model-hierarchy.usda",
+    "files": [
+      "coverage/scene-lessons/model-hierarchy.usda"
+    ],
+    "description": "Inspect an assembly, a group and two component models with asset names and versions.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "Kind hierarchy",
+      "UsdModelAPI",
+      "assetInfo",
+      "UsdGeomScope"
+    ],
+    "thumbnail": "thumbnails/schemas-model-hierarchy.png"
+  },
+  {
+    "id": "schemas-render-products",
+    "label": "Two Render Products",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/render-products.usda",
+    "files": [
+      "coverage/scene-lessons/render-products.usda"
+    ],
+    "description": "Trace two outputs from Render Settings to their camera, resolution and ordered RenderVars.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "UsdRenderSettings",
+      "UsdRenderProduct",
+      "UsdRenderVar",
+      "per-product camera"
+    ],
+    "thumbnail": "thumbnails/schemas-render-products.png"
   },
   {
     "id": "shading-mx_noise_marble",

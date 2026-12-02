@@ -1,0 +1,48 @@
+[
+  {
+    "id": "draco-nozzle-quantization",
+    "label": "Nozzle Quantization",
+    "group": "Draco",
+    "root": "coverage/draco-lessons/nozzle-quantization.usda",
+    "files": [
+      "coverage/draco-lessons/nozzle-quantization.usda",
+      "coverage/draco-lessons/nozzle-precise.drc",
+      "coverage/draco-lessons/nozzle-coarse.drc"
+    ],
+    "description": "Compare the same Draco mesh at 14 and 5 position bits. Look along the rim for the effect of rounding.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "USD Draco sidecar",
+      "position quantization",
+      "polygon preservation"
+    ],
+    "assertions": [
+      "Both references preserve the same quad face counts.",
+      "The 5-bit sidecar coarsens the profile and rim. The 14-bit sidecar preserves the finer steps.",
+      "Open either .drc from Files to see the decoded mesh on its own."
+    ]
+  },
+  {
+    "id": "draco-nozzle-uv-seam",
+    "label": "Compressed UV Seam",
+    "group": "Draco",
+    "root": "coverage/draco-lessons/nozzle-uv-seam.usda",
+    "files": [
+      "coverage/draco-lessons/nozzle-uv-seam.usda",
+      "coverage/draco-lessons/nozzle-precise.drc",
+      "coverage/draco-lessons/seam-guide.png"
+    ],
+    "description": "One Draco sidecar supplies face-varying UVs to both nozzles. The right print is shifted a quarter turn.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "USD Draco sidecar",
+      "face-varying UVs",
+      "UsdTransform2d",
+      "repeat wrap"
+    ],
+    "assertions": [
+      "The sidecar reconstitutes primvars:st with a separate value at each face corner around the seam.",
+      "Both nozzles use the same print. The right one offsets U by 0.25."
+    ]
+  }
+]

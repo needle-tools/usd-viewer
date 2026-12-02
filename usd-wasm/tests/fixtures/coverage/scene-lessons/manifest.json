@@ -1,0 +1,126 @@
+[
+  {
+    "id": "edge-reset-transform",
+    "label": "World-Locked Gauge",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/reset-transform.usda",
+    "files": [
+      "coverage/scene-lessons/reset-transform.usda"
+    ],
+    "description": "Scrub the lift. The teal carriage follows the parent while the amber gauge stays fixed.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "resetXformStack",
+      "animated parent transform"
+    ],
+    "assertions": [
+      "The carriage rises 1.25 units by frame 24.",
+      "The gauge has the same world pose at every frame despite being a child of Lift."
+    ],
+    "thumbnailFrame": 24
+  },
+  {
+    "id": "edge-mirrored-front-faces",
+    "label": "Mirrored Front Faces",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/mirrored-front-faces.usda",
+    "files": [
+      "coverage/scene-lessons/mirrored-front-faces.usda"
+    ],
+    "description": "A negative scale mirrors a single-sided arrow. Both fronts stay visible and both backs are culled.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "negative scale",
+      "single-sided meshes",
+      "internal reference"
+    ],
+    "assertions": [
+      "Both arrows appear from the authored camera and point toward each other.",
+      "Orbit behind the stage to see the back faces culled."
+    ]
+  },
+  {
+    "id": "edge-blocked-color",
+    "label": "Blocked Signal Color",
+    "group": "Edge Cases",
+    "root": "coverage/scene-lessons/blocked-color.usda",
+    "files": [
+      "coverage/scene-lessons/blocked-color.usda",
+      "coverage/scene-lessons/blocked-color-base.usda"
+    ],
+    "description": "A stronger layer blocks the right lens’s color primvar. The shader uses its amber fallback.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "SdfValueBlock",
+      "primvar fallback",
+      "sublayer strength"
+    ],
+    "assertions": [
+      "The source layer gives both lenses the teal primvar value.",
+      "Only the right lens turns amber when the stronger layer blocks that value."
+    ]
+  },
+  {
+    "id": "schemas-analytic-forms",
+    "label": "Analytic Forms",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/analytic-forms.usda",
+    "files": [
+      "coverage/scene-lessons/analytic-forms.usda"
+    ],
+    "description": "Inspect three shapes authored with radius, height and different axes.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "UsdGeomCapsule",
+      "UsdGeomCone",
+      "UsdGeomCylinder",
+      "axis"
+    ],
+    "assertions": [
+      "The capsule points along X, the cone along Y and the cylinder along Z.",
+      "Their dimensions are authored on typed prims."
+    ]
+  },
+  {
+    "id": "schemas-model-hierarchy",
+    "label": "Model Hierarchy",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/model-hierarchy.usda",
+    "files": [
+      "coverage/scene-lessons/model-hierarchy.usda"
+    ],
+    "description": "Inspect an assembly, a group and two component models with asset names and versions.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "Kind hierarchy",
+      "UsdModelAPI",
+      "assetInfo",
+      "UsdGeomScope"
+    ],
+    "assertions": [
+      "World is an assembly and Instruments is a group.",
+      "Receiver and Emitter are component models. Their Parts scopes and geometry are descendants of those models."
+    ]
+  },
+  {
+    "id": "schemas-render-products",
+    "label": "Two Render Products",
+    "group": "Scene schemas",
+    "root": "coverage/scene-lessons/render-products.usda",
+    "files": [
+      "coverage/scene-lessons/render-products.usda"
+    ],
+    "description": "Trace two outputs from Render Settings to their camera, resolution and ordered RenderVars.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "UsdRenderSettings",
+      "UsdRenderProduct",
+      "UsdRenderVar",
+      "per-product camera"
+    ],
+    "assertions": [
+      "Overview uses a 960 × 540 image with color and depth. Portrait uses 480 × 640 and color only.",
+      "The viewer lets you switch the authored cameras and inspect the render recipe. The recipe is for offline output."
+    ]
+  }
+]

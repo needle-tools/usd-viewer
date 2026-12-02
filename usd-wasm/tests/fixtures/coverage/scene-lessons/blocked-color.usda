@@ -1,0 +1,18 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "A value block masks the weaker authored primvar. The right lens uses the shader fallback."
+    metersPerUnit = 1
+    subLayers = [
+        @blocked-color-base.usda@
+    ]
+    upAxis = "Y"
+)
+
+over "World"
+{
+    over "Blocked"
+    {
+        color3f primvars:signal = None
+    }
+}

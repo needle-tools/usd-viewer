@@ -1,0 +1,149 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "The assembly owns a group of two components. Meshes, scopes and mounts are ordinary descendants."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World" (
+    kind = "assembly"
+)
+{
+    def Camera "Camera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 40
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        matrix4d xformOp:transform = ( (0.9257925468329513, 0, -0.3780319566234552, 0), (-0.1089197615106164, 0.9575933611406939, -0.2667422730872238, 0), (0.36200089196164736, 0.2881231589082499, 0.8865327966407689, -0), (2.45, 2.5999999999999996, 6, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def DistantLight "Key"
+    {
+        float inputs:intensity = 2.5
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-32, -40, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def DomeLight "Fill"
+    {
+        float inputs:intensity = 0.28
+    }
+
+    def Cube "Deck"
+    {
+        color3f[] primvars:displayColor = [(0.115, 0.16, 0.225)]
+        double size = 1
+        float3 xformOp:scale = (4.7, 0.16, 2.17)
+        double3 xformOp:translate = (0, -0.08, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "Instruments" (
+        kind = "group"
+    )
+    {
+        def Xform "Receiver" (
+            assetInfo = {
+                string name = "Receiver module"
+                string version = "1.0"
+            }
+            kind = "component"
+        )
+        {
+            double3 xformOp:translate = (-1.08, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Scope "Parts"
+            {
+                def Cube "Mount"
+                {
+                    color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+                    double size = 1
+                    float3 xformOp:scale = (1.18, 0.28, 1.04)
+                    double3 xformOp:translate = (0, 0.14, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+
+                def Cube "Cabinet"
+                {
+                    color3f[] primvars:displayColor = [(0.05, 0.61, 0.52)]
+                    double size = 1
+                    float3 xformOp:scale = (0.91, 0.67, 0.87)
+                    double3 xformOp:translate = (0, 0.59, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+
+                def Sphere "Lens"
+                {
+                    color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+                    double radius = 0.22
+                    double3 xformOp:translate = (0, 0.7, 0.46)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Cube "Top"
+                {
+                    color3f[] primvars:displayColor = [(0.115, 0.16, 0.225)]
+                    double size = 1
+                    float3 xformOp:scale = (0.99, 0.1, 0.95)
+                    double3 xformOp:translate = (0, 0.98, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+            }
+        }
+
+        def Xform "Emitter" (
+            assetInfo = {
+                string name = "Emitter module"
+                string version = "1.0"
+            }
+            kind = "component"
+        )
+        {
+            double3 xformOp:translate = (1.08, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Scope "Parts"
+            {
+                def Cube "Mount"
+                {
+                    color3f[] primvars:displayColor = [(0.81, 0.77, 0.6)]
+                    double size = 1
+                    float3 xformOp:scale = (1.18, 0.28, 1.04)
+                    double3 xformOp:translate = (0, 0.14, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+
+                def Cube "Cabinet"
+                {
+                    color3f[] primvars:displayColor = [(0.92, 0.42, 0.075)]
+                    double size = 1
+                    float3 xformOp:scale = (0.91, 0.67, 0.87)
+                    double3 xformOp:translate = (0, 0.59, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+
+                def Sphere "Lens"
+                {
+                    color3f[] primvars:displayColor = [(0.37, 0.22, 0.62)]
+                    double radius = 0.22
+                    double3 xformOp:translate = (0, 0.7, 0.46)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Cube "Top"
+                {
+                    color3f[] primvars:displayColor = [(0.115, 0.16, 0.225)]
+                    double size = 1
+                    float3 xformOp:scale = (0.99, 0.1, 0.95)
+                    double3 xformOp:translate = (0, 0.98, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+                }
+            }
+        }
+    }
+}
