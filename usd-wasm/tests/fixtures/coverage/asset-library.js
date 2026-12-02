@@ -2461,6 +2461,71 @@ export const coverageAssetLibrary = [
     "thumbnail": "thumbnails/curved-animated-subdivision-buddies.png"
   },
   {
+    "id": "gltf-receiver-array",
+    "label": "Receiver Array",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/array.usda",
+    "files": [
+      "coverage/gltf-composition/array.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/receiver.glb",
+      "coverage/gltf-composition/models/beacon.gltf"
+    ],
+    "description": "Assemble one beacon and two copies of a Draco-compressed receiver on a shared deck.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "glTF references",
+      "GLB references",
+      "KHR_draco_mesh_compression",
+      "sublayers"
+    ],
+    "thumbnail": "thumbnails/gltf-receiver-array.png"
+  },
+  {
+    "id": "gltf-receiver-variants",
+    "label": "Beacon or Receiver",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/variants.usda",
+    "files": [
+      "coverage/gltf-composition/variants.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/receiver.glb",
+      "coverage/gltf-composition/models/beacon.gltf"
+    ],
+    "description": "Switch the model variant to place a beacon or a receiver on the same plinth.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "glTF references",
+      "GLB references",
+      "variant reference swaps"
+    ],
+    "thumbnail": "thumbnails/gltf-receiver-variants.png"
+  },
+  {
+    "id": "gltf-beacon-overrides",
+    "label": "Beacon Refit",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/overrides.usda",
+    "files": [
+      "coverage/gltf-composition/overrides.usda",
+      "coverage/gltf-composition/pair-layout.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/beacon.gltf",
+      "coverage/gltf-composition/models/badge.ktx2"
+    ],
+    "description": "Compare a source glTF with a second copy restyled by a stronger USD layer.",
+    "initialCamera": "/World/Camera",
+    "features": [
+      "glTF references",
+      "sublayers",
+      "over prims",
+      "material binding overrides",
+      "visibility overrides",
+      "KTX2 UASTC"
+    ],
+    "thumbnail": "thumbnails/gltf-beacon-overrides.png"
+  },
+  {
     "id": "lighting-mdl-studio-variants",
     "label": "Studio light rig variants",
     "group": "Lights",

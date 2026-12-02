@@ -39,7 +39,7 @@ import { stashHandoffPayload } from './cloud-handoff-store.js';
 import { testAssetLibrary, fixtureUrl as testFixtureUrl } from '/test-fixtures/test-asset-library.js';
 import { fixtureNavigation } from './viewer-fixture-routing.js';
 import { runApiExample } from './viewer-api-examples.js';
-import { createLoadingFileInventory, createRemoteFileProject, createSourceFiles } from './viewer-source-files.js';
+import { canOpenStageSource, createLoadingFileInventory, createRemoteFileProject, createSourceFiles } from './viewer-source-files.js';
 import {formatBytes} from './viewer-transfer-tracker.js';
 import {fetchAsset} from './usd/assetFetch.js';
 import { replExamples, apiExampleAssets } from '/test-fixtures/api/examples.js';
@@ -843,6 +843,7 @@ let needleLoaderFiles = [];
 let nativeGltfRoot = null;
 let nativeGltfRootOwnedByNeedle = false;
 let nativeGltfMixers = [];
+let openingGltf;
 let fileLinkLoadRunning = false;
 let pendingFileLinkRequest = null;
 
@@ -868,25 +869,26 @@ function usdStringFile(content, name) {
   return new File([new TextEncoder().encode(content)], name, { type: "model/vnd.usda" });
 }
 
-function makeGltfReferenceUsda(referencePath) {
-  const normalized = String(referencePath || "").replaceAll("\\", "/");
-  const fileName = normalized.split("/").pop() || "asset.glb";
-  const directory = normalized.includes("/") ? normalized.slice(0, normalized.length - fileName.length) : "";
-  const wrapperName = `${fileName.replace(/\.[^/.]+$/, "") || "asset"}.usda`;
-  const wrapperPath = `${directory}${wrapperName}`;
+function makeReferenceUsda(referencePath, files) {
+  const fileName = referencePath.split("/").pop();
+  const directory = referencePath.slice(0, referencePath.length - fileName.length);
+  let wrapperName = `${fileName.replace(/\.[^/.]+$/, "") || "asset"}.usda`;
+  for (let index = 1; files.some(file => file.path === directory + wrapperName); index++) {
+    wrapperName = `${fileName}.${index}.usda`;
+  }
   const content = `#usda 1.0
 (
     defaultPrim = "Asset"
     upAxis = "Y"
 )
 
-def Xform "Asset" (
+def "Asset" (
     prepend references = @./${fileName}@
 )
 {
 }
 `;
-  return { file: usdStringFile(content, wrapperName), path: wrapperPath };
+  return toHydraFile(usdStringFile(content, wrapperName), directory + wrapperName);
 }
 
 function inferMaterialXMaterialName(content) {
@@ -1386,20 +1388,17 @@ try {
         window.usdWorkbench?.setReady();
         return;
       }
-      const urlPath = (new URL(document.location)).searchParams.get("file").split('?')[0];
+      const sourcePath = new URL(document.location).searchParams.get("file");
+      const urlPath = sourcePath.split('?')[0];
       const catalogAsset = catalogAssetForUrlPath(urlPath);
       if (catalogAsset?.executable || catalogAsset?.files?.length) {
         await loadCatalogAssetBundle(catalogAsset, filename);
       } else {
         const parts = filename.split('/');
         const displayFilename = parts[parts.length - 1];
-        if (isGltfFileName(displayFilename || urlPath)) {
-          await loadNativeGltfFile(displayFilename, urlPath);
-        } else {
-          const packagePromise = startupPackagePromise;
-          startupPackagePromise = undefined;
-          await loadUsdFile(undefined, displayFilename, urlPath, true, undefined, packagePromise);
-        }
+        const packagePromise = startupPackagePromise;
+        startupPackagePromise = undefined;
+        await loadUsdFile(undefined, displayFilename, isGltfFileName(urlPath) ? sourcePath : urlPath, true, undefined, packagePromise);
       }
       if (downloadStartupZip && generation === loadGeneration && ready) {
         void window.usdWorkbench?.downloadZip().catch(error => console.error('ZIP download failed:', error));
@@ -1803,6 +1802,7 @@ async function showUsdVariants(stage, handle) {
 
 async function clearStage({ clearNeedleEngine = false, preserveStartupPackage = false, preserveView = false, replacing = false } = {}) {
   openingArchive?.abort();
+  openingGltf?.abort();
   if (!preserveStartupPackage) {
     reloadView = preserveView ? captureView() : undefined;
     startupPackageAbort.abort();
@@ -2432,16 +2432,45 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
 
   let handle = null;
   let needleContext = null;
+  let wrappedRoot;
   const initialCamera = reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera;
   const sessionPurpose = readSessionPurpose();
   // Upload only what the opening shot sees. Rendering the free camera while Hydra
   // composes a tour can allocate textures for every gallery before the first frame.
   if (viewerMode === VIEWER_MODE_THREE) deferRenderGeneration = generation;
   try {
+    if (rootUrl && isGltfFileName(path)) {
+      const controller = openingGltf = new AbortController();
+      const {prepareRemoteGltf} = await import('./viewer-gltf-import.js');
+      try {
+        const result = await prepareRemoteGltf(rootUrl, updateUsdAssetFetchProgress, controller.signal);
+        if (generation !== loadGeneration) return;
+        if (result.simready) {
+          deferRenderGeneration = undefined;
+          return await loadNativeGltfFile(filename, path);
+        }
+        filesForHydra = result.files;
+      } finally {
+        if (openingGltf === controller) openingGltf = undefined;
+      }
+    }
     await usdModuleReadyPromise;
     if (generation !== loadGeneration) return;
     if (viewerMode === VIEWER_MODE_NEEDLE_LOADER) {
-      const result = await loadNeedleEngineFile(filename, path, filesForHydra, generation);
+      let engineFiles = filesForHydra;
+      if (isGltfFileName(path) || extOf(path) === 'drc') {
+        // The wrapper selects Needle Engine's USD loader by extension.
+        if (!filesForHydra?.length) {
+          const bytes = await fetchAsset(rootUrl, updateUsdAssetFetchProgress);
+          if (generation !== loadGeneration) return;
+          const sourceFile = toHydraFile(new File([bytes], filename), filename);
+          sourceFile.sourceUrl = rootUrl;
+          filesForHydra = [sourceFile];
+        }
+        wrappedRoot = filesForHydra[0];
+        engineFiles = [makeReferenceUsda(wrappedRoot.path, filesForHydra), ...filesForHydra];
+      }
+      const result = await loadNeedleEngineFile(filename, path, engineFiles, generation);
       if (!result) return;
       handle = result.handle;
       needleContext = result.context;
@@ -2559,7 +2588,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     await suiteControls?.dispose();
     const { mountUsdSuite } = await import('./viewer-suite.js');
     let followingSource=false;
-    if (remoteProject && rootUrl && handle.sourcePaths && stage?.GetUsedLayers) {
+    if (remoteProject && rootUrl && !filesForHydra?.length && handle.sourcePaths && stage?.GetUsedLayers) {
       for (const layer of stage.GetUsedLayers(false)) {
         if (!layer.identifier.startsWith('anon:')) {
           const path = handle.sourcePaths.path(layer.identifier);
@@ -2577,7 +2606,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       viewport: window.usdWorkbench?.viewport || window.renderer.domElement.parentElement,
       stateKey: 'needle-usd-stage:' + (path || filename),
       onCameraFrame: camera => viewerLighting?.updateCamera(camera),
-      initialCamera,
+      initialCamera: wrappedRoot && initialCamera ? initialCamera.replace(/^\/[^/]+/, '/Asset') : initialCamera,
       onPurposeChange: saveSessionPurpose,
       onSelect: (selected, items) => { viewportInteraction?.select(items || selected); if(!followingSource)window.usdWorkbench?.selectPrim(selected); },
       onHover: path => viewportInteraction?.hover(path),
@@ -2595,7 +2624,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     suiteControls = panel;
     window.usdStagePanel = suiteControls;
     window.usdWorkbench?.setPhysics(viewerPhysics,suiteControls.selectedPath);
-    window.usdWorkbench?.code.show({ stage, usd: USD, handle, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles, projectId:localProject?.id || remoteProject?.id, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
+    window.usdWorkbench?.code.show({ stage, usd: USD, handle, wrappedRoot, openRoot:source=>openCodeRoot(source,filesForHydra), edit:callback=>suiteControls.edit(callback), navigate:target=>{followingSource=true;try{return suiteControls.navigate(target);}finally{followingSource=false;}}, runExample:activeCatalogAsset?.executable?source=>runEditedApiExample(activeCatalogAsset,source):undefined, example: apiExampleSource(activeCatalogAsset), getFiles, projectId:localProject?.id || remoteProject?.id, isCurrent: () => generation === loadGeneration && currentHydraHandle === handle });
     viewportInteraction?.select(suiteControls.selection);
     await lightingReady;
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
@@ -2702,7 +2731,7 @@ async function loadCatalogAssetBundle(asset, displayName) {
   const rootPath = asset.root;
   // Let OpenUSD resolve composition arcs. The catalog inventory also contains
   // inactive variants and references that stronger opinions can replace.
-  if (viewerMode === VIEWER_MODE_THREE && /\.usd[ac]?$/i.test(rootPath)) {
+  if (isGltfFileName(rootPath) || (viewerMode === VIEWER_MODE_THREE && /\.(?:usd[ac]?|drc)$/i.test(rootPath))) {
     return loadUsdFile(undefined, rootPath.split('/').pop(), testFixtureUrl(rootPath));
   }
   const allPaths = Array.from(new Set([...(asset.files || []), rootPath]));
@@ -4980,11 +5009,7 @@ async function init() {
       // get just the filename, no paths
       const parts = filename.split('/');
       const displayFilename = parts[parts.length - 1];
-      if (isGltfFileName(displayFilename || urlPath)) {
-        await loadNativeGltfFile(displayFilename, urlPath);
-        return;
-      }
-      await loadUsdFile(undefined, displayFilename, urlPath, true);
+      await loadUsdFile(undefined, displayFilename, isGltfFileName(urlPath) ? filename : urlPath, true);
     } else {
       window.setViewerLoading?.(false);
       window.hideLoadingOverlay?.();
@@ -5160,12 +5185,6 @@ async function reopenLocalFiles(files, usdLocalRoot) {
   location.reload();
 }
 
-async function loadGltfFileAsUsd(file, fullPath, localNavigation) {
-  await loadFile(file, false, fullPath);
-  const wrapper = makeGltfReferenceUsda(fullPath);
-  await loadFile(wrapper.file, true, wrapper.path, localNavigation);
-}
-
 async function loadMaterialXFileAsUsd(file, fullPath, localNavigation) {
   const content = await file.text();
   const materialName = inferMaterialXMaterialName(content);
@@ -5339,7 +5358,7 @@ async function handleFilesystemEntries(entries, restore) {
 
   // Archive roots commonly use .usd with deeper .usda payloads and materials.
   let rootFile = (archives.length ? rootFileCandidates[0] : usdaCandidates[0] || rootFileCandidates[0])
-    || materialXCandidates[0] || gltfCandidates[0];
+    || materialXCandidates[0] || gltfCandidates[0] || allFiles.find(file => extOf(file.name) === 'drc');
   if (archives.length && !rootFile) {
     window.hideLoadingOverlay?.();
     window.showLoadError?.('The ZIP contains no supported scene files.');
@@ -5355,7 +5374,7 @@ async function handleFilesystemEntries(entries, restore) {
   console.log("Assuming this is the root file: " + rootFile?.name); // + ". Total: " + allFiles.length, allFiles.map(f => f.fullPath).join('\n'));
 
   if (restore?.usdLocalRoot) rootFile = allFiles.find(entry=>entry.fullPath === '/'+restore.usdLocalRoot) || rootFile;
-  const replacing = rootFile && (isUsdFileName(rootFile.name) || isGltfFileName(rootFile.name) || isMaterialXFileName(rootFile.name));
+  const replacing = rootFile && (canOpenStageSource(rootFile.name) || isMaterialXFileName(rootFile.name));
   if (replacing) window.showLoadingOverlay?.(rootFile.name);
   const clearing = clearStage({replacing});
   const generation = loadGeneration;
@@ -5415,26 +5434,12 @@ async function handleFilesystemEntries(entries, restore) {
   // THEN load the root file if it's a supported format
 
   if (rootFile) {
-    const isSupportedFormat = isUsdFileName(rootFile.name);
-    const isGltfRoot = isGltfFileName(rootFile.name);
+    const isSupportedFormat = canOpenStageSource(rootFile.name);
     const isMaterialXRoot = isMaterialXFileName(rootFile.name);
     if (!isSupportedFormat) {
-      if (!isGltfRoot && !isMaterialXRoot) {
+      if (!isMaterialXRoot) {
         console.error("Not a supported file format: ", rootFile.name);
         track('load_unsupported', { method: 'drop', type: extOf(rootFile.name), name: safeName(rootFile.name) });
-      }
-      else if (isGltfRoot) {
-        const resolvedRoot = await getFile(rootFile);
-        if (generation !== loadGeneration) return;
-        tallyDropped(resolvedRoot, rootFile.name);
-        track('load_file', {
-          method: 'drop',
-          files: allFiles.length + 2, // sidecars + glTF root + generated USDA wrapper
-          size: bucketBytes(droppedBytes),
-          types: [...droppedExts, 'usda'].sort().join(','),
-          name: safeName(rootFile.name),
-        });
-        await loadGltfFileAsUsd(resolvedRoot, rootFile.fullPath, {restore});
       }
       else {
         const resolvedRoot = await getFile(rootFile);

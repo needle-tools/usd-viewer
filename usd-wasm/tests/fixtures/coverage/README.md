@@ -18,6 +18,7 @@ Each suite manifest lists root layers, dependencies and authored assertions.
 | [Camera and lighting studies](cinematography/README.md) | Animated cameras, inspection views, spotlight movement and a complete short scene |
 | [Textures](textures/README.md) | KTX2, EXR, PNG, JPEG and TGA |
 | [Texture conventions](texture-conventions/README.md) | Orientation, UV transforms, image formats, packaging and color spaces, with specification-derived expected values |
+| [glTF Composition](gltf-composition/README.md) | glTF and GLB references, Draco, variant reference swaps, and KTX2 material overrides |
 
 The remote comparison assets are separate under **Examples → Hugging
 Face test set**. Executable JavaScript lessons have their own category.
@@ -35,6 +36,7 @@ python3 scripts/generate-materialx-gallery-fixtures.py
 python3 scripts/generate-curved-surfaces-fixtures.py
 python3 scripts/generate-production-texture-fixtures.py
 python3 scripts/generate-texture-convention-fixtures.py
+node scripts/generate-gltf-composition-models.mjs
 npm run fixtures:catalog
 ```
 

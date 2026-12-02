@@ -2116,6 +2116,45 @@
       ],
       "image": "thumbnails/textures-udim-enamel-repair.png",
       "sha256": "65a570498f452e7da1a88d1e306a2d816df9bdc3d46ca846182a65537507b4e4"
+    },
+    {
+      "id": "gltf-receiver-array",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-receiver-array.png",
+      "sha256": "a0340c685952ef5fe35fc96ba335333b38c6088ffd63228c9230ac3a8e86da85"
+    },
+    {
+      "id": "gltf-receiver-variants",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-receiver-variants.png",
+      "sha256": "38a969975bb1a519047452459ee16a0be3d526ad154cef7cb56744e4c3f9fdd2"
+    },
+    {
+      "id": "gltf-beacon-overrides",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; KTX2 decoded with Khronos ktx for native Storm; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/gltf-beacon-overrides.png",
+      "sha256": "4a8e42fbd737d2d76a3192cba77df5eba91412349bf4463156aa5b836114dcbf"
     }
   ]
 }

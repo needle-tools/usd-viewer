@@ -8,6 +8,7 @@ import {findDataBlocks, arrayLayout, serializeArray} from './usd/viewer/arrayDat
 import {mountArrayEditor, mountTimeSampleEditor, attachArrayInput} from './usd/viewer/arrayEditor.js';
 import {createArrayEdits} from './usd/editing/index.js';
 import {sourceLocations, referencedSource, referencePaths} from './viewer-source-links.js';
+import {canOpenStageSource} from './viewer-source-files.js';
 
 // Inspect sources and edit typed array data without rewriting USD layers.
 // File identities stay separate from the presentation and stage ownership,
@@ -283,10 +284,12 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     const usedFiles = new Set();
     for (const layer of layers) {
       if (layer.role === 'session' && !visibleSessionLayers.has(layer.identifier)) continue;
+      if (layer.role === 'root' && binding?.wrappedRoot) continue;
       const path = layer.role === 'session' ? layer.displayName : paths ? paths.path(layer.identifier) : layer.identifier;
       const file = layer.role !== 'session' && (paths ? filesByPath.get(path) : files.find(file => matches(layer.identifier,file.path) || matches(layer.realPath,file.path)));
       if (file) usedFiles.add(file);
-      sources.push({...file,kind:'layer',role:layer.role,identifier:layer.identifier,path:file?.path || path,label:layer.role === 'session' ? layer.displayName : basename(path),language:'usda',canOpenAsRoot:layer.role !== 'session' && /\.usd[acz]?(?:[?#]|$)/i.test(path),read:signal=>exportLayer(layer.identifier,layer.role,signal)});
+      const role = file?.file && file.file === binding?.wrappedRoot ? 'root' : layer.role;
+      sources.push({...file,kind:'layer',role,identifier:layer.identifier,path:file?.path || path,label:role === 'session' ? layer.displayName : basename(path),language:'usda',canOpenAsRoot:role !== 'session' && canOpenStageSource(path),read:signal=>exportLayer(layer.identifier,role,signal)});
     }
     const listed = new Set(sources.map(source => canonical(source.path)));
     for (const file of files) {
@@ -300,7 +303,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
     const project = binding?.projectId;
     for (const source of sources) {
       const path = project && source.role !== 'session'
-        ? source.file?.path || binding.getFiles.projectPath(source.path)
+        ? source.file && !source.url ? source.file.path : binding.getFiles.projectPath(source.path)
         : source.path;
       source.browserPath = displayPath(canonical(path));
     }
@@ -813,7 +816,7 @@ export function mountCodePane(container, {viewport, stateKey = 'needle-usd-code-
       if (binding || root.dataset.stageRetired !== undefined) return;
       sources = inventory.rows().map(({path, root: isRoot, referenced}) => ({
         kind:'file', path, browserPath:path, label:basename(path), language:language(path),
-        role:isRoot ? 'root' : 'file', referenced, canOpenAsRoot:/\.usd[acz]?$/i.test(path),
+        role:isRoot ? 'root' : 'file', referenced, canOpenAsRoot:canOpenStageSource(path),
       }));
       root.dataset.loadingFiles = '';
       browser.hidden = false;

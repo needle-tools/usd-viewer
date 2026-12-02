@@ -22,6 +22,53 @@ test.beforeEach(async({page})=>{
 });
 test.afterEach(async({page})=>expect((page as any).errors).toEqual([]));
 
+test('referenced glTF and GLB files can become the root from Files', async ({page}) => {
+  const project = 'coverage/gltf-composition/';
+  await page.goto(sample(project + 'array.usda'));
+  await stageReady(page);
+  await openFiles(page);
+  await wide(page);
+  await page.getByRole('button', {name:'Show only loadable files', exact:true}).click();
+
+  const beacon = page.getByRole('treeitem', {name:/beacon\.gltf$/});
+  const receiver = page.getByRole('treeitem', {name:/receiver\.glb$/});
+  await beacon.dblclick();
+  await expect(page).toHaveTitle(/beacon\.gltf — USD Studio/);
+  await stageReady(page);
+  await expect(beacon).toHaveAccessibleDescription('Stage root');
+  await expect(beacon).toHaveAttribute('aria-selected', 'true');
+  await receiver.getByRole('button', {name:'Open receiver.glb as stage root'}).click();
+  await expect(page).toHaveTitle(/receiver\.glb — USD Studio/);
+  await stageReady(page);
+  await expect(receiver).toHaveAccessibleDescription('Stage root');
+
+  await page.goBack();
+  await expect(page).toHaveTitle(/beacon\.gltf — USD Studio/);
+  await stageReady(page);
+  await expect(beacon).toHaveAccessibleDescription('Stage root');
+});
+
+for (const viewer of ['three', 'needle']) test(`${viewer}: a Draco sidecar can open as its own stage`, async ({page}) => {
+  const asset = '/test-fixtures/draco/CubeCompressedTriangles.usda';
+  await page.goto(`/?viewer=${viewer}&workspace=studio&render=basic&file=${asset}`);
+  await stageReady(page);
+  await openFiles(page);
+  await wide(page);
+  const geometry = page.getByRole('treeitem', {name:/Cube_Geom_Cube\.drc$/});
+  await geometry.dblclick();
+  await expect(page).toHaveTitle(/Cube_Geom_Cube\.drc — USD Studio/);
+  await stageReady(page);
+  await expect(geometry).toHaveAccessibleDescription('Stage root');
+  const meshCount = await page.evaluate(() => {
+    let count = 0;
+    (window as any).usdHydra.scene.traverseVisible((object: any) => {
+      if (object.isMesh && object.userData.usdPath) count++;
+    });
+    return count;
+  });
+  expect(meshCount).toBe(1);
+});
+
 test('files sidebar adjusts, persists and falls back to a picker without changing the stage',async({page},info)=>{
   await page.addInitScript(()=>localStorage.setItem('needle-usd-theme',JSON.stringify('dark')));
   await page.goto(sample('api/examples.js#referenced-layer'));await stageReady(page);await openFiles(page);await wide(page);

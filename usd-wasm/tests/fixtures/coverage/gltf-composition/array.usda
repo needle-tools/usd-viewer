@@ -1,0 +1,66 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Lay out multiple glTF assets by reference and reuse a compressed GLB twice."
+    subLayers = [@studio.usda@]
+)
+
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 42
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        float2 clippingRange = (0.05, 100)
+        matrix4d xformOp:transform = ((0.8985202, -1.387779e-17, -0.4389323, 0), (-0.1330536, 0.9529492, -0.2723685, 0), (0.4182801, 0.3031301, 0.8562441, -0), (4.25, 3.6, 8.7, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Cube "Deck"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.11, 0.16, 0.22)]
+        double3 xformOp:translate = (0, -0.09, 0)
+        float3 xformOp:scale = (6.4, 0.18, 2.65)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "DeckTrim"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.78, 0.35, 0.1)]
+        double3 xformOp:translate = (0, -0.028, 1.33)
+        float3 xformOp:scale = (6, 0.045, 0.12)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "WestReceiver" (
+        prepend references = @models/receiver.glb@
+    )
+    {
+        double3 xformOp:translate = (-2.05, 0, 0)
+        float xformOp:rotateY = 18
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+    }
+
+    def Xform "Beacon" (
+        prepend references = @models/beacon.gltf@
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "EastReceiver" (
+        prepend references = @models/receiver.glb@
+    )
+    {
+        double3 xformOp:translate = (2.03, 0, -0.15)
+        float xformOp:rotateY = -30
+        float3 xformOp:scale = (0.87, 0.87, 0.87)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+    }
+}

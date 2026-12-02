@@ -1,0 +1,61 @@
+[
+  {
+    "id": "gltf-receiver-array",
+    "label": "Receiver Array",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/array.usda",
+    "files": [
+      "coverage/gltf-composition/array.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/receiver.glb",
+      "coverage/gltf-composition/models/beacon.gltf"
+    ],
+    "description": "Assemble one beacon and two copies of a Draco-compressed receiver on a shared deck.",
+    "initialCamera": "/World/Camera",
+    "features": ["glTF references", "GLB references", "KHR_draco_mesh_compression", "sublayers"],
+    "assertions": [
+      "The beacon stands between two receivers with different positions, rotations and scales.",
+      "Both receivers use the same GLB, whose geometry requires the glTF Draco extension."
+    ]
+  },
+  {
+    "id": "gltf-receiver-variants",
+    "label": "Beacon or Receiver",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/variants.usda",
+    "files": [
+      "coverage/gltf-composition/variants.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/receiver.glb",
+      "coverage/gltf-composition/models/beacon.gltf"
+    ],
+    "description": "Switch the model variant to place a beacon or a receiver on the same plinth.",
+    "initialCamera": "/World/Camera",
+    "features": ["glTF references", "GLB references", "variant reference swaps"],
+    "assertions": [
+      "The Beacon selection composes Cabinet beneath /World/Selector/Module.",
+      "The Receiver selection replaces Cabinet with Mount and Antenna. The plinth and camera stay in place."
+    ]
+  },
+  {
+    "id": "gltf-beacon-overrides",
+    "label": "Beacon Refit",
+    "group": "glTF Composition",
+    "root": "coverage/gltf-composition/overrides.usda",
+    "files": [
+      "coverage/gltf-composition/overrides.usda",
+      "coverage/gltf-composition/pair-layout.usda",
+      "coverage/gltf-composition/studio.usda",
+      "coverage/gltf-composition/models/beacon.gltf",
+      "coverage/gltf-composition/models/badge.ktx2"
+    ],
+    "description": "Compare a source glTF with a second copy restyled by a stronger USD layer.",
+    "initialCamera": "/World/Camera",
+    "features": ["glTF references", "sublayers", "over prims", "material binding overrides", "visibility overrides", "KTX2 UASTC"],
+    "assertions": [
+      "The left beacon retains its teal body, cream badge and amber lamp.",
+      "The right beacon has a coral body, a patterned KTX2 display and a hidden lamp.",
+      "Opening pair-layout.usda directly shows both copies in their original finish."
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Place two copies of the same glTF in a comparison shot."
+    subLayers = [@studio.usda@]
+)
+
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 48
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        float2 clippingRange = (0.05, 100)
+        matrix4d xformOp:transform = ((0.9799367, -6.938894e-18, -0.1993092, 0), (-0.04422136, 0.9750755, -0.2174217, 0), (0.1943415, 0.2218732, 0.9555123, -0), (1.2, 1.9, 5.9, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Cube "Deck"
+    {
+        double size = 1
+        color3f[] primvars:displayColor = [(0.25, 0.26, 0.32)]
+        double3 xformOp:translate = (0, -0.085, 0)
+        float3 xformOp:scale = (4.1, 0.17, 1.68)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "Original" (
+        prepend references = @models/beacon.gltf@
+    )
+    {
+        double3 xformOp:translate = (-1.05, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Modified" (
+        prepend references = @models/beacon.gltf@
+    )
+    {
+        double3 xformOp:translate = (1.05, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

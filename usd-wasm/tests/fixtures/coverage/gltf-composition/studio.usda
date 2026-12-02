@@ -1,0 +1,31 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Shared lighting for the glTF composition studies."
+)
+
+over "World"
+{
+    def DistantLight "Key"
+    {
+        color3f inputs:color = (1, 0.94, 0.85)
+        float inputs:intensity = 2.7
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-38, -34, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DistantLight "Fill"
+    {
+        color3f inputs:color = (0.70, 0.84, 1)
+        float inputs:intensity = 1.1
+        bool inputs:normalize = 1
+        float3 xformOp:rotateXYZ = (-23, 124, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+    def DomeLight "Ambient"
+    {
+        float inputs:intensity = 0.24
+    }
+}

@@ -1,0 +1,88 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Use a stronger USD layer to restyle one glTF reference with a KTX2 texture and a visibility opinion."
+    subLayers = [@pair-layout.usda@]
+)
+
+over "World"
+{
+    def Scope "Looks"
+    {
+        def Material "Coral"
+        {
+            token outputs:surface.connect = </World/Looks/Coral/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.58, 0.11, 0.055)
+                float inputs:metallic = 0.25
+                float inputs:roughness = 0.33
+                token outputs:surface
+            }
+        }
+
+        def Material "Display"
+        {
+            token outputs:surface.connect = </World/Looks/Display/Surface.outputs:surface>
+
+            def Shader "Surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Looks/Display/Image.outputs:rgb>
+                float inputs:roughness = 0.38
+                token outputs:surface
+            }
+
+            def Shader "Image"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @models/badge.ktx2@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/Looks/Display/UV.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+        }
+    }
+
+    over "Modified"
+    {
+        over "Cabinet"
+        {
+            over "Body"
+            {
+                over "Mesh" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </World/Looks/Coral>
+                }
+            }
+
+            over "Badge"
+            {
+                over "Mesh" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </World/Looks/Display>
+                }
+            }
+
+            over "Lamp"
+            {
+                token visibility = "invisible"
+            }
+        }
+    }
+}

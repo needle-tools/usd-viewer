@@ -581,6 +581,7 @@ async function createScopedThreeHydra(config, lifetime) {
         delegateConfig.usdRoot.rotation.x = stageUpAxisToken === 'z' ? -Math.PI / 2 : 0;
         delegateConfig.usdRoot.updateMatrixWorld(true);
     };
+    let composedPlaybackRange;
     const readStageMetadata = () => {
         if (disposed || driver.isDeleted()) {
             return {
@@ -590,13 +591,20 @@ async function createScopedThreeHydra(config, lifetime) {
                 timeCodesPerSecond: stageTimeCodesPerSecond,
             };
         }
+        const start = getStageStartTimeCode();
+        const end = getStageEndTimeCode();
+        const range = end > start ? null : composedPlaybackRange;
         return {
             upAxis: getStageUpAxis(),
-            startTimeCode: getStageStartTimeCode(),
-            endTimeCode: getStageEndTimeCode(),
+            startTimeCode: range?.start ?? start,
+            endTimeCode: range?.end ?? end,
             timeCodesPerSecond: getStageTimeCodesPerSecond(),
         };
     };
+    // Reference arcs compose time samples without promoting stage metadata.
+    if (getStageEndTimeCode() <= getStageStartTimeCode()) {
+        composedPlaybackRange = await stage.GetAnimationTimeRange?.();
+    }
     applyStageMetadata(readStageMetadata());
 
     /** Draw once, after stage metadata has been applied to the root scene. */

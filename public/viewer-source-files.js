@@ -1,6 +1,10 @@
 import {readStageAsset, stageResources} from './usd/scene/sources.js';
 import {createStageSourcePaths} from './usd/scene/source-paths.js';
 
+export function canOpenStageSource(path) {
+  return /\.(?:usd[acz]?|gltf|glb|drc)$/i.test(path.split(/[?#]/, 1)[0]);
+}
+
 /** Names discovered by the resolver belong to the project, even when a
  * different layer becomes its root. This index holds URLs, never response bodies. */
 export function createRemoteFileProject(rootUrl) {
@@ -40,9 +44,18 @@ export function createSourceFiles({files = [], asset, handle, usd, project, root
   const add = entry => {
     if (entry.path) entries.set(entry.path, {...entry, ...entries.get(entry.path)});
   };
-  for (const file of files) add({path:uploadPaths.path('/' + (file.path || file.name).replace(/^\/+/, '')), file, size:file.size});
+  const mountedUrls = new Set();
+  for (const file of files) {
+    const entry = {path:uploadPaths.path('/' + (file.path || file.name).replace(/^\/+/, '')), file, size:file.size};
+    if (file.sourceUrl) {
+      mountedUrls.add(file.sourceUrl);
+      entry.url = file.sourceUrl;
+    }
+    add(entry);
+  }
   for (const path of asset?.files || []) {
     const url = new URL('/test-fixtures/' + path, location.href).href;
+    if (mountedUrls.has(url)) continue;
     add({path:uploadPaths ? uploadPaths.path('/' + path.replace(/^\/+/, '')) : sourcePaths ? sourcePaths.path(url) : path, url});
   }
   if (asset?.executable) for (const name of ['scene-helpers.js','pxr.js','execute.js','create-api-stage.js','worker.js']) {
@@ -60,10 +73,11 @@ export function createSourceFiles({files = [], asset, handle, usd, project, root
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${entry.path}`);
     return response.blob();
   }
-  const describe=entry=>({...entry, read:signal=>read(entry,signal),canOpenAsRoot:/\.(?:usd[acz]?|usdz)(?:[?#]|$)/i.test(entry.path)});
+  const describe=entry=>({...entry, read:signal=>read(entry,signal),canOpenAsRoot:canOpenStageSource(entry.path)});
   const getFiles=({includeResources = true, includeProject = false} = {}) => {
     const current = new Map(entries);
     if (includeProject && project && sourcePaths) for (const url of project.urls) {
+      if (mountedUrls.has(url)) continue;
       const path = sourcePaths.path(url);
       if (!current.has(path)) current.set(path, {path, url});
     }
@@ -73,10 +87,10 @@ export function createSourceFiles({files = [], asset, handle, usd, project, root
     return [...current.values()].map(describe);
   };
   // Map a stage-relative dependency back into the folder supplied by the user.
-  getFiles.projectPath = uploadPaths?.resolve || (project && (path => {
+  getFiles.projectPath = project ? (path => {
     const url = entries.get(path)?.url || new URL(path, rootUrl).href;
     return project.path(url);
-  }));
+  }) : uploadPaths?.resolve;
   // Explicit source navigation can request a dependency not yet loaded by Hydra.
   getFiles.resolve=identifier=>{const path=sourcePaths ? sourcePaths.path(identifier) : identifier;
     const entry={path,identifier:path,...(/^https?:\/\//i.test(identifier)?{url:identifier}:{})};add(entry);return describe(entry);};

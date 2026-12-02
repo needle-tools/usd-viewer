@@ -31,6 +31,11 @@ and authoring use **`@needle-tools/materialx` 1.8.1**. See the
 [SDK's runtime and plugin inventory](usd-wasm/README.md#runtime-and-plugins)
 for build details and source metadata.
 
+glTF and GLB opens use Adobe `usdGltf` to create a USD stage. Remote glTF
+buffers and images are fetched alongside the root. Linked assets with
+`NEEDLE_simready` use the interactive glTF loader for that extension's
+dragging and simulation.
+
 The header switches between **USD Viewer**, with a full viewport and an Examples
 menu, and **USD Studio**, with the dockable inspection and authoring workspace.
 Switching keeps the loaded scene and Studio layout. The choice is remembered;

@@ -1,0 +1,56 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "Select a USD variant to change which glTF asset is referenced."
+    subLayers = [@studio.usda@]
+)
+
+def Xform "World"
+{
+    def Camera "Camera"
+    {
+        float focalLength = 51
+        float horizontalAperture = 36
+        float verticalAperture = 27
+        float2 clippingRange = (0.05, 100)
+        matrix4d xformOp:transform = ((0.8436615, -2.775558e-17, -0.5368755, 0), (-0.1610488, 0.9539473, -0.2530766, 0), (0.5121509, 0.2999741, 0.8048086, -0), (2.8, 2.2, 4.4, 1))
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Cylinder "Plinth"
+    {
+        uniform token axis = "Y"
+        double radius = 1.19
+        double height = 0.19
+        color3f[] primvars:displayColor = [(0.23, 0.15, 0.31)]
+        double3 xformOp:translate = (0, -0.095, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Selector" (
+        variants = {
+            string model = "Beacon"
+        }
+        prepend variantSets = "model"
+    )
+    {
+        variantSet "model" = {
+            "Beacon" {
+                def Xform "Module" (
+                    prepend references = @models/beacon.gltf@
+                )
+                {
+                }
+            }
+            "Receiver" {
+                def Xform "Module" (
+                    prepend references = @models/receiver.glb@
+                )
+                {
+                }
+            }
+        }
+    }
+}
