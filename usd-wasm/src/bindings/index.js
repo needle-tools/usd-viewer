@@ -1,3 +1,11 @@
+/** Default URL modifier for callers that configure a loading manager before starting USD. */
+export class USDLoadingManager {
+    static urlModifier = null;
+    static setURLModifier(urlModifier) {
+        USDLoadingManager.urlModifier = urlModifier;
+    }
+}
+
 /**
  * @type {Promise<import("..").USD> | null}
  */
@@ -91,6 +99,8 @@ export async function getUsdModule(opts) {
 
 /** @param {undefined | import("..").GetUsdModuleOptions} opts */
 async function createUsdModule(opts) {
+    const urlModifier = opts?.urlModifier ?? USDLoadingManager.urlModifier;
+    if (urlModifier) opts = { ...opts, urlModifier };
     const runtime = selectAsyncRuntime(opts);
     if (isNodeRuntime()) {
         const [

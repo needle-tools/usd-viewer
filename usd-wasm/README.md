@@ -236,6 +236,29 @@ Brotli. Both runtimes have the same API and native features. Pass
 workers load the selected JavaScript entrypoint; there is no separate worker
 script.
 
+`getUsdModule({urlModifier})` can remap an authored asset URL to another
+URL (including a Blob URL), an `ArrayBuffer`, a `Blob`, or a file handle.
+The callback runs on the thread that owns the module and may return a
+promise. Its second argument provides
+`operation` (`load` or `export`), `method`, and the stage URL when
+available. Return `undefined` to use the ordinary source. To override
+asset sources for just one archive, pass `urlModifier` to `exportUsdz`
+instead. Export overrides take precedence over the module modifier.
+Replacement bytes stay separate from the live stage's cache.
+
+```js
+const files = new Map([
+  ['https://project.example/scene.usda', sceneBytes],
+  ['https://project.example/parts/mesh.usda', meshBytes],
+]);
+const USD = await getUsdModule({urlModifier: url => files.get(url)});
+const stage = await USD.OpenStage('https://project.example/scene.usda');
+```
+
+In this example, `sceneBytes` and `meshBytes` are `ArrayBuffer`s. An
+authored reference to `parts/mesh.usda` resolves relative to the scene URL,
+so both layers can open without a network request.
+
 Binding operations that can load data, such as `OpenStage` and `Attribute.Get`,
 return a Promise. Direct binding consumers create the driver with
 `await USD.CreateHydraDriver(delegate, file)`; `createThreeHydra` does this
@@ -1290,3 +1313,6 @@ encodings reject preview archive conversion rather than silently changing the
 encoding or discarding HDR data; full-resolution archives preserve their bytes.
 The download control forwards the same quality to all formats and its Cloud
 callback. Preview textures use the configured preview limit, or 512px.
+For USDZ export, an export-scoped `urlModifier` can supply published preview
+images. The archive uses the ordinary image source when the modifier returns
+`undefined`, and preview export resizes oversized images.

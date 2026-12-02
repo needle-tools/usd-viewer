@@ -3,6 +3,7 @@ import { threeJsRenderDelegate } from "./hydra/index.js";
 import { tryDetermineFileFormat } from "./utils.js";
 import { Object3D } from "three";
 import { createStageSourcePaths } from "./scene/source-paths.js";
+export { USDLoadingManager } from "./bindings/index.js";
 
 /**
  * @param {string} url
@@ -180,11 +181,15 @@ async function createFile(opts) {
 
     let arrayBuffer = opts.buffer;
     if (!arrayBuffer) {
-        const response = await fetch(filepath);
-        if (!response.ok) {
-            throw new Error(`Failed to fetch USD file ${filepath}: ${response.status} ${response.statusText}`);
+        const source = await opts.USD.resolveAssetRequest?.(filepath, {operation:'load', stageUrl:filepath, method:'GET'});
+        if (source instanceof ArrayBuffer) arrayBuffer = source;
+        else {
+            const response = await fetch(source || filepath);
+            if (!response.ok) {
+                throw new Error(`Failed to fetch USD file ${filepath}: ${response.status} ${response.statusText}`);
+            }
+            arrayBuffer = await response.arrayBuffer();
         }
-        arrayBuffer = await response.arrayBuffer();
     }
 
     // ensure that file paths are not using slashes
@@ -220,13 +225,6 @@ async function createFile(opts) {
 
 const driverFactories = new WeakMap();
 let nextImportedFileScope = 0;
-
-export class USDLoadingManager {
-    static urlModifier = null;
-    static setURLModifier(urlModifier) {
-        USDLoadingManager.urlModifier = urlModifier;
-    }
-}
 
 /**
  * Set up a Three.js Hydra render delegate.
@@ -414,6 +412,7 @@ async function createScopedThreeHydra(config, lifetime) {
         paths: loadedFilePaths,
         USD,
         rootFile: file,
+        stageUrl: config.url ? toBrowserFetchableUrl(config.url) : file,
         driver: () => /** @type {import(".").HydraDriver} */(driverOrPromise),
     };
 

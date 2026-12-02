@@ -73,7 +73,7 @@ def Material "Material" {
  expect(result.dimensions).toEqual([[8,8],[2,2]]);expect(result.error).toBeLessThan(.01);
 });
 
-test('HTTP UDIM discovery finds sparse tiles without fetching missing image bodies',async({page})=>{
+test('HTTP UDIM discovery combines remote and in-memory tiles without fetching missing image bodies',async({page})=>{
  await page.goto('/?viewer=three&render=basic&file=/test-fixtures/simready/assembly.usda');
  const png=await page.evaluate(async()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=2;const context=canvas.getContext('2d')!;context.fillStyle='red';context.fillRect(0,0,2,2);return[...new Uint8Array(await(await new Promise<Blob>(resolve=>canvas.toBlob(blob=>resolve(blob!)))).arrayBuffer())];});
  let heads=0,gets=0,missingGets=0;
@@ -82,16 +82,24 @@ test('HTTP UDIM discovery finds sparse tiles without fetching missing image bodi
   if(route.request().method()==='HEAD')heads++;else{gets++;if(!exists)missingGets++;}
   await route.fulfill({status:exists?200:404,contentType:'image/png',body:route.request().method()==='HEAD'?'':exists?Buffer.from(png):''});
  });
- const result=await page.evaluate(async()=>{
+ const result=await page.evaluate(async png=>{
   const path='/usd/hydra/ThreeJsRenderDelegate.js';
   const {ThreeRenderDelegateInterface}=await import(path),{Group}=await import('three');
-  const delegate=new ThreeRenderDelegateInterface({usdRoot:new Group(),paths:[],maxTextureSize:512});
+  const methods:string[]=[];
+  const USD={resolveAssetRequest(url:string,{method}:{method:string}){
+   if(url.endsWith('/tile.1003.png')){
+    methods.push(method);
+    return Uint8Array.from(png).buffer;
+   }
+  }};
+  const delegate=new ThreeRenderDelegateInterface({USD,usdRoot:new Group(),paths:[],maxTextureSize:512});
   try{
    const texture=await delegate.registry.getTexture(location.origin+'/udim-tiles/tile.<UDIM>.png');
    const pixels=texture.image.getContext('2d').getImageData(2,2,1,1).data;
-   return{size:[texture.image.width,texture.image.height],tiles:texture.userData.usdUdim.tiles,hole:[...pixels]};
+   return{size:[texture.image.width,texture.image.height],tiles:texture.userData.usdUdim.tiles,hole:[...pixels],methods};
   }finally{delegate.dispose();}
- });
+ },png);
  expect(result.tiles).toEqual([1001,1003,1012]);expect(result.size).toEqual([6,4]);expect(result.hole).toEqual([0,0,0,0]);
- expect(heads).toBe(100);expect(gets).toBe(3);expect(missingGets).toBe(0);
+ expect(result.methods).toEqual(['HEAD','GET']);
+ expect(heads).toBe(99);expect(gets).toBe(2);expect(missingGets).toBe(0);
 });

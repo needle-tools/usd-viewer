@@ -1,8 +1,9 @@
 import { Object3D } from "three"
 import { HydraRenderer, WebGpuSupport, MaterialXVolumeFactory, UsdVolumeFactory, UsdViewportHelpers, UsdTextureCompressor } from "./hydra.js"
-import { HydraDriver, USD, USDStage } from "./bindings.js"
+import { AssetUrlModifier, HydraDriver, USD, USDStage } from "./bindings.js"
 
 export type { UsdViewportHelpers } from "./hydra.js";
+export { USDLoadingManager } from "./bindings.js";
 
 export declare type HydraFile = File & { path: string };
 
@@ -23,6 +24,8 @@ export type UsdExportOptions = {
     onOmittedDependencies?: (paths: readonly string[]) => void;
     signal?: AbortSignal;
     textureResolution?: 'original' | 'preview';
+    /** Override asset sources within this archive while retaining their authored dependency identities. */
+    urlModifier?: AssetUrlModifier;
     /** Optional creator string for customLayerData in the exported root layer. */
     creator?: string;
     /** Optional stage-space body transforms to apply only to the exported copy. */
@@ -256,11 +259,6 @@ export declare type NeedleThreeHydraHandle = {
     /** Dispose the Three Hydra delegate.
      */
     dispose: () => Promise<void>,
-}
-
-export declare class USDLoadingManager {
-    static setURLModifier(callback: (url: string) => string): void;
-    static urlModifier: (url: string) => string;
 }
 
 /**

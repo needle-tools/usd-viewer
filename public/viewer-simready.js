@@ -51,13 +51,13 @@ export async function loadSimreadyResources(url) {
   if(!pending){pending=fetch(`/data/simready-resources/${shard}.json?revision=${location.revision}&format=1`).then(async response=>{if(!response.ok)throw new Error('SimReady resources unavailable');return response.json();}).catch(error=>{resourceLoads.delete(shard);throw error;});resourceLoads.set(shard,pending);}
   const data=await pending;if(data.revision!==location.revision)return null;
   const resources=data.assets[location.asset];if(!resources)return null;
-  const textures=new Set(resources.textures.map(path=>new URL(path,location.base).href));
-  return {...resources,location,resolveTextureUrl(url) {
-    if(!textures.has(url))return url;
-    const path=new URL(url),file=path.pathname.split('/').pop();
+  const previewTextureUrls = new Map(resources.textures.map(relative => {
+    const path = new URL(relative, location.base), file = path.pathname.split('/').pop();
+    const original = path.href;
     path.pathname=path.pathname.slice(0,path.pathname.lastIndexOf('/')+1)+`.thumbs/512x512/${file}.png`;
-    return path.href;
-  }};
+    return [original, path.href];
+  }));
+  return {...resources, location, previewTextureUrls, resolveTextureUrl: url => previewTextureUrls.get(url) || url};
 }
 
 /** Warm small composition layers in the HTTP cache while OpenUSD starts. */

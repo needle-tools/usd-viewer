@@ -184,6 +184,84 @@ def Sphere "Ball" {
   expect((await gltf).suggestedFilename()).toBe('missing.glb');
 });
 
+for (const runtime of ['auto', 'asyncify']) test(`${runtime}: preview USDZ and ZIP downloads fetch published previews without fetching their originals`, async ({page, context}) => {
+  const revision = '4763fbfaa4f8e97658e68b57d01b4c86659e08b5';
+  const asset = 'archive_preview_test';
+  const root = `https://huggingface.co/datasets/nvidia/simready-assets/resolve/${revision}/${asset}/simready_usd/`;
+  const thumbnails = 'textures/.thumbs/512x512/';
+  const originalPng = await readFile(new URL('../fixtures/coverage/textures/udim/kiln/tiles/glaze.1001.png', import.meta.url));
+  const originalJpeg = await readFile(new URL('../fixtures/coverage/textures/fabric.jpg', import.meta.url));
+  const previewPng = await readFile(new URL('../fixtures/materialx/textures/checker.png', import.meta.url));
+  const requests: string[] = [];
+
+  if (runtime === 'asyncify') {
+    await page.route('**/viewer-startup.js*', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace('const runtimeOptions = {', "const runtimeOptions = { asyncRuntime: 'asyncify',");
+      await route.fulfill({response, body});
+    });
+  }
+  await context.route('**/data/simready-resources/*.json?*', route => route.fulfill({json: {
+    revision, assets: {[asset]: {layers: [], textures: ['textures/color.png', 'textures/finish.jpg', 'textures/unavailable.png']}},
+  }}));
+  await context.route(url => url.href.startsWith(root), async route => {
+    const path = route.request().url().slice(root.length);
+    if (path === 'scene.usda') {
+      await route.fulfill({contentType: 'text/plain', body: `#usda 1.0
+def Sphere "Ball" {
+  custom asset color = @textures/color.png@
+  custom asset finish = @textures/finish.jpg@
+  custom asset noPreview = @textures/no-preview.png@
+  custom asset unavailablePreview = @textures/unavailable.png@
+}
+`});
+      return;
+    }
+    requests.push(path);
+    const preview = path.startsWith(thumbnails);
+    if (path === thumbnails + 'unavailable.png.png') {
+      await route.fulfill({status: 404});
+    } else {
+      const jpeg = path.endsWith('.jpg');
+      await route.fulfill({contentType: jpeg ? 'image/jpeg' : 'image/png', body: preview ? previewPng : jpeg ? originalJpeg : originalPng});
+    }
+  });
+  await page.goto('/?viewer=three&render=basic&assetCache=0&file=' + encodeURIComponent(root + 'scene.usda'));
+  await stageReady(page);
+  const button = page.getByRole('button', {name: 'Download', exact: true});
+  const quality = page.getByRole('menuitemcheckbox', {name: 'Full-resolution textures'});
+  const download = async (format: string, fullResolution: boolean) => {
+    await button.click();
+    if (await quality.getAttribute('aria-checked') !== String(fullResolution)) await quality.click();
+    await expect(quality).toHaveAttribute('aria-checked', String(fullResolution));
+    const pending = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: format, exact: true}).click();
+    const file = await pending;
+    const entries = unzipSync(new Uint8Array(await readFile((await file.path())!)));
+    return new Map(Object.entries(entries).map(([path, bytes]) => [path.split('/').pop(), Buffer.from(bytes)]));
+  };
+  for (const format of ['USDZ', 'USD (ZIP archive)']) {
+    const start = requests.length;
+    const entries = await download(format, false);
+    const fetched = requests.slice(start);
+    expect(fetched).toEqual(expect.arrayContaining([
+      thumbnails + 'color.png.png', thumbnails + 'finish.jpg.png', thumbnails + 'unavailable.png.png',
+    ]));
+    expect(fetched).not.toContain('textures/color.png');
+    expect(fetched).not.toContain('textures/finish.jpg');
+    expect(entries.get('color.png')).toEqual(previewPng);
+    expect(entries.get('finish.jpg')?.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    for (const name of ['no-preview.png', 'unavailable.png']) {
+      expect(entries.get(name)?.readUInt32BE(16)).toBe(512);
+    }
+  }
+  const start = requests.length;
+  const originals = await download('USDZ', true);
+  expect(requests.slice(start).sort()).toEqual(['textures/color.png', 'textures/finish.jpg']);
+  expect(originals.get('color.png')).toEqual(originalPng);
+  expect(originals.get('finish.jpg')).toEqual(originalJpeg);
+});
+
 test('closing a stage during a dependency fetch safely cancels its download', async ({page}) => {
   let release: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });

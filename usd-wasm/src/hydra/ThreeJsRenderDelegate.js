@@ -900,7 +900,13 @@ class TextureRegistry {
       // Always read the bytes: the color space rules need the file header, and image
       // color metadata must be removed before the browser decodes the image.
       Promise.resolve().then(() => this.config.resolveTextureUrl?.(url) || url)
-        .then(target => fetchAsset(target || url, progress, {signal:this.httpAbort.signal}))
+        .then(async target => {
+          const source = await this.config.USD?.resolveAssetRequest?.(target,
+            {operation:'load', stageUrl:this.config.stageUrl, method:'GET'});
+          this.httpAbort.signal.throwIfAborted();
+          return source instanceof ArrayBuffer ? new Uint8Array(source)
+            : fetchAsset(source || target, progress, {signal:this.httpAbort.signal});
+        })
         .then(bytes => { if (this.disposed) throw new Error('Texture registry disposed'); return loadFromFile(bytes); })
         .catch(textureReject);
     };
@@ -961,7 +967,15 @@ class TextureRegistry {
         if(url){
           const queue=Array.from({length:100},(_,i)=>i+1001);
           await Promise.all(Array.from({length:8},async()=>{for(let tile;tile=queue.shift();){
-            const path=udimPath(url,tile),response=await fetch(path,{method:'HEAD',headers:{Accept:'application/x-usd-udim-probe'},signal:this.httpAbort.signal});
+            const path=udimPath(url,tile);
+            const source=await this.config.USD?.resolveAssetRequest?.(path,
+              {operation:'load', stageUrl:this.config.stageUrl, method:'HEAD'});
+            this.httpAbort.signal.throwIfAborted();
+            if(source instanceof ArrayBuffer){
+              if(source.byteLength)tiles.push({tile,path});
+              continue;
+            }
+            const response=await fetch(source||path,{method:'HEAD',headers:{Accept:'application/x-usd-udim-probe'},signal:this.httpAbort.signal});
             if(response.ok)tiles.push({tile,path});
             else if(response.status!==404)throw new Error(`UDIM tile discovery failed (${response.status}): ${path}`);
           }}));

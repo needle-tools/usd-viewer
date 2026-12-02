@@ -117,7 +117,6 @@ function onAddNeedlePlugin(NEEDLE, opts) {
 
             NeedleUSDZLoader.usdModule ??= getUsdModule({
                 debug
-                // setURLModifier: USDLoadingManager.urlModifier,
             }).then(res => {
                 if (debug) console.debug("🐉 USD HYDRA IS READY");
                 return res;

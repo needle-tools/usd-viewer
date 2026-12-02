@@ -1463,7 +1463,24 @@ async function exportCurrentGltf({onProgress,signal,textureResolution='original'
 function exportCurrentUsdz({exportChangedPose=false, ...options}={}) {
   const handle=currentHydraHandle;
   if(!handle)throw new Error('USD archive export requires an open USD stage.');
-  return handle.exportUsdz({...options,creator:viewerExportCreator(),bodyTransforms:exportChangedPose?viewerPhysics?.captureExportPose(true):undefined});
+  const previews = options.textureResolution === 'preview' && simreadyResources?.previewTextureUrls;
+  const urlModifier = previews?.size ? async (url, {method}) => {
+    if (method !== 'GET' || !/^https?:\/\/[^?#]+\.(?:png|jpe?g|webp)(?:[?#]|$)/i.test(url)) return;
+    const preview = previews.get(url);
+    if (!preview || preview === url) return;
+    try {
+      const response = await fetch(preview, {signal: options.signal});
+      if (response.ok) return await response.arrayBuffer();
+    } catch {
+      options.signal?.throwIfAborted();
+    }
+  } : undefined;
+  return handle.exportUsdz({
+    ...options,
+    urlModifier,
+    creator: viewerExportCreator(),
+    bodyTransforms: exportChangedPose ? viewerPhysics?.captureExportPose(true) : undefined,
+  });
 }
 
 async function shareCurrentAsset({format='gltf',textureResolution='original',signal,onProgress,exportChangedPose=false}={}) {

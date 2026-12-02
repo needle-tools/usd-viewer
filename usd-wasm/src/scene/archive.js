@@ -6,12 +6,20 @@ export async function packageStage(USD, stage, directory, driver, options = {}) 
     catch (error) { console.warn('Export progress callback failed:', error); }
   };
   report('preparing');
-  let bytes, omitted;
+  let bytes, omitted, unregister;
   try {
+    if (options.urlModifier) {
+      if (!USD.registerExportUrlModifier || typeof driver?.ExportUsdzAsync !== 'function') {
+        throw new Error('The active USD runtime does not support export URL modifiers.');
+      }
+      unregister = USD.registerExportUrlModifier(directory, options.urlModifier);
+    }
     if (typeof driver?.ExportUsdzAsync === 'function') {
       omitted = await new Promise((resolve, reject) => {
-        const started = driver.ExportUsdzAsync(directory, resolve,
-          error => reject(new Error('Could not package USD and its dependencies: ' + error, {cause:error})), report);
+        const fail = error => reject(new Error('Could not package USD and its dependencies: ' + error, {cause:error}));
+        const started = unregister
+          ? driver.ExportUsdzAsync(directory, resolve, fail, report, true)
+          : driver.ExportUsdzAsync(directory, resolve, fail, report);
         if (!started) reject(new Error('USD export could not start while another operation is running'));
       });
     } else {
@@ -23,7 +31,10 @@ export async function packageStage(USD, stage, directory, driver, options = {}) 
     if (options.creator || options.bodyTransforms?.size) {
       bytes = await editPackagedRoot(USD, bytes, directory, options);
     }
-  } finally { await removeDirectory(USD, directory); }
+  } finally {
+    unregister?.();
+    await removeDirectory(USD, directory);
+  }
   if (omitted?.length) {
     try { options.onOmittedDependencies?.(omitted); }
     catch (error) { console.warn('Export warning callback failed:', error); }

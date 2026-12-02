@@ -267,9 +267,9 @@ def Material "Material" {
   const entries=unzipSync(new Uint8Array(bytes)),image=Object.values(entries).find(value=>Buffer.from(value.subarray(0,4)).equals(Buffer.from([137,80,78,71])))!;
   return[Buffer.from(image).readUInt32BE(16),Buffer.from(image).readUInt32BE(20)];
  };
- for(const format of ['USDZ','ZIP']){
+ for(const [format,extension] of [['USDZ','usdz'],['USD (ZIP archive)','zip']]){
   await trigger.click();const checkbox=page.getByRole('menuitemcheckbox',{name:'Full-resolution textures'});await expect(checkbox).not.toBeChecked();await expect(checkbox).toBeEnabled();await page.keyboard.press('Escape');
-  const preview=await exportFile('preview.'+format.toLowerCase(),format);expect(imageSize(preview)).toEqual([2,1]);
+  const preview=await exportFile('preview.'+extension,format);expect(imageSize(preview)).toEqual([2,1]);
   if(format==='USDZ'){
    const restored=await page.evaluate(async bytes=>{
     const hydraPath='/usd/create.three.js',runtimePath='/usd/bindings/index.js';const {Group}=await import('three');
@@ -277,7 +277,7 @@ def Material "Material" {
     try{await handle.ready();await handle.materialsReady();return await handle.readStage(stage=>stage.GetPrimAtPath('/Plane').IsValid());}finally{await handle.dispose();}
    },Array.from(preview));expect(restored).toBe(true);
   }
-  await trigger.click();await checkbox.click();await page.keyboard.press('Escape');expect(imageSize(await exportFile('full.'+format.toLowerCase(),format))).toEqual([8,4]);
+  await trigger.click();await checkbox.click();await page.keyboard.press('Escape');expect(imageSize(await exportFile('full.'+extension,format))).toEqual([8,4]);
   await trigger.click();await checkbox.click();await page.keyboard.press('Escape');
  }
  expect(await page.evaluate(()=>(window as any).qualityHandle.readStage(stage=>stage.GetRootLayer().ExportToString()))).toBe(layerBefore);

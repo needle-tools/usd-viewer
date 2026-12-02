@@ -17,7 +17,10 @@ test('glasses remain visible and editable while textures download; worker fetche
   try {
     await stageReady(page);
     expect(await visibleMeshes(page)).toBeGreaterThan(0);
-    await expect(page.locator('.usd-asset-progress')).toContainText('Downloading');
+    const progress = page.getByRole('region', {name:'Downloads'});
+    await expect(progress).toBeVisible();
+    await expect(progress).toHaveAttribute('data-state','active');
+    await expect(progress).toHaveAttribute('title',/t_accessory_eyeglasses_.*\.png/);
     expect(requests.length).toBeGreaterThan(0);expect(requests.every(url=>url.includes('accessory_eyeglasses_a01'))).toBe(true);
     await page.screenshot({path:info.outputPath('glasses-before-textures.png')});
     await page.evaluate(()=>(window as any).usdWorkbench.openPanel('code'));
@@ -62,15 +65,27 @@ test('compressor renders its instanced material subsets using bounded texture pr
   expect(errors).toEqual([]);
 });
 
-for(const runtime of ['auto','asyncify'])test(`${runtime}: composition downloads report progress before a worker layer arrives`,async({page})=>{
+for(const runtime of ['jspi','asyncify'])test(`${runtime}: composition downloads report progress before a worker layer arrives`,async({page,baseURL})=>{
   let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve);
-  if(runtime==='asyncify')await page.route('**/viewer-startup.js',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("asyncRuntime: 'auto'","asyncRuntime: 'asyncify'")});});
+  const wasmFiles:string[]=[];
+  page.on('response',response=>{
+    const path=new URL(response.url()).pathname;
+    if(/\/emHdBindings(?:\.jspi)?\.wasm$/.test(path)&&response.ok())wasmFiles.push(path.split('/').pop()!);
+  });
+  await page.route('**/viewer-startup.js*',async route=>{
+    const response=await route.fetch();
+    const body=(await response.text()).replace('const runtimeOptions = {',`const runtimeOptions = { asyncRuntime: '${runtime}',`);
+    await route.fulfill({response,body});
+  });
   await page.context().route('**/streaming-fixture/root.usda',route=>route.fulfill({body:'#usda 1.0\n\ndef "Root" (\n prepend references = @child.usda@</Asset>\n) {}\n',contentType:'text/plain'}));
   await page.context().route('**/streaming-fixture/child.usda',async route=>{await gate;await route.fulfill({body:'#usda 1.0\n\ndef Cube "Asset" {\n double size = 1\n}\n',contentType:'text/plain'});});
-  await page.goto('/?viewer=three&render=beauty&file='+encodeURIComponent('http://127.0.0.1:5199/streaming-fixture/root.usda'),{waitUntil:'domcontentloaded'});
+  const root=new URL('/streaming-fixture/root.usda',baseURL).href;
+  await page.goto('/?viewer=three&render=beauty&assetCache=0&file='+encodeURIComponent(root),{waitUntil:'domcontentloaded'});
   try{
     await expect(page.locator('.usd-asset-progress')).toHaveAttribute('title',/child\.usda/);
-    await expect(page.locator('#loading-overlay')).toContainText('Downloading');
+    await expect(page.locator('#loading-overlay-progress')).toBeVisible();
+    await expect(page.locator('#loading-overlay-progress')).toHaveText('Loading 1 file');
+    expect(wasmFiles).toContain(runtime==='jspi'?'emHdBindings.jspi.wasm':'emHdBindings.wasm');
     release();await stageReady(page);expect(await visibleMeshes(page)).toBeGreaterThan(0);
   }finally{release();}
 });

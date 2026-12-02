@@ -102,6 +102,8 @@ export type threeJsRenderDelegateConfig = {
     /** Self-hosted Three Basis decoder directory, with trailing slash. Required for KTX2 with Three r160; modern Three defaults to its bundled decoder assets. */
     ktx2TranscoderPath?: string,
     rootFile?: string,
+    /** Authored stage URL for requests made by the delegate. */
+    stageUrl?: string,
     /** Paths for resolving textures */
     paths?: string[],
     /** @deprecated */

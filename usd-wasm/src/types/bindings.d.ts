@@ -57,6 +57,10 @@ export interface ExecUsdSystem {
 }
 
 declare type USD = {
+    /** @internal Resolve the module's asset policy for a request initiated in JavaScript. */
+    resolveAssetRequest?: (url: string, context: AssetUrlRequest) => Promise<string | ArrayBuffer | undefined>,
+    /** @internal Install a URL modifier for a single native archive operation. */
+    registerExportUrlModifier?: (id: string, modifier: AssetUrlModifier) => () => void,
     GetExecBuiltinComputations(): Readonly<Record<'computeTime' | 'computeValue' | 'computeResolvedValue' | 'computePath', string>>,
     ExecUsdSystem: new(stage: USDStage) => ExecUsdSystem,
     FS_createDataFile: (parent: string, filepath: string, data: Uint8Array, canRead: boolean, canWrite: boolean, canOwn?: boolean) => FSNode,
@@ -637,8 +641,9 @@ declare type HydraDriver = {
     GetTime(): number,
     Draw(): Promise<void>,
     DrawAsync(resolve: () => void, reject: (error: string) => void): boolean,
-    ExportUsdzAsync(directory: string, resolve: () => void, reject: (error: string) => void,
-        progress: (phase: string, completed: number, total: number) => void): boolean,
+    ExportUsdzAsync(directory: string, resolve: (omitted: string[]) => void, reject: (error: string) => void,
+        progress: (phase: string, completed: number, total: number) => void,
+        hasExportUrlModifier?: boolean): boolean,
     StartDraw(): boolean,
     IsDrawPending(): boolean,
     ConsumeDrawError(): string,
@@ -653,6 +658,25 @@ declare type HydraDriver = {
     isDeleted(): boolean,
     /** ??? */
     isAliasOf(): boolean,
+}
+
+export type AssetUrlRequest = {
+    /** Stage composition and viewport reads use load. Archive payloads and probes use export. */
+    operation: 'load' | 'export',
+    method: 'GET' | 'HEAD',
+    /** The root stage URL or identifier when the request belongs to a stage. */
+    stageUrl?: string,
+};
+
+/** Return a replacement URL or its bytes. Return undefined to leave the URL unchanged. */
+export type AssetUrlSource = string | ArrayBuffer | Blob | FileSystemFileHandle | FileSystemFileEntry;
+export type AssetUrlModifier = (url: string, context: AssetUrlRequest) =>
+    AssetUrlSource | void | Promise<AssetUrlSource | void>;
+
+export declare class USDLoadingManager {
+    /** Set the default for the next USD runtime initialization. */
+    static setURLModifier(callback: AssetUrlModifier | null): void;
+    static urlModifier: AssetUrlModifier | null;
 }
 
 export type GetUsdModuleOptions = {
@@ -678,13 +702,8 @@ export type GetUsdModuleOptions = {
         totalBytes: number,
         error?: string,
     }) => void,
-    /** Returns a transferable object that can be resolved to an ArrayBuffer, 
-     *  or an URL that can be fetched to get an ArrayBuffer.
-    */
-    urlModifier?: (url: string) =>
-        Promise<
-            ArrayBuffer | File | FileSystemFileHandle | FileSystemFileEntry | string
-        > | ArrayBuffer | File | FileSystemFileHandle | FileSystemFileEntry | string,
+    /** Remap asset requests from this runtime and its workers. The first call sets the module's policy. */
+    urlModifier?: AssetUrlModifier,
 }
 
 /**
