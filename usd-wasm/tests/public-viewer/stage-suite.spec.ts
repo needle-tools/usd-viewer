@@ -25,10 +25,12 @@ test('stage cameras, variants and properties use composition; static stages hide
     await expect(page.locator('[data-panel=properties] table')).toContainText('focalLength');
     await expect(page.locator('.usd-timeline')).toHaveCount(0);
     await openSettings(page);
-    await page.getByRole('combobox', { name: 'Purpose', exact: true }).selectOption('guide');
-    await expect(page.getByRole('combobox', { name: 'Purpose', exact: true })).toHaveValue('guide');
+    const purpose = page.locator('[data-usd-menu=view]').getByRole('combobox', { name: 'Purpose', exact: true });
+    await purpose.selectOption('guide');
+    await expect(purpose).toHaveValue('guide');
     await clearStage(page);
     await expect(page.locator('#usd-suite')).toHaveCount(0);
+    await expect(page.locator('.usd-header-tools').getByRole('combobox', { name: 'Purpose', exact: true })).toHaveCount(0);
     await expect(page.locator('.usd-timeline')).toHaveCount(0);
     expect(errors).toEqual([]);
 });

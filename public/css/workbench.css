@@ -122,6 +122,13 @@ body.usd-product { --radius-control: var(--usd-radius-control); overflow: hidden
 .usd-app-header .usd-file-context { grid-row: 1; grid-column: 3; justify-self: end; max-width: 100%; margin-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--usd-text-size); }
 .usd-app-header .header-tool-actions { grid-row: 1; grid-column: 2; justify-content: flex-start; flex: none; flex-wrap: nowrap; gap: var(--usd-space-1); }
 .usd-app-header .usd-header-tools { grid-row: 1; grid-column: 4; display: flex; align-items: center; gap: var(--usd-space-1); }
+.usd-header-purpose:empty { display: none; }
+.usd-header-purpose > label {
+  display: flex;
+  align-items: center;
+  gap: var(--usd-space-2);
+  color: var(--text-secondary);
+}
 .usd-app-header .usd-header-tools #usd-interact { gap: var(--usd-space-small); }
 .usd-app-header .usd-header-tools #usd-interact[aria-pressed=true] { background: var(--usd-row-selected-background); }
 .usd-app-header .usd-header-tools #usd-interact > .usd-icon { width: var(--usd-text-size); height: var(--usd-text-size); }
@@ -167,7 +174,7 @@ body.usd-product { --radius-control: var(--usd-radius-control); overflow: hidden
 .usd-menu-label { margin-top: 5px; padding: 9px var(--usd-space-2) var(--usd-space-half); border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--usd-text-small); font-weight: 700; }
 .usd-menu-save { display: flex; gap: var(--usd-space-field); margin-top: var(--usd-space-field); padding: var(--usd-space-2) var(--usd-space-1) var(--usd-space-1); border-top: 1px solid var(--border-subtle); }
 .usd-menu-save input { flex: 1; width: 0; min-width: 0; }
-.usd-workbench :is(.usd-menu,.usd-panel,.usd-compact-header) :is(select,input:not([type=checkbox]):not([type=range])) {
+.usd-workbench :is(.usd-menu,.usd-panel,.usd-compact-header,.usd-header-purpose) :is(select,input:not([type=checkbox]):not([type=range])) {
   height: var(--usd-control-height); padding: var(--usd-space-half) 7px; border: 1px solid var(--border-subtle); border-radius: var(--usd-radius-control); background: var(--surface-panel-muted); color: var(--text-primary); font: inherit;
 }
 
@@ -477,6 +484,8 @@ body.usd-product .ui-tooltip::before { display: none; }
 @media(max-width:900px) { .usd-app-header .usd-file-context { display: none; } }
 @media(max-width:760px) {
   #container.usd-app-header :is(.usd-download > button, #usd-interact) { font-size: 0; gap: 0; }
+  .usd-header-purpose > label > span { display: none; }
+  .usd-header-purpose select { max-width: 22vw; }
   #container.usd-app-header { grid-template-columns: minmax(0,1fr) auto auto; padding-inline: var(--usd-space-2); gap: var(--usd-space-2); }
   #container.usd-app-header .header-tool-title-group { display: flex; }
   .usd-app-header .usd-product-mode > button { padding-inline: var(--usd-space-small); }

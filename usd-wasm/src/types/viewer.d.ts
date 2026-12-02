@@ -54,7 +54,7 @@ export function renderStructuredValue(value: unknown, label: string): HTMLElemen
 export function mountStagePanel(options: {
   handle: NeedleThreeHydraHandle; stage: USDStage; usd?: import("./bindings.js").USD; scene: Object3D; camera: Camera;
   controls: { enabled: boolean }; container?: HTMLElement; style?: boolean;
-  containers?: { settings?: HTMLElement; view?: HTMLElement; stage: HTMLElement; properties: HTMLElement; layers: HTMLElement; timeline: HTMLElement; toolbar?: HTMLElement };
+  containers?: { settings?: HTMLElement; view?: HTMLElement; purpose?: HTMLElement; stage: HTMLElement; properties: HTMLElement; layers: HTMLElement; timeline: HTMLElement; toolbar?: HTMLElement };
   stateKey?: string;
   /** USD prim path of the camera selected when the panel opens. */
   initialCamera?: string;

@@ -1,5 +1,5 @@
 import {expect,test} from './test';
-import {stageReady,openAppMenu} from './workbench-menus';
+import {stageReady,openSettings} from './workbench-menus';
 const base='https://huggingface.co/datasets/nvidia/simready-assets/resolve/4763fbfaa4f8e97658e68b57d01b4c86659e08b5/';
 const assetUrl=(asset:string)=>`${base}${asset}/simready_usd/sm_${asset}_01.usd`;
 const viewerUrl=(asset:string)=>`/?viewer=three&workspace=studio&file=${encodeURIComponent(assetUrl(asset))}&render=beauty&assetCache=0`;
@@ -58,8 +58,7 @@ test('compressor renders its instanced material subsets using bounded texture pr
   expect(textures.length).toBeGreaterThan(20);expect(textures.filter(url=>!url.includes('/.thumbs/512x512/')).every(url=>/t_metal_steelStainless_a01_tile_(alb|nor)\.png/.test(url))).toBe(true);
   await expect(page.locator('.usd-asset-progress')).toBeHidden();
   await page.screenshot({path:info.outputPath('compressor.png')});
-  await openAppMenu(page,'view');
-  await page.locator('.usd-settings-section > summary').filter({hasText:'Scene'}).click();
+  await openSettings(page);
   await expect(page.getByRole('combobox',{name:'Texture resolution'})).toHaveValue('preview');
   await expect(page.getByRole('combobox',{name:'Texture resolution'}).locator('option[value=original]')).toHaveAttribute('title','Original texture files: 880.0 MB');
   expect(errors).toEqual([]);
@@ -126,7 +125,7 @@ for (const viewer of ['three','needle']) test(`${viewer}: Original texture resol
     }
     return [...camera.position.toArray(),...controls.target.toArray(),camera.zoom];
   },move);
-  await openAppMenu(page,'view');await page.locator('.usd-settings-section > summary').filter({hasText:'Scene'}).click();
+  await openSettings(page);
   const before=await orbit(true);
   await page.getByRole('combobox',{name:'Texture resolution'}).selectOption('original');await page.keyboard.press('Escape');
   await expect.poll(()=>requests.length).toBeGreaterThan(previous);await stageReady(page);

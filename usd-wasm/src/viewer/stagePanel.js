@@ -101,10 +101,28 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   treeTools.append(search,prototypeToggle);hierarchy.append(treeTools, columns, tree);
   tree.addEventListener('scroll',()=>{columns.style.transform=`translateX(${-tree.scrollLeft}px)`;},{passive:true});
   function row(parent, text, input) { const label = node('label', 'usd-settings-row', text); label.append(input); parent.append(label); return input; }
+  function setSelectOptions(select, choices, value) {
+    select.replaceChildren(...choices.map(([id, text]) => {
+      const option = node('option', '', text); option.value = id; return option;
+    }));
+    select.value = value;
+  }
   function dropdown(parent, label, choices, value, change, caption = label) {
     const select = node('select'); select.setAttribute('aria-label', label);
-    for (const [id, text] of choices) { const option = node('option', '', text); option.value = id; select.append(option); }
-    select.value = value; select.onchange = () => change(select.value); const field = row(parent, caption, select); field.parentElement.title = label; return select;
+    setSelectOptions(select, choices, value);
+    select.onchange = () => change(select.value); const field = row(parent, caption, select); field.parentElement.title = label; return select;
+  }
+  const headerPurpose = containers?.purpose && node('label');
+  const headerPurposeSelect = headerPurpose && node('select');
+  let viewPurposeSelect;
+  function changePurpose(value) {
+    return edit(async () => { await handle.setIncludedPurposes(value.split(',')); currentPurpose = value; });
+  }
+  if (headerPurposeSelect) {
+    headerPurposeSelect.setAttribute('aria-label', 'Purpose');
+    headerPurpose.title = 'Purpose';
+    headerPurpose.append(node('span', '', 'Purpose'), headerPurposeSelect);
+    headerPurposeSelect.onchange = () => changePurpose(headerPurposeSelect.value);
   }
   let editQueue = Promise.resolve();
   function assertCurrent() {
@@ -124,6 +142,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   async function performEdit(action) {
     assertCurrent();
     editing = true; status.textContent = 'Updating stage…'; panel.setAttribute('aria-busy', 'true');
+    if (headerPurposeSelect) headerPurposeSelect.disabled = true;
+    if (viewPurposeSelect) viewPurposeSelect.disabled = true;
     for (const group of sections) group.querySelectorAll('select,input,button[data-prim-action]').forEach(control => { control.disabled = true; });
     let result, failure, failed = false;
     try {await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))); assertCurrent(); await beforeEdit(); assertCurrent(); result = await action(stage, handle.driver);}
@@ -134,6 +154,8 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
         catch (error) {if (!failed) {failure = error; failed = true;}}
       }
       editing = false; panel.removeAttribute('aria-busy');
+      if (headerPurposeSelect) headerPurposeSelect.disabled = false;
+      if (viewPurposeSelect) viewPurposeSelect.disabled = false;
       if (!failed && status.textContent === 'Updating stage…') status.textContent = '';
       for (const group of sections) group.querySelectorAll('select,input,button[data-prim-action]').forEach(control => { control.disabled = control.dataset.unavailable === 'true'; });
     }
@@ -414,8 +436,13 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     const purposes = [['default,render', 'Default + render'], ['default,proxy', 'Default + proxy'], ['default,render,guide','Default + render + guides'], ['default', 'Default'], ['render', 'Render'], ['proxy', 'Proxy'], ['guide', 'Guide'], ['default,render,proxy,guide', 'All']];
     const included = handle.includedPurposes || handle.driver?.GetIncludedPurposes?.(); let purpose = currentPurpose;
     if (included) try { purpose = (Array.isArray(included) ? included : Array.from({ length: included.size() }, (_, i) => included.get(i))).join(','); } finally { included.delete?.(); }
-    if(!purposes.some(([value])=>value===purpose))purposes.push([purpose,purpose.split(',').map(value=>value[0].toUpperCase()+value.slice(1)).join(' + ')]);
-    dropdown(view, 'Purpose', purposes, purpose, value => edit(async () => { await handle.setIncludedPurposes(value.split(',')); currentPurpose = value; }));
+    if (!purposes.some(([value]) => value === purpose)) purposes.push([purpose, purpose.split(',').filter(Boolean).map(value => value[0].toUpperCase() + value.slice(1)).join(' + ') || 'None']);
+    viewPurposeSelect = dropdown(view, 'Purpose', purposes, purpose, changePurpose);
+    viewPurposeSelect.disabled = editing;
+    if (headerPurposeSelect) {
+      setSelectOptions(headerPurposeSelect, purposes, purpose);
+      if (!headerPurpose.parentNode) containers.purpose.append(headerPurpose);
+    }
     for (const variant of info.variants) {
       const select = dropdown(variants, `${variant.path} · ${variant.setName}`, variant.choices.map(value => [value, value]), variant.selection,
         value => edit(async () => { await setVariant(authoringHandle, variant.path, variant.setName, value); onVariantChange(variant.path, variant.setName, value); }), variant.setName);
@@ -521,6 +548,7 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   return { refresh, selectPrim, selectMany, navigate, edit: action => edit(() => authoringHandle.editStage(action), {rethrow: true}),
     get selection() {return selection.items;}, get selectedProperty() {return inspector.target.includes('.') ? inspector.target : '';}, revealSelection, useFreeCamera() { selectCamera(''); }, get selectedPath(){return selectedPath;}, dispose(remove = element => element.remove()) {
     if (disposed) return; disposed = true; activeSeek?.abort(); cancelAnimationFrame(frame); ruler?.dispose(); selectCamera('');
+    headerPurpose?.remove();
     inspector.dispose(remove); remove(panel); toggle.remove(); remove(timeline); containers?.view?.replaceChildren(); for (const group of sections) remove(group); setCamera(camera); onStage(null);
   } };
 }

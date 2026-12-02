@@ -40,10 +40,12 @@ export async function selectExampleFolder(page:Page,library:string) {
   await expect(trigger).toHaveAttribute('aria-selected','true');
   await expect(page.locator('#gallery-grid')).toHaveAttribute('data-example-group',library);
 }
-export async function openSettings(page:Page) {
+export async function openSettings(page:Page,section:'Scene'|'Helpers'='Scene') {
   await openAppMenu(page,'view');
-  const scene=page.locator('[data-usd-menu=view] .usd-settings-section').filter({hasText:'Scene'});
-  if(await scene.getAttribute('open')===null)await scene.locator(':scope > summary').click();
+  const settings=page.locator('[data-usd-menu=view] .usd-settings-section').filter({
+    has:page.locator('summary',{hasText:new RegExp(`^${section}$`)}),
+  });
+  if(await settings.getAttribute('open')===null)await settings.locator(':scope > summary').click();
 }
 export async function clearStage(page:Page) {
   await openAppMenu(page,'file');

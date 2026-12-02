@@ -1,5 +1,5 @@
 import {test,expect} from './test';
-import {stageReady,openAppMenu} from './workbench-menus';
+import {stageReady,openAppMenu,openSettings} from './workbench-menus';
 
 const scene=`#usda 1.0
 (defaultPrim="World")
@@ -29,7 +29,7 @@ test('showing a child unhides its ancestors, preserves hidden siblings and inclu
  await expect(page.locator('[data-prim-path="/World/Hidden/Sibling"]').locator('..')).toHaveAttribute('data-visible','false');
  expect(await page.evaluate(()=>(window as any).usdHydra.includedPurposes)).toContain('guide');
  expect(await page.evaluate(()=>{let count=0;(window as any).usdRoot.traverseVisible((o:any)=>{if(o.userData.usdPrimitiveType==='basisCurves' && o.geometry.attributes.position?.count)count++;});return count;})).toBe(1);
- await openAppMenu(page,'view');const group=page.locator('[data-usd-menu=view] .usd-settings-section').filter({has:page.locator('summary',{hasText:'Helpers'})});await group.locator(':scope > summary').click();
+ await openSettings(page,'Helpers');
  await expect(page.getByRole('checkbox',{name:'Show guide geometry',exact:true})).toBeChecked();
  await page.getByRole('checkbox',{name:'Show guide geometry',exact:true}).uncheck();
  await expect.poll(()=>page.evaluate(()=>(window as any).usdHydra.includedPurposes.includes('guide'))).toBe(false);

@@ -1,4 +1,4 @@
-import {clearStage,openAppMenu,stageReady} from './workbench-menus';
+import {clearStage,openSettings,stageReady} from './workbench-menus';
 import { expect, test } from './test';
 test.beforeEach(async ({ page }) => {
   await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//, route => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -161,7 +161,7 @@ for(const viewer of ['three','needle'])test(`${viewer}: Interact uses kinematics
  await expect.poll(()=>page.evaluate(()=>(window as any).usdPhysics?.simulation?.mode)).toBe('interaction');
  const helpers=()=>page.evaluate(()=>{const values:any[]=[];(window as any).usdHydra.scene.traverse((o:any)=>{if(o.userData.usdJointPath)values.push({visible:o.visible,points:o.geometry.attributes.position.count,excluded:o.userData.usdExcludeFromBounds});});return values;});
  await expect.poll(helpers).toEqual([{visible:false,points:0,excluded:true}]);
- await openAppMenu(page,'view');const details=page.locator('[data-usd-menu=view] .usd-settings-section').filter({hasText:'Helpers'});await details.locator('summary').click();
+ await openSettings(page,'Helpers');
  await page.getByRole('checkbox',{name:'Show joint constraints',exact:true}).check();
  await expect.poll(helpers).toEqual([{visible:true,points:20,excluded:true}]);
  await page.getByRole('checkbox',{name:'Show joint constraints',exact:true}).uncheck();await expect.poll(async()=>(await helpers())[0].visible).toBe(false);

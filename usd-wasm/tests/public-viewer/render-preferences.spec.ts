@@ -1,7 +1,17 @@
 import {expect,test} from './test';
-import {openSettings,stageReady} from './workbench-menus';
+import {openAppMenu,openSettings,stageReady} from './workbench-menus';
 const asset='/test-fixtures/coverage/lighting-mdl/studio-variants.usda';
 const url=(viewer='three')=>`/?viewer=${viewer}&file=${asset}`;
+
+test('Scene and Helpers are expanded when opening View', async ({page}) => {
+  await page.goto(url());
+  await stageReady(page);
+  await openAppMenu(page, 'view');
+  const settings = page.locator('[data-usd-menu=view] details.usd-settings-section');
+  for (const label of ['Scene', 'Helpers']) {
+    await expect(settings.filter({has:page.locator('summary', {hasText:new RegExp(`^${label}$`)})})).toHaveAttribute('open', '');
+  }
+});
 
 for(const viewer of ['three','needle'])test(`${viewer}: Adaptive defaults and selected detail survive a fresh URL`,async({page})=>{
   await page.goto(url(viewer));await stageReady(page);await openSettings(page);

@@ -199,11 +199,12 @@ export async function mountWorkbench() {
   const headerStatus = element('div', 'usd-header-status'), debugTest = document.getElementById('debug-test-button');
   headerStatus.append(fileContext); if (debugTest) headerStatus.append(debugTest);
   const headerTools = element('div', 'usd-header-tools');
+  const headerPurpose = element('div', 'usd-header-purpose');
   const headerInteract = button('Interact', () => physicsController?.toggleInteraction(), 'Drag movable parts within their joint limits', 'interact');
   headerInteract.id = 'usd-interact';
   headerInteract.setAttribute('aria-label', 'Interact');
   headerInteract.hidden = true;
-  headerTools.append(headerInteract, downloadGroup);
+  headerTools.append(headerPurpose, headerInteract, downloadGroup);
   header.replaceChildren(identity, menuToggle, actions, headerStatus, headerTools, input); header.className = 'header-tool usd-app-header'; header.setAttribute('role', 'banner');
   root.append(header);
   const workspace = element('main', 'usd-workspace'); workspace.setAttribute('aria-label', 'USD workspace'); root.append(workspace);
@@ -235,9 +236,9 @@ export async function mountWorkbench() {
   examplesSearch.addEventListener('pointerdown', event => event.stopPropagation());
   examplesSearch.addEventListener('keydown', event => { if (event.key !== 'Escape') event.stopPropagation(); });
   function settingsGroup(title, expanded) {const group=element('details','usd-settings-section');group.open=expanded;const summary=element('summary','section-rail-group-summary');summary.append(viewerIcon('chevron_right'),document.createTextNode(title));group.append(summary);const body=element('div');group.append(body);viewCommands.append(group);return body;}
-  const rendererSettings=settingsGroup('Rendering', true), viewSettings=settingsGroup('Scene', false);
+  const rendererSettings=settingsGroup('Rendering', true), viewSettings=settingsGroup('Scene', true);
   const cameraSettings=element('div','usd-camera-settings');viewSettings.append(cameraSettings);
-  const helperSettings=settingsGroup('Helpers', false);
+  const helperSettings=settingsGroup('Helpers', true);
 
   const fileBar = document.querySelector('.filename-bar');
   for (const id of ['usd-detail-controls','usd-texture-controls','usd-background-controls']) {const control=document.getElementById(id);if(control)viewSettings.append(control);}
@@ -632,7 +633,7 @@ export async function mountWorkbench() {
     downloadGltf() { downloadControl.setFormat('gltf'); return downloadControl.download(); },
     downloadZip() { return downloadControl.download('zip'); },
     share() { return downloadControl.share(); },
-    containers: { helpers: helperSettings, settings: rendererSettings, view: cameraSettings, stage: hosts.stage, properties: hosts.properties, layers: hosts.layers, timeline: hosts.timeline, console: replHost },
+    containers: { helpers: helperSettings, settings: rendererSettings, view: cameraSettings, purpose: headerPurpose, stage: hosts.stage, properties: hosts.properties, layers: hosts.layers, timeline: hosts.timeline, console: replHost },
     openPanel, isPanelVisible, exampleChosen() { if (productMode === 'viewer') examplesDialog.close(); else if(isCompact)showCompact('viewport'); }, reset: defaults, setReady() { open.disabled = input.disabled = samples.disabled = false; },
     async prepareStage() {
       if (productMode === 'viewer') return;

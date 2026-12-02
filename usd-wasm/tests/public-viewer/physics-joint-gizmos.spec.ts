@@ -1,5 +1,5 @@
 import {test, expect} from './test';
-import {openAppMenu, stageReady} from './workbench-menus';
+import {openSettings, stageReady} from './workbench-menus';
 
 const glasses = 'https://huggingface.co/datasets/nvidia/simready-assets/resolve/4763fbfaa4f8e97658e68b57d01b4c86659e08b5/misc_eyeGlasses_b01/simready_usd/sm_misc_eyeGlasses_b01_01.usd';
 const hinge = '/RootNode/Joints/joint_leftHinge_01_joint_00';
@@ -83,8 +83,7 @@ for (const viewer of ['three', 'needle']) test(`${viewer}: glasses with a misali
     await page.screenshot({path: info.outputPath(`${viewer}-simulate-joints.png`)});
     await toggle.uncheck();
     await expect.poll(async () => (await helpers()).some(o => o.visible)).toBe(false);
-    await openAppMenu(page, 'view');
-    await page.locator('[data-usd-menu=view] .usd-settings-section').filter({hasText: 'Helpers'}).locator('summary').click();
+    await openSettings(page, 'Helpers');
     // The View menu and Simulation panel share one visibility preference.
     await expect(page.getByRole('checkbox', {name: 'Show joint constraints', exact: true})).not.toBeChecked();
     await page.getByRole('checkbox', {name: 'Show joint constraints', exact: true}).check();
