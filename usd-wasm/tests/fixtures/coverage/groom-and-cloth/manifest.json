@@ -1,0 +1,81 @@
+[
+  {
+    "id": "groom-cloth-fox-groom",
+    "label": "Coat in the Wind",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/fox-groom.usda",
+    "files": [
+      "coverage/groom-and-cloth/fox-groom.usda",
+      "coverage/groom-and-cloth/clips/coat-rest.usdc",
+      "coverage/groom-and-cloth/clips/coat-manifest.usda",
+      "coverage/groom-and-cloth/clips/coat-1.usdc",
+      "coverage/groom-and-cloth/clips/coat-2.usdc"
+    ],
+    "description": "A fox groom with tapered strands and stable roots. Scrub across the two clips to see the tips sway.",
+    "features": [
+      "BasisCurves",
+      "fur",
+      "per-point widths",
+      "per-strand color and UVs",
+      "value clips"
+    ],
+    "assertions": [
+      "The coat contains colored linear strands with tapered widths.",
+      "The strand roots stay in place as the tips bend. Motion continues on the other side of frame 25."
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 33
+  },
+  {
+    "id": "groom-cloth-wind-banner",
+    "label": "Wind Banner",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/wind-banner.usda",
+    "files": [
+      "coverage/groom-and-cloth/wind-banner.usda",
+      "coverage/groom-and-cloth/clips/wind-banner-rest.usdc",
+      "coverage/groom-and-cloth/clips/wind-banner-manifest.usda",
+      "coverage/groom-and-cloth/clips/wind-banner-1.usdc",
+      "coverage/groom-and-cloth/clips/wind-banner-2.usdc"
+    ],
+    "description": "A pinned, patterned cloth panel baked in Blender. The folds move across two value clips.",
+    "features": [
+      "cloth simulation cache",
+      "animated mesh points",
+      "value clips",
+      "face-varying UVs"
+    ],
+    "assertions": [
+      "The top row stays pinned. The lower edge changes position every frame.",
+      "The point count and triangle connectivity stay the same across the clip boundary."
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 34
+  },
+  {
+    "id": "groom-cloth-released-banner",
+    "label": "Released Seam",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/released-banner.usda",
+    "files": [
+      "coverage/groom-and-cloth/released-banner.usda",
+      "coverage/groom-and-cloth/clips/released-banner-rest.usdc",
+      "coverage/groom-and-cloth/clips/released-banner-manifest.usda",
+      "coverage/groom-and-cloth/clips/released-banner-1.usdc",
+      "coverage/groom-and-cloth/clips/released-banner-2.usdc"
+    ],
+    "description": "At frame 25 the center seam separates. Jump back to restore the intact panel.",
+    "features": [
+      "cloth cache",
+      "time-sampled mesh topology",
+      "value clips",
+      "face-varying UVs"
+    ],
+    "assertions": [
+      "At frame 25 the mesh adds a second row of seam vertices and remaps the right-hand faces.",
+      "The split is visible below the rail, and scrubbing backward restores the shared seam."
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 38
+  }
+]

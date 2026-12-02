@@ -2659,6 +2659,76 @@ export const coverageAssetLibrary = [
     "thumbnail": "thumbnails/gltf-draco-flex-arm.png"
   },
   {
+    "id": "groom-cloth-fox-groom",
+    "label": "Coat in the Wind",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/fox-groom.usda",
+    "files": [
+      "coverage/groom-and-cloth/fox-groom.usda",
+      "coverage/groom-and-cloth/clips/coat-rest.usdc",
+      "coverage/groom-and-cloth/clips/coat-manifest.usda",
+      "coverage/groom-and-cloth/clips/coat-1.usdc",
+      "coverage/groom-and-cloth/clips/coat-2.usdc"
+    ],
+    "description": "A fox groom with tapered strands and stable roots. Scrub across the two clips to see the tips sway.",
+    "features": [
+      "BasisCurves",
+      "fur",
+      "per-point widths",
+      "per-strand color and UVs",
+      "value clips"
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 33,
+    "thumbnail": "thumbnails/groom-cloth-fox-groom.png"
+  },
+  {
+    "id": "groom-cloth-wind-banner",
+    "label": "Wind Banner",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/wind-banner.usda",
+    "files": [
+      "coverage/groom-and-cloth/wind-banner.usda",
+      "coverage/groom-and-cloth/clips/wind-banner-rest.usdc",
+      "coverage/groom-and-cloth/clips/wind-banner-manifest.usda",
+      "coverage/groom-and-cloth/clips/wind-banner-1.usdc",
+      "coverage/groom-and-cloth/clips/wind-banner-2.usdc"
+    ],
+    "description": "A pinned, patterned cloth panel baked in Blender. The folds move across two value clips.",
+    "features": [
+      "cloth simulation cache",
+      "animated mesh points",
+      "value clips",
+      "face-varying UVs"
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 34,
+    "thumbnail": "thumbnails/groom-cloth-wind-banner.png"
+  },
+  {
+    "id": "groom-cloth-released-banner",
+    "label": "Released Seam",
+    "group": "Fur and Cloth",
+    "root": "coverage/groom-and-cloth/released-banner.usda",
+    "files": [
+      "coverage/groom-and-cloth/released-banner.usda",
+      "coverage/groom-and-cloth/clips/released-banner-rest.usdc",
+      "coverage/groom-and-cloth/clips/released-banner-manifest.usda",
+      "coverage/groom-and-cloth/clips/released-banner-1.usdc",
+      "coverage/groom-and-cloth/clips/released-banner-2.usdc"
+    ],
+    "description": "At frame 25 the center seam separates. Jump back to restore the intact panel.",
+    "features": [
+      "cloth cache",
+      "time-sampled mesh topology",
+      "value clips",
+      "face-varying UVs"
+    ],
+    "initialCamera": "/World/Camera",
+    "thumbnailFrame": 38,
+    "thumbnail": "thumbnails/groom-cloth-released-banner.png"
+  },
+  {
     "id": "lighting-mdl-studio-variants",
     "label": "Studio light rig variants",
     "group": "Lights",

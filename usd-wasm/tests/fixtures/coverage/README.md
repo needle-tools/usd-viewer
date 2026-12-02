@@ -22,6 +22,7 @@ Each suite manifest lists root layers, dependencies and authored assertions.
 | [glTF Features](gltf-features/README.md) | Punctual lights, cameras, node animation, skins and an animated morph comparison |
 | [Draco](draco-lessons/README.md) | Position quantization, compressed face-varying UVs and Draco skinning |
 | [Scene schemas and edge cases](scene-lessons/README.md) | Typed primitives, model metadata, render products, transform resets, mirrored winding and value blocks |
+| [Fur and cloth](groom-and-cloth/README.md) | Tapered strands, baked cloth, value clips and animated topology |
 
 The remote comparison assets are separate under **Examples → Hugging
 Face test set**. Executable JavaScript lessons have their own category.

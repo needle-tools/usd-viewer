@@ -2329,6 +2329,48 @@
       ],
       "image": "thumbnails/schemas-render-products.png",
       "sha256": "4ddd26cf97d544f09773cae586f7b71abf0cf664b14ee3e0ed54e2db8081af7a"
+    },
+    {
+      "id": "groom-cloth-fox-groom",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 33,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/groom-cloth-fox-groom.png",
+      "sha256": "0483c7176ab48cf3e62cc6276ee215bd571c982097cd0b3e6c182af3d6266c1d"
+    },
+    {
+      "id": "groom-cloth-wind-banner",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 34,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/groom-cloth-wind-banner.png",
+      "sha256": "7ec2840d019ceb3b51a77b18884e7b6c5cc337e993f1c85e736bebd45c522c4a"
+    },
+    {
+      "id": "groom-cloth-released-banner",
+      "renderer": "Storm",
+      "camera": "/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 38,
+      "openusdVersion": [
+        0,
+        26,
+        5
+      ],
+      "image": "thumbnails/groom-cloth-released-banner.png",
+      "sha256": "4157d49f1f4aa3376ec6f68f5cd407a2310cf358a76c474e6aec84e7257a8142"
     }
   ]
 }
