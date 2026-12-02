@@ -4,6 +4,7 @@ import path from "node:path";
 
 const SOURCE_URL = "https://usd-assets.needle.tools/__data.json";
 const RAW_BASE_URL = "https://raw.githubusercontent.com/usd-wg/assets/main/";
+const TREE_URL = "https://api.github.com/repos/usd-wg/assets/git/trees/main?recursive=1";
 const THUMBNAIL_BASE_URL = "https://usd-assets.needle.tools/";
 const OUT_FILE = path.resolve("public/data/usd-wg-assets.json");
 
@@ -60,22 +61,30 @@ function projectItem(item) {
   };
 }
 
-function projectEntry(entry) {
+function projectEntry(entry, paths) {
+  const items = (entry.items || []).map(projectItem).filter(item => paths.has(item.assetPath));
+  const children = (entry.children || []).map(child => projectEntry(child, paths))
+    .filter(child => child.totalChildren);
   return {
     name: entry.name,
     path: entry.path,
-    totalChildren: entry.totalChildren,
-    items: (entry.items || []).map(projectItem),
-    children: (entry.children || []).map(projectEntry),
+    totalChildren: items.length + children.reduce((count, child) => count + child.totalChildren, 0),
+    items,
+    children,
   };
 }
 
-const response = await fetch(SOURCE_URL);
-if (!response.ok) {
-  throw new Error(`Failed to fetch ${SOURCE_URL}: HTTP ${response.status}`);
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
+  return response.json();
 }
 
-const payload = await response.json();
+const [payload, index] = await Promise.all([fetchJson(SOURCE_URL), fetchJson(TREE_URL)]);
+if (index.truncated || !Array.isArray(index.tree)) {
+  throw new Error("USD-WG repository returned an incomplete file index.");
+}
+const paths = new Set(index.tree.filter(entry => entry.type === "blob").map(entry => entry.path));
 const layoutNode = payload.nodes?.find((node) => node?.type === "data" && Array.isArray(node.data));
 if (!layoutNode) {
   throw new Error("Could not find SvelteKit data node in usd-assets payload.");
@@ -91,8 +100,9 @@ const manifest = {
   source: SOURCE_URL,
   assetBaseUrl: RAW_BASE_URL,
   thumbnailBaseUrl: THUMBNAIL_BASE_URL,
-  root: projectEntry(root),
+  root: projectEntry(root, paths),
 };
+if (!manifest.root.totalChildren) throw new Error("No catalog assets exist in the USD-WG repository.");
 
 await fs.mkdir(path.dirname(OUT_FILE), { recursive: true });
 await fs.writeFile(OUT_FILE, `${JSON.stringify(manifest, null, 2)}\n`);

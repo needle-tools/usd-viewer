@@ -400,6 +400,7 @@ async function createScopedThreeHydra(config, lifetime) {
         requestRender: config.requestRender,
         onAssetFetchProgress: config.onAssetFetchProgress,
         resolveTextureUrl: config.resolveTextureUrl,
+        resolveUdimTiles: config.resolveUdimTiles,
         maxTextureSize: config.maxTextureSize,
         textureMode: config.textureMode,
         textureCompressor: config.textureMode === 'export' ? undefined : config.createTextureCompressor?.(config.renderer),

@@ -2444,6 +2444,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     } else {
       const buffer = await packagePromise;
       if (generation !== loadGeneration) return;
+      const catalogFiles = activeCatalogAsset?.files?.map(file => new URL(testFixtureUrl(file), location.href).href);
       const hydraConfig = {
         USD,
         scene: window.usdRoot,
@@ -2463,6 +2464,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
         ktx2TranscoderPath: "/three/examples/jsm/libs/basis/",
         onAssetFetchProgress: updateUsdAssetFetchProgress,
         resolveTextureUrl: resolveViewerTextureUrl,
+        resolveUdimTiles: catalogFiles?.length ? () => catalogFiles : undefined,
         maxTextureSize: simreadyResources && textureResolution!=='original'?512:undefined,
         createTextureCompressor: viewerTextureCompressor,
         materialXVolumeFactory: useNodeRenderer ? (await import('/usd/hydra/materialxVolume.js')).createMaterialXVolumeMaterial : undefined,

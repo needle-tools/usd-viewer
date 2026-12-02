@@ -964,7 +964,8 @@ class TextureRegistry {
         // Match OpenUSD's tile range. HEAD discovers sparse sets without
         // downloading missing tiles or guessing where a contiguous run ends.
         const url=/^https?:/.test(pattern)?pattern:this.resolveHttpResourceUrl(pattern);
-        if(url){
+        if(url&&supplied)tiles=matchUdimTiles(url,supplied);
+        if(url&&!tiles.length){
           const queue=Array.from({length:100},(_,i)=>i+1001);
           await Promise.all(Array.from({length:8},async()=>{for(let tile;tile=queue.shift();){
             const path=udimPath(url,tile);
@@ -979,7 +980,7 @@ class TextureRegistry {
             if(response.ok)tiles.push({tile,path});
             else if(response.status!==404)throw new Error(`UDIM tile discovery failed (${response.status}): ${path}`);
           }}));
-        }else{
+        }else if(!url){
           const usd=this.config.USD,readdir=usd?.FS_readdir||usd?.FS?.readdir,slash=pattern.lastIndexOf('/');
           if(readdir)tiles=matchUdimTiles(pattern,readdir(pattern.slice(0,slash)||'/').map(name=>pattern.slice(0,slash+1)+name));
         }
