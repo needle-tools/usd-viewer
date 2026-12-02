@@ -67,6 +67,7 @@ export function mountStagePanel(options: {
   onStage?: (info: import('./scene.js').StageInfo | null) => void;
   beforeEdit?: () => void | Promise<void>; afterEdit?: () => void | Promise<void>;
   onVariantChange?: (path: string, setName: string, value: string) => void;
+  onPurposeChange?: (purposes: string[]) => void;
   isCurrent?: () => boolean; setCamera?: (camera: Camera) => void;
 }): Promise<StagePanel>;
 export function mountRenderModePicker(options: Parameters<typeof createRenderModes>[0] & {

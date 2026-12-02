@@ -7,16 +7,14 @@ test.beforeEach(async ({ page }) => {
   await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//, route => route.fulfill({ contentType: 'text/css', body: '' }));
 });
 
-test('Hugging Face test set is a separate top-level catalog', async ({ page }) => {
+test('Needle USD Test Assets lists the local fixture groups', async ({ page }) => {
     await page.goto('/?viewer=three');
     await openSamples(page);
     await selectExampleFolder(page,'needle');
-    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Needle examples');
+    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Needle USD Test Assets examples');
     await expect(page.locator('#gallery-grid .gallery-card').first()).toBeVisible();
-    await expect(page.locator('#needle-group-tree [data-sample-group="needle:remote-usd-assets"]')).toHaveCount(0);
-    const original = await page.evaluate(async () => (await (await fetch('/data/usd-samples.json')).json()).map((x: any) => x.url));
-    const needleUrls = await page.locator('#gallery-grid .gallery-card').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).searchParams.get('file')));
-    for (const url of original) expect(needleUrls).not.toContain(url);
+    await expect(page.locator('[data-sample-group="needle"] > span')).toHaveText('Needle USD Test Assets');
+    await expect(page.locator('[data-library="usd-assets"], [data-library="simready"]')).toHaveCount(0);
     for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs']) {
         const expected = testAssetLibrary.filter(asset => asset.group === group).map(asset => asset.label).sort();
         expect(expected.length).toBeGreaterThan(0);
@@ -26,12 +24,6 @@ test('Hugging Face test set is a separate top-level catalog', async ({ page }) =
         const cards = page.locator('#gallery-grid .gallery-card');
         await expect.poll(() => cards.evaluateAll(nodes => nodes.map(node => (node as HTMLElement).dataset.name).sort())).toEqual(expected);
     }
-    await expect(page.locator('[data-sample-group="usd-assets"] span')).toHaveText('Hugging Face test set');
-    await selectExampleFolder(page,'usd-assets');
-    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Hugging Face test set examples');
-    await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(original.length);
-    const displayed = await page.locator('#gallery-grid .gallery-card').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLAnchorElement).href).searchParams.get('file')));
-    expect(displayed).toEqual(original);
 });
 
 test('lighting variants change the authored light rig without a host environment', async ({ page }) => {

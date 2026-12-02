@@ -123,17 +123,21 @@ export function mountExamplesBrowser(root) {
     details.setAttribute('aria-pressed', String(showDetails));
   }
   function filter() {
-    const tokens = search.value.trim().toLocaleLowerCase().replace(/[_\s-]+/g,' ').split(' ').filter(Boolean);
+    const remote = grid.dataset.searchMode === 'remote';
+    const tokens = remote ? [] : search.value.trim().toLocaleLowerCase().replace(/[_\s-]+/g,' ').split(' ').filter(Boolean);
     const query=tokens.length;
     let total = 0, visible = 0;
     for (const card of grid.children) {
       total++;
-      const text=`${card.dataset.name} ${card.dataset.search || ''} ${card.textContent}`.toLocaleLowerCase().replace(/[_\s-]+/g,' ');
-      card.hidden = !!query && !tokens.every(token=>text.includes(token));
+      if (query) {
+        const text = `${card.dataset.name} ${card.dataset.search || ''} ${card.textContent}`.toLocaleLowerCase().replace(/[_\s-]+/g, ' ');
+        card.hidden = !tokens.every(token => text.includes(token));
+      } else card.hidden = false;
       if (!card.hidden) visible++;
     }
     empty.hidden = !!visible || !total || !query;
-    count.value = query ? `${visible} / ${total}` : `${total} ${total === 1 ? 'example' : 'examples'}`;
+    count.value = remote ? `${total} ${total === 1 ? 'result' : 'results'}`
+      : query ? `${visible} / ${total}` : `${total} ${total === 1 ? 'example' : 'examples'}`;
   }
   function changeAppearance() {
     const top = grid.getBoundingClientRect().top;
@@ -150,9 +154,15 @@ export function mountExamplesBrowser(root) {
   const observer = new MutationObserver(()=>{filter();previewSource();});
   const onThemeChange=()=>previewSource();
   document.addEventListener('usd-theme-change',onThemeChange);
-  observer.observe(grid, { childList: true });
+  observer.observe(grid, { childList: true, attributeFilter: ['data-search-mode'] });
   appearance(); filter(); previewSource(); scheduleSplit();
-  return { dispose() {
+  function clearSearch() {
+    if (!search.value) return;
+    search.value = '';
+    filter();
+    save();
+  }
+  return { clearSearch, dispose() {
     disposed=true;observer.disconnect(); splitObserver.disconnect();
     document.removeEventListener('usd-theme-change',onThemeChange);
     if (resizeFrame) frameWindow.cancelAnimationFrame(resizeFrame);

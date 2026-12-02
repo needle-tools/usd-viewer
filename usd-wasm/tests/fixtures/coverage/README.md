@@ -1,6 +1,6 @@
 # USD feature fixtures
 
-These fixtures appear under **Examples → Needle**, grouped by feature.
+These fixtures appear under **Examples → Needle USD Test Assets**, grouped by feature.
 Each suite manifest lists root layers, dependencies and authored assertions.
 
 | Suite | Coverage |

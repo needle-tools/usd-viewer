@@ -7,9 +7,17 @@ test('folder changes retain previews until their replacement is ready and preven
   const count=await page.locator('.gallery-card').count();
   let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
   let blocked=false;
-  await page.context().route('**/data/usd-samples.json',async route=>{blocked=true;await gate;await route.continue();});
+  const asset = `https://huggingface.co/datasets/Publisher/robots/blob/${'a'.repeat(40)}/arm.usda`;
+  await page.context().route('https://nvidia-simready-central.hf.space/search?*', async route => {
+    if (!new URL(route.request().url()).searchParams.has('filter_by_properties')) {
+      blocked = true;
+      await gate;
+    }
+    await route.fulfill({json: [{url: asset}], headers: {'access-control-allow-origin': '*'}});
+  });
+  await page.context().route('https://nvidia-simready-central.hf.space/images?*', route => route.fulfill({status: 404}));
   try {
-    await page.locator('[data-sample-group="usd-assets"]').click();
+    await page.locator('[data-sample-group="simready-central"]').click();
     await expect.poll(()=>blocked,{timeout:3000}).toBe(true);
     await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy','true');
     await expect(page.locator('.gallery-card')).toHaveCount(count);
@@ -17,7 +25,8 @@ test('folder changes retain previews until their replacement is ready and preven
     expect(new URL(page.url()).searchParams.get('file')).toBeNull();
   } finally {release();}
   await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy','false');
-  await expect(page.locator('.gallery-card')).toHaveCount(14);
+  await expect(page.locator('.gallery-card')).toHaveCount(1);
+  await expect(page.locator('.gallery-card')).toHaveAttribute('data-source', asset);
 });
 
 for (const viewer of ['three','needle']) test(`${viewer}: replacing an example retains the last frame without a drop-prompt flash`, async ({page}, info) => {

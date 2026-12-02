@@ -41,12 +41,17 @@ Under **View → Rendering**, drag the exposure slider or enter an exact value.
 Switch on **Bloom** in Basic or Beauty to adjust strength, radius and threshold.
 Path tracing has a slider for bounces.
 
-Examples includes the complete [NVIDIA SimReady library](https://huggingface.co/datasets/nvidia/simready-assets),
-with NVIDIA's published previews and CC BY 4.0 attribution. The catalog is loaded
-when opened; USD files and their relative dependencies stream from Hugging Face
-when selected. Both asset and preview URLs use the dataset revision recorded in
-[the catalog](public/data/nvidia-simready.json). Refresh it with
-`npm run prepare:simready-manifest` (or pass a full dataset commit SHA after `--`).
+**Examples → Needle USD Test Assets** contains the viewer's fixtures and
+hosted samples.
+
+**Examples → SimReady Central** loads the live catalogue from
+[SimReady Central](https://huggingface.co/spaces/nvidia/simready-central).
+Choose a publisher to browse or search its assets. Select **SimReady Central**
+to search across the catalogue. Selecting a card opens the published USD
+revision in the viewer.
+Search accepts descriptions such as `two-finger gripper` and ranks results
+with NVIDIA USD Search. The profile dropdown shows result counts for the
+selected publisher and query, and disables profiles with zero results.
 
 Additional collections appear as their own Examples folders. To open a Hugging
 Face dataset or dataset folder, add
@@ -150,13 +155,14 @@ package. Files and Console load when opened. Embedded viewers can use `/runtime`
 
 ## Build a custom OpenExec computation
 
-The viewer includes Balance Scale as a statically linked C++ computation. Open **Examples → Needle → OpenExec → Balance Scale** and scrub to frame 24 to see the load tilt the beam. The [worked example](usd-wasm/examples/openexec-balance/) includes the schema, C++ registration, CMake setup for both Wasm runtimes, and a Node check that edits the load.
+The viewer includes Balance Scale as a statically linked C++ computation. Open **Examples → Needle USD Test Assets → OpenExec → Balance Scale** and scrub to frame 24 to see the load tilt the beam. The [worked example](usd-wasm/examples/openexec-balance/) includes the schema, C++ registration, CMake setup for both Wasm runtimes, and a Node check that edits the load.
 
 ## Examples and render settings
 
-Use **Examples** to browse Needle coverage fixtures, executable JavaScript lessons,
-the complete NVIDIA SimReady library, the separate Hugging Face test set,
-collections opened by URL, USD Working Group assets and glTF samples.
+Use **Examples** to browse Needle fixtures, executable JavaScript lessons,
+SimReady Central, collections opened by URL, USD Working Group assets and glTF samples.
+Expand **glTF Sample Assets** to browse by Khronos tags. A sample can appear under
+several tags. Search clears when switching libraries and carries across their folders.
 The Examples footer switches between Beauty previews and native usdview/Storm
 captures, and remembers your choice.
 
@@ -180,15 +186,15 @@ The [composition workshop](usd-wasm/tests/fixtures/coverage/composition-workshop
 covers list editing, nested variants, shader inputs, layered shots, and
 view-dependent Gaussian splats. Each example has a short exercise in the guide.
 
-**Examples → Needle → USD Concepts** includes [short exercises](usd-wasm/tests/fixtures/coverage/usd-lessons/README.md)
+**Examples → Needle USD Test Assets → USD Concepts** includes [short exercises](usd-wasm/tests/fixtures/coverage/usd-lessons/README.md)
 for opinion strength, payloads, relocates, animation blocks, and other USD rules.
 Open **Files** for the USDA behind each exercise.
 
-**Examples → Needle → UDIM Textures** includes Kiln Tiles for tile numbering and
+**Examples → Needle USD Test Assets → UDIM Textures** includes Kiln Tiles for tile numbering and
 orientation, Night Signal for sparse tiles resolved relative to a look sublayer,
 and Enamel Repair for tiled color and normal maps with a missing-image fallback.
 
-**Examples → Needle → OpenExec** includes a signal rail, tide dial, and desk
+**Examples → Needle USD Test Assets → OpenExec** includes a signal rail, tide dial, and desk
 lamp with connected transforms. The Beacon scene uses the same evaluation to
 drive a light. Scrub the timeline to see the computed motion and lighting.
 

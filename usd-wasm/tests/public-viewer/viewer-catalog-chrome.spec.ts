@@ -36,7 +36,7 @@ for (const theme of ['light', 'dark']) {
 			expect(geometry.width).toBeGreaterThanOrEqual(80);
 			expect(geometry.overlap).toBeLessThan(0);
 			expect(geometry.offset).toBeLessThanOrEqual(1);
-			for (const group of ['needle', 'simready', 'usd-wg', 'gltf', 'gltf-samples']) {
+			for (const group of ['needle', 'usd-wg', 'gltf', 'gltf-samples']) {
 				await expect(page.locator(`[data-sample-group="${group}"] > small`)).toHaveText(/^\d+$/);
 			}
 			await selectExampleFolder(page, 'needle');
@@ -50,6 +50,44 @@ for (const theme of ['light', 'dark']) {
 		}
 	});
 }
+
+test('glTF tag folders overlap and a new library clears search', async ({page, context}) => {
+	await context.route('https://asset-explorer.needle.tools/api/models.json', route => route.fulfill({
+		json: {models: []}, headers: {'access-control-allow-origin': '*'},
+	}));
+	await context.route('**/Models/model-index.json', route => route.fulfill({json: [
+		{name: 'Triangle', label: 'Catalog triangle', tags: ['core', 'testing'], variants: {'glTF': 'Triangle.gltf'}},
+		{name: 'Box', label: 'Catalog box', tags: ['core'], variants: {'glTF': 'Box.gltf'}},
+	]}));
+	await page.goto('/?viewer=three');
+	await openSamples(page);
+	const search = page.getByRole('searchbox', {name: 'Search examples'});
+	const names = page.locator('#gallery-grid .gallery-card:visible .gallery-name');
+	await selectExampleFolder(page, 'needle');
+	await search.fill('Shaped spotlight');
+	await expect(page.locator('.gallery-card[data-name="Shaped spotlight"]')).toBeVisible();
+	await selectExampleFolder(page, 'gltf-samples');
+	await expect(search).toHaveValue('');
+	await expect(names).toHaveText(['Catalog triangle', 'Catalog box']);
+	const core = page.locator('[data-sample-group="gltf-samples:core"]');
+	const testing = page.locator('[data-sample-group="gltf-samples:testing"]');
+	await expect(core.locator('small')).toHaveText('2');
+	await expect(testing.locator('small')).toHaveText('1');
+	await core.click();
+	await expect(names).toHaveText(['Catalog triangle', 'Catalog box']);
+	await testing.click();
+	await expect(names).toHaveText(['Catalog triangle']);
+	await search.fill('Catalog box');
+	await expect(names).toHaveText(['Catalog box']);
+	await core.click();
+	await expect(search).toHaveValue('Catalog box');
+	await expect(names).toHaveText(['Catalog box']);
+	await selectExampleFolder(page, 'needle');
+	await expect(search).toHaveValue('');
+	await page.reload();
+	await openSamples(page);
+	await expect(search).toHaveValue('');
+});
 
 test('a Khronos model without a USD conversion can be found and opened', async ({page}) => {
 	const errors: string[] = [];
@@ -65,6 +103,7 @@ test('a Khronos model without a USD conversion can be found and opened', async (
 	await selectExampleFolder(page, 'gltf');
 	await expect(page.locator('.gallery-card[data-name="Catalog triangle"]')).toHaveCount(0);
 	await selectExampleFolder(page, 'gltf-samples');
+	await page.locator('[data-sample-group="gltf-samples:core"]').click();
 	const card = page.locator('.gallery-card[data-name="Catalog triangle"]');
 	await expect(card).toBeVisible();
 	await expect(card).toHaveAttribute('href', /Triangle%2FglTF%2FTriangle.gltf/);

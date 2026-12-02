@@ -7,15 +7,19 @@ for (const viewer of ['three', 'needle']) {
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
     let probing = false;
+    const source = `https://huggingface.co/datasets/Publisher/robots/blob/${'a'.repeat(40)}/missing.usda`;
+    await page.context().route('https://nvidia-simready-central.hf.space/search?*', route => route.fulfill({
+      json: [{url: source}], headers: {'access-control-allow-origin': '*'},
+    }));
+    await page.context().route('https://nvidia-simready-central.hf.space/images?*', route => route.fulfill({status: 404}));
     await page.goto(`/?viewer=${viewer}&render=basic&assetCache=0&file=/test-fixtures/coverage/lighting-mdl/studio-variants.usda`);
     await stageReady(page);
     await openSamples(page);
-    await selectExampleFolder(page,'usd-assets');
+    await selectExampleFolder(page,'simready-central');
     const card = page.locator('#gallery-grid a.file').first();
     await card.waitFor();
     const target = new URL(new URL((await card.getAttribute('href'))!, page.url()).searchParams.get('file')!, page.url());
-    expect(target.hostname).toBe('huggingface.co');
-    expect(target.pathname).toContain('vr_head.usd');
+    expect(target.href).toBe(source.replace('/blob/', '/resolve/'));
     // The native reader can fetch from its worker as well as the page.
     await page.context().route(url => url.href === target.href, async route => {
       if (route.request().method() === 'HEAD') { probing = true; await gate; }

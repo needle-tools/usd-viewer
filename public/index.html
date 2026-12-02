@@ -281,13 +281,12 @@
         <nav id="example-folders" class="usd-examples-folders" aria-label="Example folders">
           <div class="sample-group-list" id="sample-group-list">
             <details class="sample-folder sample-library" data-library="needle">
-              <summary class="sample-group-button sample-folder-button" data-sample-group="needle"><span>Needle</span></summary>
-              <div class="sample-group-tree" id="needle-group-tree" aria-label="Needle asset folders"></div>
+              <summary class="sample-group-button sample-folder-button" data-sample-group="needle"><span>Needle USD Test Assets</span></summary>
+              <div class="sample-group-tree" id="needle-group-tree" aria-label="Needle USD Test Asset folders"></div>
             </details>
-            <button type="button" class="sample-library-leaf sample-group-button sample-folder-button" data-library="usd-assets" data-sample-group="usd-assets"><span>Hugging Face test set</span><small>14</small></button>
-            <details class="sample-folder sample-library" data-library="simready">
-              <summary class="sample-group-button sample-folder-button" data-sample-group="simready"><span>NVIDIA SimReady</span><small id="simready-count"></small></summary>
-              <div class="sample-group-tree" id="simready-group-tree" aria-label="NVIDIA SimReady folders"></div>
+            <details class="sample-folder sample-library" data-library="simready-central">
+              <summary class="sample-group-button sample-folder-button" data-sample-group="simready-central"><span>SimReady Central</span></summary>
+              <div class="sample-group-tree" id="simready-central-group-tree" aria-label="SimReady Central publishers"></div>
             </details>
             <details class="sample-folder sample-library" data-library="usd-wg">
               <summary class="sample-group-button sample-folder-button" data-sample-group="usd-wg"><span>USD Working Group Assets</span></summary>
@@ -297,10 +296,13 @@
               <summary class="sample-group-button sample-folder-button" data-sample-group="usd-museum"><span>USD Museum</span></summary>
               <div class="sample-group-tree" id="usd-museum-group-tree" aria-label="USD Museum wings"></div>
             </details>
-            <button type="button" class="sample-library-leaf sample-group-button sample-folder-button" data-library="gltf-samples" data-sample-group="gltf-samples"><span>glTF Sample Assets</span></button>
+            <details class="sample-folder sample-library" data-library="gltf-samples">
+              <summary class="sample-group-button sample-folder-button" data-sample-group="gltf-samples"><span>glTF Sample Assets</span></summary>
+              <div class="sample-group-tree" id="gltf-samples-group-tree" aria-label="glTF Sample Asset tags"></div>
+            </details>
             <details class="sample-folder sample-library" data-library="gltf">
               <summary class="sample-group-button sample-folder-button" data-sample-group="gltf"><span>glTF → USD conversions</span></summary>
-              <div class="sample-group-tree" id="gltf-group-tree" aria-label="glTF Sample Asset tags"></div>
+              <div class="sample-group-tree" id="gltf-group-tree" aria-label="glTF conversion tags"></div>
             </details>
           </div>
           <section class="usd-examples-links" aria-label="More examples">
@@ -311,9 +313,19 @@
         </nav>
         <div class="usd-examples-divider" role="separator" tabindex="0" aria-label="Resize example folders" aria-orientation="horizontal" aria-controls="example-folders gallery-panel"></div>
         <div class="usd-examples-results" id="gallery-panel">
+          <div class="usd-examples-filters" id="simready-central-filters" hidden>
+            <select id="simready-central-profile" aria-label="SimReady profile">
+              <option value="">All profiles</option>
+              <option value="Robotics-Prop">Robotics-Prop</option>
+              <option value="Robot-Body">Robot-Body</option>
+              <option value="Robot-Gripper">Robot-Gripper</option>
+              <option value="AIF-Entity">AIF-Entity</option>
+            </select>
+          </div>
           <p id="gallery-status" class="gallery-status">Loading…</p>
           <p id="examples-empty" class="usd-examples-empty" role="status" hidden>No matching examples</p>
           <div id="gallery-grid" class="gallery-grid" aria-label="Example previews"></div>
+          <button type="button" class="header-tool-button usd-examples-more" id="simready-central-more" hidden>Load more</button>
         </div>
       </div>
       <footer class="usd-examples-footer">

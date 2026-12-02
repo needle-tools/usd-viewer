@@ -592,7 +592,9 @@ export async function mountWorkbench() {
     dockHost.inert = productMode === 'viewer';
     if (productMode === 'viewer') { workspace.dataset.compact = 'false'; renderCompact(); positionMenus(); return; }
     const compactNext=width < COMPACT_WIDTH;
-    if(responsiveInitialized && compactNext && !isCompact && dock.activePanel?.id==='examples')compactPanel='examples';
+    const focused = document.activeElement;
+    const browsingExamples = dock.activePanel?.id === 'examples' || samplePicker.contains(focused) || focused === examplesSearch;
+    if (responsiveInitialized && compactNext && !isCompact && browsingExamples) compactPanel = 'examples';
     isCompact = compactNext;responsiveInitialized=true;
     workspace.dataset.compact = String(isCompact);
     if (!isCompact) { desktopWidth = width; desktopHeight = height; }
@@ -633,6 +635,7 @@ export async function mountWorkbench() {
     downloadGltf() { downloadControl.setFormat('gltf'); return downloadControl.download(); },
     downloadZip() { return downloadControl.download('zip'); },
     share() { return downloadControl.share(); },
+    clearExampleSearch: examplesBrowser.clearSearch,
     containers: { helpers: helperSettings, settings: rendererSettings, view: cameraSettings, purpose: headerPurpose, stage: hosts.stage, properties: hosts.properties, layers: hosts.layers, timeline: hosts.timeline, console: replHost },
     openPanel, isPanelVisible, exampleChosen() { if (productMode === 'viewer') examplesDialog.close(); else if(isCompact)showCompact('viewport'); }, reset: defaults, setReady() { open.disabled = input.disabled = samples.disabled = false; },
     async prepareStage() {

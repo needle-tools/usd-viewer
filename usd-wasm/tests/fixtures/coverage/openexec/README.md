@@ -1,6 +1,6 @@
 # OpenExec
 
-Open **Examples → Needle → OpenExec**. Scrub the timeline, then open **Files** to follow the connections.
+Open **Examples → Needle USD Test Assets → OpenExec**. Scrub the timeline, then open **Files** to follow the connections.
 
 | Scene | What to look for |
 | --- | --- |

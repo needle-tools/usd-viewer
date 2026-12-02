@@ -2,7 +2,7 @@
 
 These fixtures exercise small, focused OpenUSD concepts through the three.js Hydra bridge and the Three matrix suite.
 
-For guided comparisons in **Examples → Needle → USD Concepts**, see the [USD Concepts lessons](../coverage/usd-lessons/README.md).
+For guided comparisons in **Examples → Needle USD Test Assets → USD Concepts**, see the [USD Concepts lessons](../coverage/usd-lessons/README.md).
 
 - `native_instances.usda`: instanceable internal references.
 - `point_instancer.usda`: `PointInstancer` prototypes and instance positions.

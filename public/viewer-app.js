@@ -1,7 +1,7 @@
 import {GLTF_SAMPLE_ASSETS_INDEX, mergeGltfSampleCards, normalizeModelKey, originalGltfConverter} from './viewer-gltf-catalog.mjs';
 import {prepareViewportGuides,showViewportHelpers,syncViewportHelpers} from './viewer-helpers.js';
 import {loadSimreadyResources,simreadyLocation,warmSimreadyComposition} from './viewer-simready.js';
-import {preferredRenderMode, preferredDetail, readRenderSettings, saveRenderSettings} from './viewer-preferences.js';
+import {preferredRenderMode, preferredDetail, readRenderSettings, saveRenderSettings, readSessionPurpose, saveSessionPurpose} from './viewer-preferences.js';
 import {createPathTracingTextureSources, createViewerTextureCompressor, supportsViewerTextureCompression} from './viewer-texture-compression.js';
 import {museumProject, viewerUsdReady, startupSimreadyReady, assetDownloads, startupPackageAbort, takeStartupPackage} from './viewer-startup.js';
 import {viewerToneMapping,mountDisplayControl,renderWithCameraExposure} from './viewer-display.js';
@@ -44,8 +44,10 @@ import {formatBytes} from './viewer-transfer-tracker.js';
 import {fetchAsset} from './usd/assetFetch.js';
 import { replExamples, apiExampleAssets } from '/test-fixtures/api/examples.js';
 import { viewerIcon } from './usd/viewer/icons.js';
-import { createSimreadyLibrary } from './viewer-simready.js';
-import {createCollectionLibrary,parseCollection,DEFAULT_COLLECTIONS} from './viewer-collections.js';
+import { createSimreadyCentralLibrary } from './viewer-simready-central.js';
+import { assetSourceLinks, SIMREADY_CENTRAL_URL } from './viewer-asset-links.js';
+import { inspectUsdPhysics } from './usd/physics/readPhysics.js';
+import {createCollectionLibrary,parseCollection} from './viewer-collections.js';
 import { isUsdMuseumFile, usdMuseumAssetForUrl, usdMuseumCards, usdMuseumSource, usdMuseumWingCards } from './viewer-usd-museum.js';
 import { setupViewerPhysics } from './viewer-physics.js';
 import {createGltfPhysicsSource} from './viewer-gltf-physics.mjs';
@@ -1950,6 +1952,14 @@ async function waitMaybeAsync(value) {
   return value && typeof value.then === "function" ? await value : value;
 }
 
+function isSimreadySource(path) {
+  return /(?:^|\/)simready_usd\//i.test(path || '') || !!(path && assetSourceLinks(path, location.href)?.simreadyPath);
+}
+
+function initialIncludedPurposes(path, sessionPurpose = readSessionPurpose()) {
+  return sessionPurpose ?? (isSimreadySource(path) ? ['default', 'render'] : activeCatalogAsset?.includedPurposes);
+}
+
 async function ensureNeedleEngineLoader() {
   const engine = await import("@needle-tools/engine");
   if (!needleEngineSimreadyPlugin) {
@@ -1970,6 +1980,7 @@ async function ensureNeedleEngineLoader() {
       getMaxTextureSize: () => simreadyResources && textureResolution!=='original'?512:undefined,
       createTextureCompressor: viewerTextureCompressor,
       getComplexity: () => complexity ?? activeCatalogAsset?.complexity ?? DEFAULT_DETAIL,
+      getIncludedPurposes: initialIncludedPurposes,
     });
   }
   if (!needleEngineElement) {
@@ -2418,6 +2429,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
   let handle = null;
   let needleContext = null;
   const initialCamera = reloadView ? reloadView.authored : activeCatalogAsset?.initialCamera;
+  const sessionPurpose = readSessionPurpose();
   // Upload only what the opening shot sees. Rendering the free camera while Hydra
   // composes a tour can allocate textures for every gallery before the first frame.
   if (viewerMode === VIEWER_MODE_THREE) deferRenderGeneration = generation;
@@ -2444,7 +2456,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
         autoPlay: true,
         requestRender: () => { usdShadowMapsDirty = true; },
         waitForMaterials,
-        includedPurposes: activeCatalogAsset?.includedPurposes,
+        includedPurposes: initialIncludedPurposes(path, sessionPurpose),
         complexity: complexity ?? activeCatalogAsset?.complexity ?? DEFAULT_DETAIL,
         rasterShadows: !useCameraLight(),
         scenePrimitiveLightIntensityScale: activeCatalogAsset?.scenePrimitiveLightIntensityScale ?? 1,
@@ -2505,7 +2517,12 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       timeout = 1000 / metadata.timeCodesPerSecond;
     }
 
-    const addedGuides = await prepareViewportGuides(handle, !activeCatalogAsset?.includedPurposes);
+    let physicsOverview;
+    const addedGuides = !sessionPurpose && !isSimreadySource(path)
+      && await prepareViewportGuides(handle, !activeCatalogAsset?.includedPurposes, async () => {
+        if (handle.driver?.GetPhysicsSceneJson) physicsOverview = await inspectUsdPhysics(handle);
+        return generation === loadGeneration && currentHydraHandle === handle && !physicsOverview?.dynamic;
+      });
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
     if (reloadView) restoreOrbit(reloadView, needleContext);
     else if (viewerMode === VIEWER_MODE_THREE) {
@@ -2517,11 +2534,17 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     else {
       console.log(`Loading done: ${currentDisplayFilename || filename || "USD asset"}`);
     }
-    const physics = await setupViewerPhysics(handle, needleContext, window.camera, window._controls, () => generation === loadGeneration, options.physics);
+    const physicsOptions = options.physics === false ? false : {...options.physics, overview: physicsOverview};
+    const physics = await setupViewerPhysics(handle, needleContext, window.camera, window._controls, () => generation === loadGeneration, physicsOptions);
     if (generation !== loadGeneration) { physics?.dispose(); return; }
     setViewerPhysics(physics);
 
-    await showViewportHelpers(window.usdWorkbench?.containers.helpers, handle, async () => {if(currentHydraHandle === handle) await suiteControls?.refresh();});
+    await showViewportHelpers(window.usdWorkbench?.containers.helpers, handle, async () => {
+      if (currentHydraHandle === handle) {
+        saveSessionPurpose(handle.includedPurposes);
+        await suiteControls?.refresh();
+      }
+    });
     if(generation !== loadGeneration || currentHydraHandle !== handle)return;
     showUsdDetail(stage, handle);
     showTextureResolution();
@@ -2548,6 +2571,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
       stateKey: 'needle-usd-stage:' + (path || filename),
       onCameraFrame: camera => viewerLighting?.updateCamera(camera),
       initialCamera,
+      onPurposeChange: saveSessionPurpose,
       onSelect: (selected, items) => { viewportInteraction?.select(items || selected); if(!followingSource)window.usdWorkbench?.selectPrim(selected); },
       onHover: path => viewportInteraction?.hover(path),
       onPickModeChange: mode => viewportInteraction?.setPickMode(mode),
@@ -3106,11 +3130,14 @@ async function init() {
   const sampleGroupList = document.getElementById('sample-group-list');
   const usdWgGroupTree = document.getElementById('usd-wg-group-tree');
   const gltfGroupTree = document.getElementById('gltf-group-tree');
+  const gltfSamplesGroupTree = document.getElementById('gltf-samples-group-tree');
   const needleGroupTree = document.getElementById('needle-group-tree');
-  const simreadyGroupTree = document.getElementById('simready-group-tree');
-  const simreadyLibrary=createSimreadyLibrary();
+  const simreadyCentralGroupTree = document.getElementById('simready-central-group-tree');
+  const simreadyCentralLibrary = createSimreadyCentralLibrary();
+  const simreadyFilters = document.getElementById('simready-central-filters');
+  const simreadyProfile = document.getElementById('simready-central-profile');
+  const simreadyMore = document.getElementById('simready-central-more');
   const exampleSearch=document.getElementById('examples-search');
-  let simreadyTreeRendered=false;
   const gallerySubtitle = document.getElementById('gallery-subtitle');
   const galleryGrid = document.getElementById('gallery-grid');
   const galleryStatus = document.getElementById('gallery-status');
@@ -3120,12 +3147,16 @@ async function init() {
   const samplePickerStorageKey = 'needle-usd-sample-picker-v1';
   let savedSamplePicker = {};
   try { savedSamplePicker = JSON.parse(localStorage.getItem(samplePickerStorageKey)) || {}; } catch {}
-  const savedGroup = typeof savedSamplePicker.group === 'string' ? savedSamplePicker.group : '';
-  const validSavedGroup = /^(?:gltf|gltf-samples|usd-wg|usd-museum|needle|simready|collection)(?::.*)?$|^usd-assets$/.test(savedGroup);
+  let savedGroup = typeof savedSamplePicker.group === 'string' ? savedSamplePicker.group : '';
+  if (savedGroup === 'usd-assets') savedGroup = 'needle';
+  if (savedGroup === 'simready' || savedGroup.startsWith('simready:')) savedGroup = 'simready-central';
+  const validSavedGroup = /^(?:gltf|gltf-samples|usd-wg|usd-museum|needle|simready-central|collection)(?::.*)?$/.test(savedGroup);
   const samplePickerPositions = new Map(Object.entries(savedSamplePicker.positions || {}));
   const expandedSampleFolders = new Set(Array.isArray(savedSamplePicker.expandedFolders) ? savedSamplePicker.expandedFolders : []);
   let renderedSampleGroup = '';
   let galleryCardGroup = '';
+  let simreadySearch = null;
+  let simreadyProfileCounts = null;
   let galleryLoadVersion = 0;
   let pickerSaveTimer = 0;
   let pickerRestoreVersion = 0;
@@ -3135,15 +3166,14 @@ async function init() {
   let galleryFetchPromise = null;
   let galleryModels = null;
   let convertedModels = [];
+  let originalGltfModels = [];
   let gltfTagIndexPromise = null;
   let gltfTagIndex = null;
   let gltfSampleEntries = [];
-  let gltfTreeRendered = false;
   let usdWgManifest = null;
   let usdWgManifestPromise = null;
   let usdWgTreeRendered = false;
   let needleTreeRendered = false;
-  let usdSampleCardsPromise = null;
   let selectedConverter = '';
   let selectedSampleGroup = validSavedGroup ? savedGroup : 'gltf';
   let loadedConversionCard = null;
@@ -3337,23 +3367,18 @@ async function init() {
     ['gltf-samples', {
       title: 'glTF Sample Assets',
       subtitle: 'Original Khronos sample assets',
-      load: loadGltfSourceCards,
+      load: () => loadGltfSourceCards(),
     }],
     ['usd-wg', {
       title: 'USD Working Group Assets',
       subtitle: 'Production USD samples from usd-wg/assets',
       load: () => loadUsdWgCards(''),
     }],
-    ['usd-assets', {
-      title: 'Hugging Face test set',
-      subtitle: '',
-      load: loadUsdSampleCards,
-    }],
-    ['simready', {
-      title: 'NVIDIA SimReady',
-      load: () => loadSimreadyCards(),
-      source: 'https://huggingface.co/datasets/nvidia/simready-assets',
-      sourceLabel: 'NVIDIA · CC BY 4.0',
+    ['simready-central', {
+      title: 'SimReady Central',
+      load: () => loadSimreadyCentralCards(),
+      source: SIMREADY_CENTRAL_URL,
+      sourceLabel: 'SimReady Central',
     }],
     ['usd-museum', {
       title: 'USD Museum',
@@ -3362,7 +3387,7 @@ async function init() {
       sourceLabel: 'USD Museum · CC0',
     }],
     ['needle', {
-      title: 'Needle',
+      title: 'Needle USD Test Assets',
       subtitle: 'Viewer fixtures and hosted assets',
       load: () => loadNeedleCards(''),
     }],
@@ -3374,21 +3399,15 @@ async function init() {
   }
   setLibraryCount('usd-museum', usdMuseumCards.length);
 
-  const requestedCollections = new URLSearchParams(location.search).getAll('collection');
-  const collections = [...DEFAULT_COLLECTIONS, ...requestedCollections.map(url=>({url}))];
   let requestedCollectionId;
-  for (const {url:value,title:collectionTitle} of collections) {
+  for (const value of new URLSearchParams(location.search).getAll('collection')) {
     try {
       const collection = parseCollection(value);
-      if (collection.repository === 'nvidia/simready-assets' && collection.revision === 'main' && !collection.folder) {
-        if (requestedCollections.includes(value)) requestedCollectionId = 'simready';
-        continue;
-      }
       const id = 'collection:' + encodeURIComponent(collection.url);
-      if (requestedCollections.includes(value)) requestedCollectionId = id;
+      requestedCollectionId = id;
       if (sampleGroups.has(id)) continue;
       const library = createCollectionLibrary(collection.url);
-      const title = collectionTitle || collection.repository + (collection.folder ? '/' + collection.folder : '');
+      const title = collection.repository + (collection.folder ? '/' + collection.folder : '');
       const button = createSampleTreeControl({groupId:id,name:title,count:'',hasChildren:false},0);
       button.classList.add('sample-library-leaf');
       button.dataset.library = id;
@@ -3657,16 +3676,6 @@ async function init() {
       : '';
   }
 
-  function gltfTagGroupId(tag) {
-    return `gltf:${encodeURIComponent(tag)}`;
-  }
-
-  function gltfTagFromGroupId(groupId) {
-    return String(groupId || '').startsWith('gltf:')
-      ? decodeURIComponent(String(groupId).slice('gltf:'.length))
-      : '';
-  }
-
   function needleFixtureGroup(asset) {
     return String(asset?.group || 'Other').trim() || 'Other';
   }
@@ -3686,8 +3695,9 @@ async function init() {
     if (value.startsWith('usd-wg:')) return 'usd-wg';
     if (value.startsWith('usd-museum:')) return 'usd-museum';
     if (value.startsWith('gltf:')) return 'gltf';
+    if (value.startsWith('gltf-samples:')) return 'gltf-samples';
     if (value.startsWith('needle:')) return 'needle';
-    if (value.startsWith('simready:')) return 'simready';
+    if (value.startsWith('simready-central:')) return 'simready-central';
     return sampleGroups.has(value) ? value : 'gltf';
   }
 
@@ -3774,15 +3784,6 @@ async function init() {
     }, depth);
   }
 
-  function createGltfTagTreeControl(tag, count) {
-    return createSampleTreeControl({
-      groupId: gltfTagGroupId(tag),
-      name: prettySampleLabel(tag),
-      count,
-      hasChildren: false,
-    }, 1);
-  }
-
   function createNeedleTreeControl(group, count) {
     return createSampleTreeControl({
       groupId: group === 'cloud' ? NEEDLE_CLOUD_GROUP_ID : needleFixtureGroupId(group),
@@ -3822,20 +3823,20 @@ async function init() {
     syncSampleTreeVisibility();
   }
 
-  function renderGltfTagTree(cards) {
-    if (!gltfGroupTree || gltfTreeRendered) return;
+  function renderGltfTagTree(tree, library, cards) {
     const counts = new Map();
-    for (const card of cards || []) {
+    for (const card of cards) {
       for (const tag of normalizeGltfTags(card.tags)) {
         counts.set(tag, (counts.get(tag) || 0) + 1);
       }
     }
-    gltfGroupTree.textContent = '';
-    for (const [tag, count] of [...counts.entries()].sort((a, b) => compareGltfTags(a[0], b[0]))) {
-      gltfGroupTree.appendChild(createGltfTagTreeControl(tag, count));
-    }
-    gltfTreeRendered = true;
-    syncSampleTreeVisibility();
+    const tags = [...counts].sort(([a], [b]) => compareGltfTags(a, b));
+    tree.replaceChildren(...tags.map(([tag, count]) => createSampleTreeControl({
+      groupId: `${library}:${encodeURIComponent(tag)}`,
+      name: prettySampleLabel(tag),
+      count,
+      hasChildren: false,
+    }, 1)));
   }
 
   function fixtureThumbnailPath(asset) {
@@ -3921,43 +3922,91 @@ async function init() {
     syncSampleTreeVisibility();
   }
 
-  async function loadUsdSampleCards() {
-    if (!usdSampleCardsPromise) {
-      usdSampleCardsPromise = fetch('./data/usd-samples.json')
-        .then(response => {
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          return response.json();
-        })
-        .then(assets => {
-          setLibraryCount('usd-assets', assets.length);
-          return assets.map(asset => ({...asset, meta: `${asset.publisher} · ${asset.license}`}));
-        });
-    }
+  function simreadyPublisherFromGroup(groupId) {
+    const prefix = 'simready-central:';
+    return groupId.startsWith(prefix) ? decodeURIComponent(groupId.slice(prefix.length)) : '';
+  }
+
+  async function loadSimreadyCentralCards(publisher, {silent = false} = {}) {
     try {
-      return await usdSampleCardsPromise;
+      const {cards, publishers} = await simreadyCentralLibrary.load();
+      if (!simreadyCentralGroupTree.hasChildNodes()) {
+        for (const [name, assets] of publishers) {
+          simreadyCentralGroupTree.append(createSampleTreeControl({
+            groupId: `simready-central:${encodeURIComponent(name)}`, name, count: assets.length, hasChildren: false,
+          }, 1));
+        }
+        setLibraryCount('simready-central', cards.length);
+      }
+      return publisher ? publishers.get(publisher) || [] : cards;
     } catch (error) {
-      usdSampleCardsPromise = null;
-      setGalleryStatus('Couldn’t load Hugging Face test set.', true);
-      trackError('usd_samples_fetch', error);
+      if (!silent && topLevelSampleGroup(selectedSampleGroup) === 'simready-central') {
+        setGalleryStatus('Couldn’t load SimReady Central.', true);
+      }
+      trackError('simready_central_catalog', error);
       return [];
     }
   }
 
-  async function loadSimreadyCards(category) {
-    try {
-      const catalog=await simreadyLibrary.load();
-      if (!simreadyTreeRendered) {
-        for (const folder of catalog.categories) simreadyGroupTree.append(createSampleTreeControl({groupId:`simready:${encodeURIComponent(folder.name)}`,name:folder.name,count:folder.count,hasChildren:false},1));
-        document.getElementById('simready-count').textContent=String(catalog.cards.length);
-        simreadyTreeRendered=true;
-      }
-      return category?catalog.cards.filter(card=>card.category===category):catalog.cards;
-    } catch (error) {
-      setGalleryStatus('Couldn’t load the SimReady catalog.',true);
-      trackError('simready_catalog',error);
-      return [];
+  function updateSimreadyProfileCounts(scope) {
+    const key = scope && JSON.stringify(scope);
+    if (key === (simreadyProfileCounts?.key ?? null)) return;
+    simreadyProfileCounts?.controller.abort();
+    simreadyProfileCounts = null;
+    if (!scope) return;
+    const controller = new AbortController();
+    simreadyProfileCounts = {key, controller};
+    const options = [...simreadyProfile.options].filter(option => option.value);
+    for (const option of options) {
+      option.textContent = option.value;
+      option.disabled = false;
     }
+    setTimeout(() => {
+      if (controller.signal.aborted) return;
+      for (const option of options) {
+        simreadyCentralLibrary.profileCount({...scope, profile: option.value, signal: controller.signal}).then(count => {
+          if (controller.signal.aborted || count === null) return;
+          option.textContent = `${option.value} (${count.toLocaleString()})`;
+          option.disabled = count === 0;
+        }).catch(() => { /* Keep options selectable when their count is unavailable. */ });
+      }
+    }, scope.description ? 400 : 0);
   }
+
+  async function fetchSimreadySearchPage(search) {
+    const {cards, cursor} = await simreadyCentralLibrary.search({
+      ...search.options, cursor: search.cursor, signal: search.controller.signal,
+    });
+    search.controller.signal.throwIfAborted();
+    for (const card of cards) if (!search.cards.has(card.url)) search.cards.set(card.url, card);
+    if (cursor && !search.cursors.has(cursor)) {
+      search.cursors.add(cursor);
+      search.cursor = cursor;
+    } else search.cursor = null;
+    return [...search.cards.values()];
+  }
+
+  simreadyMore.addEventListener('click', async () => {
+    const search = simreadySearch;
+    if (!search?.cursor || simreadyMore.disabled) return;
+    simreadyMore.disabled = true;
+    setGalleryStatus('Loading more results…');
+    try {
+      const cards = await fetchSimreadySearchPage(search);
+      if (simreadySearch !== search) return;
+      const scroll = galleryGrid.scrollTop;
+      buildGalleryCards(cards);
+      galleryGrid.scrollTop = scroll;
+      simreadyMore.hidden = !search.cursor;
+      setGalleryStatus('');
+    } catch (error) {
+      if (search.controller.signal.aborted) return;
+      setGalleryStatus('Couldn’t load more results.', true);
+      trackError('simready_central_search', error);
+    } finally {
+      if (simreadySearch === search) simreadyMore.disabled = false;
+    }
+  });
 
   async function loadNeedleCards(group) {
     renderNeedleTree();
@@ -4002,9 +4051,10 @@ async function init() {
     return convertedModels.filter(card => (card.tags || []).includes(tag));
   }
 
-  async function loadGltfSourceCards() {
-    const cards = await loadAssetExplorerCards();
-    return cards.filter(card => card.conversions?.[originalGltfConverter.id]).map(card => ({
+  async function loadGltfSourceCards(tag) {
+    await loadAssetExplorerCards();
+    const cards = tag ? originalGltfModels.filter(card => normalizeGltfTags(card.tags).includes(tag)) : originalGltfModels;
+    return cards.map(card => ({
       ...card,
       url: card.conversions[originalGltfConverter.id],
       conversions: {[originalGltfConverter.id]: card.conversions[originalGltfConverter.id]},
@@ -4032,11 +4082,14 @@ async function init() {
       const models = Array.isArray(data.models) ? data.models : [];
       convertedModels = models.map(model => assetExplorerModelToCard(attachGltfTags(model, tagIndex))).filter(Boolean);
       galleryModels = mergeGltfSampleCards(gltfSampleEntries, convertedModels);
+      originalGltfModels = galleryModels.filter(card => card.conversions?.[originalGltfConverter.id]);
       setLibraryCount('gltf', convertedModels.length);
-      setLibraryCount('gltf-samples', galleryModels.filter(card => card.conversions?.[originalGltfConverter.id]).length);
+      setLibraryCount('gltf-samples', originalGltfModels.length);
       for (const card of galleryModels) indexConversionCard(card);
       registerConverterMetadataForCards(galleryModels);
-      renderGltfTagTree(convertedModels);
+      renderGltfTagTree(gltfGroupTree, 'gltf', convertedModels);
+      renderGltfTagTree(gltfSamplesGroupTree, 'gltf-samples', originalGltfModels);
+      syncSampleTreeVisibility();
       if (!silent && !galleryModels.length) setGalleryStatus('No sample models available right now.', true);
       return galleryModels;
     } catch (err) {
@@ -4473,7 +4526,7 @@ async function init() {
         img.alt = card.dataset.name;
         img.dataset.previewKey=item.url||url;
         if (item.thumbnailLight) {img.dataset.previewDark=item.thumbnail;img.dataset.previewLight=item.thumbnailLight;}
-        if(/(?:test-fixtures\/thumbnails\/|thumbnails\/usd-assets\/)/.test(item.thumbnail))img.dataset.storm=item.thumbnail;
+        if(item.thumbnail.includes('test-fixtures/thumbnails/'))img.dataset.storm=item.thumbnail;
         img.src = item.thumbnailLight && document.documentElement.dataset.theme==='light'?item.thumbnailLight:item.thumbnail;
         thumbWrap.appendChild(img);
       } else if (item.icon) {
@@ -4502,13 +4555,35 @@ async function init() {
   async function selectSampleGroup(groupId) {
     // Corrupt or obsolete stored folder IDs should fall back to a usable library.
     try { decodeURIComponent(groupId); } catch { groupId = 'gltf'; }
-    const cardGroup = exampleSearch.value.trim() ? topLevelSampleGroup(groupId) : groupId;
-    if (selectedSampleGroup === groupId && galleryCardGroup === cardGroup && (!renderedSampleGroup || galleryGrid.childElementCount)) return;
+    const libraryId = topLevelSampleGroup(groupId);
+    const changingLibrary = libraryId !== topLevelSampleGroup(selectedSampleGroup);
+    if (changingLibrary) window.usdWorkbench.clearExampleSearch();
+    const central = libraryId === 'simready-central';
+    const description = exampleSearch.value.trim();
+    const cardGroup = description && !central ? libraryId : groupId;
+    const publisher = central ? simreadyPublisherFromGroup(groupId) : '';
+    const profile = simreadyProfile.value;
+    const searchOptions = central && (description || profile) ? {description, publisher, profile} : null;
+    const searchKey = searchOptions ? JSON.stringify(searchOptions) : '';
+    if (selectedSampleGroup === groupId && galleryCardGroup === cardGroup
+      && searchKey === (simreadySearch?.key ?? '') && !simreadySearch?.failed
+      && (!renderedSampleGroup || galleryGrid.childElementCount)) return;
     galleryCardGroup = cardGroup;
+    simreadySearch?.controller.abort();
+    const search = searchOptions ? {
+      key: searchKey, options: searchOptions, controller: new AbortController(), cards: new Map(), cursors: new Set(), cursor: null,
+    } : null;
+    simreadySearch = search;
+    simreadyFilters.hidden = !central;
+    updateSimreadyProfileCounts(central ? {description, publisher} : null);
+    simreadyMore.hidden = true;
+    simreadyMore.disabled = false;
+    const searchMode = search ? 'remote' : 'local';
+    if (galleryGrid.dataset.searchMode !== searchMode) galleryGrid.dataset.searchMode = searchMode;
+    if (search && !simreadyCentralGroupTree.hasChildNodes()) void loadSimreadyCentralCards(undefined, {silent: true});
     let group = sampleGroups.get(groupId);
-    if (!group && String(groupId || '').startsWith('simready:')) {
-      const category=decodeURIComponent(groupId.slice('simready:'.length));
-      group={title:category,load:()=>loadSimreadyCards(category)};
+    if (!group && String(groupId || '').startsWith('simready-central:')) {
+      group = {title: publisher, load: () => loadSimreadyCentralCards(publisher)};
     }
     if (!group && String(groupId || '').startsWith('usd-wg:')) {
       const path = usdWgPathFromGroupId(groupId);
@@ -4519,12 +4594,13 @@ async function init() {
         load: () => loadUsdWgCards(path),
       };
     }
-    if (!group && String(groupId || '').startsWith('gltf:')) {
-      const tag = gltfTagFromGroupId(groupId);
+    if (!group && (libraryId === 'gltf' || libraryId === 'gltf-samples') && groupId.startsWith(libraryId + ':')) {
+      const tag = decodeURIComponent(groupId.slice(libraryId.length + 1));
+      const loadCards = libraryId === 'gltf' ? loadGltfCards : loadGltfSourceCards;
       group = {
         title: prettySampleLabel(tag),
         subtitle: `glTF Sample Assets tagged ${tag}`,
-        load: () => loadGltfCards(tag),
+        load: () => loadCards(tag),
       };
     }
     if (!group && String(groupId || '').startsWith('needle:')) {
@@ -4540,7 +4616,7 @@ async function init() {
     group = group || sampleGroups.get('usd-wg');
     if (!group) return;
     saveSamplePicker();
-    if(!samplePickerPositions.has(groupId) && topLevelSampleGroup(groupId)===topLevelSampleGroup(selectedSampleGroup)) {
+    if (!samplePickerPositions.has(groupId) && !changingLibrary) {
       samplePickerPositions.set(groupId,{grid:0,sidebar:exampleFolders?.scrollTop||0});
     }
     selectedSampleGroup = groupId;
@@ -4549,9 +4625,9 @@ async function init() {
     const loadVersion = ++galleryLoadVersion;
     saveSamplePicker(false);
     const sourceGroup = sampleGroups.get(cardGroup) || group;
-    galleryGrid.setAttribute('aria-label', `${sourceGroup.title} examples`);
+    galleryGrid.setAttribute('aria-label', search ? 'SimReady Central search results' : `${sourceGroup.title} examples`);
     const sourceLink=document.getElementById('examples-source');
-    const library = sampleGroups.get(topLevelSampleGroup(groupId));
+    const library = sampleGroups.get(libraryId);
     sourceLink.hidden = !library?.source;
     if (!sourceLink.hidden) {
       sourceLink.href = library.source;
@@ -4568,9 +4644,22 @@ async function init() {
     }
     syncSampleTreeVisibility(groupId);
 
-    setGalleryStatus(group.load ? 'Loading sample models…' : '');
-    const cards = sourceGroup.load ? await sourceGroup.load() : sourceGroup.cards || [];
+    setGalleryStatus(search ? 'Searching SimReady Central…' : group.load ? 'Loading sample models…' : '');
+    let cards;
+    if (search) {
+      try {
+        if (description) await new Promise(resolve => setTimeout(resolve, 300));
+        search.controller.signal.throwIfAborted();
+        cards = await fetchSimreadySearchPage(search);
+      } catch (error) {
+        if (search.controller.signal.aborted) return;
+        search.failed = true;
+        trackError('simready_central_search', error);
+        cards = profile ? [] : await loadSimreadyCentralCards(publisher, {silent: true});
+      }
+    } else cards = sourceGroup.load ? await sourceGroup.load() : sourceGroup.cards || [];
     if (selectedSampleGroup !== groupId || galleryLoadVersion !== loadVersion) return;
+    if (search?.failed) galleryGrid.dataset.searchMode = 'local';
     buildGalleryCards(cards);
     if (!sourceLink.hidden) sourceLink.href = galleryGrid.querySelector('.gallery-card.active')?.dataset.source || library.source;
     renderedSampleGroup = groupId;
@@ -4584,7 +4673,11 @@ async function init() {
       button.setAttribute('aria-selected', String(active));
     }
     restoreSamplePickerScroll();
-    if (cards.length) setGalleryStatus('');
+    if (search) {
+      simreadyMore.hidden = !search.cursor;
+      if (search.failed) setGalleryStatus(cards.length ? 'USD Search unavailable. Showing name matches.' : 'USD Search unavailable.', true);
+      else setGalleryStatus(cards.length ? '' : 'No matching examples');
+    } else if (cards.length) setGalleryStatus('');
     else if (!galleryStatus?.classList.contains('error')) setGalleryStatus('No samples available yet.', true);
   }
 
@@ -4636,6 +4729,7 @@ async function init() {
   }
   exampleSearch.disabled=false;
   exampleSearch.addEventListener('input', () => void selectSampleGroup(selectedSampleGroup));
+  simreadyProfile.addEventListener('change', () => void selectSampleGroup(selectedSampleGroup));
   const converterToggleActivation = new WeakMap();
 
   function converterButtonFromEvent(event) {
@@ -4702,7 +4796,6 @@ async function init() {
     void Promise.allSettled([
       loadUsdWgManifest(),
       loadAssetExplorerCards({silent: true}),
-      simreadyLibrary.load().then(catalog => setLibraryCount('simready', catalog.cards.length)),
     ]);
   }
   renderNeedleTree();

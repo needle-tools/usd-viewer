@@ -58,7 +58,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   const options = configuration || {};
   const source = options.source;
   if (!source && !handle.driver?.GetPhysicsSceneJson) return null;
-  const overview = source ? await source.inspect() : await inspectUsdPhysics(handle);
+  const overview = source ? await source.inspect() : options.overview ?? await inspectUsdPhysics(handle);
   const bindXR = context && overview.dynamic ? (await import('@needle-tools/simready/needle')).bindNeedleXRDrag : null;
   if (!isCurrent()) return null;
   const owner = Symbol('USD physics controls');

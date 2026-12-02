@@ -137,6 +137,7 @@ function onAddNeedlePlugin(NEEDLE, opts) {
                 autoPlay: opts.autoPlay === true,
                 waitForMaterials: opts.waitForMaterials,
                 complexity: opts.getComplexity?.(url) ?? opts.complexity,
+                includedPurposes: opts.getIncludedPurposes?.(url),
                 rasterShadows: opts.getRasterShadows?.(url),
                 scenePrimitiveLightIntensityScale: opts.getScenePrimitiveLightIntensityScale?.(url) ?? opts.scenePrimitiveLightIntensityScale,
                 ktx2TranscoderPath: opts.ktx2TranscoderPath,

@@ -37,7 +37,7 @@ function cameraChoices(cameras, prims) {
 
 let inspectorId = 0;
 /** Plain DOM panels can be hosted in Dockview or embedded without a framework. Native handles remain owned by Hydra. */
-export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, seekTime = time => handle.setTime(time), initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
+export async function mountStagePanel({ handle, stage, usd, scene, camera, controls, seekTime = time => handle.setTime(time), initialCamera = '', container = document.body, containers, stateKey, beforeEdit = () => {}, afterEdit = () => {}, isCurrent = () => true, setCamera = () => {}, onVariantChange = () => {}, onPurposeChange = () => {}, onPickModeChange = () => {}, onHover = () => {}, onSelect = () => {}, onOpen = () => {}, onStage = () => {}, style = true }) {
   if (style) installViewerStyle();
   let disposed = false, editing = false, activeCamera = initialCamera, currentPurpose = 'default,render', frame, info, selectedPath = '';
   let collapsed = new Set(), expandedInstances = new Set(), showPrototypes = false;
@@ -116,7 +116,12 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
   const headerPurposeSelect = headerPurpose && node('select');
   let viewPurposeSelect;
   function changePurpose(value) {
-    return edit(async () => { await handle.setIncludedPurposes(value.split(',')); currentPurpose = value; });
+    return edit(async () => {
+      const purposes = value.split(',');
+      await handle.setIncludedPurposes(purposes);
+      currentPurpose = value;
+      onPurposeChange(purposes);
+    });
   }
   if (headerPurposeSelect) {
     headerPurposeSelect.setAttribute('aria-label', 'Purpose');

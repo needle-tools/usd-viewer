@@ -7,7 +7,7 @@ const choices = [['curves','Curve centerlines'],['controlPoints','Control points
 
 // OpenUSD draws unbound skeletons as guides. For an otherwise empty viewport
 // use Hydra's posed skeleton mesh for both display and camera framing.
-export async function prepareViewportGuides(handle, useStageDefault = true) {
+export async function prepareViewportGuides(handle, useStageDefault = true, shouldInclude = () => true) {
   if (!handle?.setIncludedPurposes || handle.includedPurposes.includes('guide')) return;
   const preference = readRenderSettings().helpers?.guides;
   if (preference === false) return;
@@ -31,6 +31,7 @@ export async function prepareViewportGuides(handle, useStageDefault = true) {
     });
     if (!hasSkeleton) return;
   }
+  if (!await shouldInclude()) return;
   await handle.setIncludedPurposes([...handle.includedPurposes,'guide']);
   return true;
 }

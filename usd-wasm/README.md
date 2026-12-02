@@ -674,10 +674,10 @@ await handle.setTime(1);  // Backward seeking restores subdivision and holes.
 handle.setPlaying(true);
 ```
 
-The public viewer's **Examples → Needle → Subdivision → Pip and Pop** demonstrates
+The public viewer's **Examples → Needle USD Test Assets → Subdivision → Pip and Pop** demonstrates
 winking hole faces and a stationary cage morphing between round and sharp shapes.
 The repository also includes 63 executable JavaScript lessons under
-**Examples → Needle → JavaScript API**, with native preview captures.
+**Examples → Needle USD Test Assets → JavaScript API**, with native preview captures.
 
 ### Viewport helpers
 
@@ -756,7 +756,7 @@ Shadow bounds follow the composed USD scene, and the owning handle releases
 the shadow maps and attribute handles on disposal. Stages without active
 shadow lights skip shadow-bound traversal.
 
-**Examples → Needle → Lights → Distant sun** has `shadows` variants for
+**Examples → Needle USD Test Assets → Lights → Distant sun** has `shadows` variants for
 enabling and disabling its authored shadow.
 
 Bounded-medium proxy boxes do not cast opaque surface shadows. Their material

@@ -33,6 +33,7 @@ export type PluginContext = {
     /** Read the current source's light preview scale for every load. */
     getScenePrimitiveLightIntensityScale?: (url: string) => number | undefined,
     getComplexity?: (url: string) => import("./create.three.js").createThreeHydraConfig["complexity"] | undefined,
+    getIncludedPurposes?: (url: string) => string[] | undefined,
 }
 
 

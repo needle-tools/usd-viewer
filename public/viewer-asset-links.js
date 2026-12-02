@@ -1,4 +1,4 @@
-const nvidiaViewer = 'https://nvidia-simready-central.hf.space/';
+export const SIMREADY_CENTRAL_URL = 'https://nvidia-simready-central.hf.space/';
 
 export function assetSourceLinks(source, base = globalThis.location?.href) {
   let url;
@@ -15,7 +15,7 @@ export function assetSourceLinks(source, base = globalThis.location?.href) {
 /** A single-result filter opens the asset and survives NVIDIA catalog revisions. */
 export function nvidiaAssetLink(path,{repository='nvidia/simready-assets'}={}) {
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const url = new URL(nvidiaViewer);
+  const url = new URL(SIMREADY_CENTRAL_URL);
   url.searchParams.set('filter_url_regexp', `.*/datasets/${escape(repository)}/(resolve|blob)/[^/]+/${escape(path)}`);
   return url.href;
 }

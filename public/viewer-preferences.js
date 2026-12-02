@@ -1,5 +1,19 @@
 const STORAGE = 'needle-usd-render-settings';
 const modes = ['basic', 'beauty', 'pathtraced'];
+const purposeKey = 'needle-usd-view-purpose';
+const purposes = ['default', 'render', 'proxy', 'guide'];
+
+export function readSessionPurpose() {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(purposeKey));
+    if (Array.isArray(value) && value.length && value.every(purpose => purposes.includes(purpose))) return value;
+  } catch {}
+  return undefined;
+}
+
+export function saveSessionPurpose(value) {
+  try { sessionStorage.setItem(purposeKey, JSON.stringify(value)); } catch {}
+}
 
 export function readRenderSettings() {
   try {

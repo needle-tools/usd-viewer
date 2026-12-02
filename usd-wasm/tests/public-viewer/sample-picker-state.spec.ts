@@ -1,5 +1,6 @@
 import {selectExampleFolder, openAppMenu, openSamples} from './workbench-menus';
 import { expect, test, type Page } from './test';
+import {testAssetLibrary} from '../fixtures/test-asset-library.js';
 
 async function openPicker(page: Page) {
   await openSamples(page);
@@ -33,7 +34,8 @@ test('picker preserves scroll on reopen and separately for each category', async
   await openPicker(page);
   await expect.poll(() => scrollPosition(page)).toEqual(position);
   await page.locator('[data-sample-group="needle:Lights"]').click();
-  await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(17);
+  const lights = testAssetLibrary.filter(asset => asset.group === 'Lights');
+  await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(lights.length);
   await expect.poll(() => page.locator('#gallery-grid').evaluate(el => el.scrollTop)).toBe(0);
   await selectExampleFolder(page,'needle');
   await expect(page.locator('#gallery-grid .gallery-card')).toHaveCount(cardCount);
@@ -81,7 +83,7 @@ for (const unavailable of [false, true]) {
     await openSamples(page);
     await selectExampleFolder(page,'needle');
     await expect(page.locator('#gallery-grid .gallery-card').first()).toBeVisible();
-    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Needle examples');
+    await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label','Needle USD Test Assets examples');
     expect(errors).toEqual([]);
   });
 }

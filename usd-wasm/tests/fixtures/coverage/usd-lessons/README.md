@@ -1,6 +1,6 @@
 # USD Concepts lessons
 
-Open **Examples → Needle → USD Concepts**. Each lesson has a short prompt at
+Open **Examples → Needle USD Test Assets → USD Concepts**. Each lesson has a short prompt at
 the top of its USDA in **Window → Files**. Open **Stage** and **Properties** to
 inspect the composed prims, and use **Timeline** for the animated comparisons.
 

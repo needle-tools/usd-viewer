@@ -1,7 +1,7 @@
 # Executable USD examples
 
 `examples.js` is the source for the standalone REPL, binding tests, and
-**Examples → Needle test assets → JavaScript API** in the public viewer.
+**Examples → Needle USD Test Assets → JavaScript API** in the public viewer.
 It includes 63 examples, including weighted and rigid skinning, Gaussian fields,
 light rigs, animated lighting, payload variants, layer composition and instancing.
 `create-api-stage.js` also supplies the standalone API test buttons.
