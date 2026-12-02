@@ -2,6 +2,14 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## [2.4.2] - 2026-12-02
+
+- Restore the `urlModifier` callback for asset loads in both WASM runtimes. Pass a modifier to `exportUsdz` to choose asset sources for a single archive.
+- Mount a second stage purpose selector with the `purpose` container option for `mountStagePanel`. Both selectors show the same stage state.
+- Fetch loose USD value clip layers when an animated topology sample needs them.
+- Transfer animated curve data in packed arrays and reuse topology and GPU buffers between samples.
+- Preserve scalar channels for MaterialX textures and split large WebGPU uploads within device limits.
+
 ## [2.4.1] - 2026-12-01
 
 - USDZ archives retain available UDIM tiles and omit unavailable assets. Hosts can report omissions with `exportUsdz({onOmittedDependencies})`.

@@ -2,6 +2,17 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.4.2] - 2026-12-02
+
+- Drop ZIP archives directly into the viewer and choose a USD file inside as the stage root.
+- Download published preview textures directly when exporting with full-resolution textures turned off.
+- Change the stage purpose from the asset toolbar or View → Scene.
+- Drag articulated parts in the viewport with less unwanted motion from upstream joints. The torso can still turn when you drag the head past the neck's travel.
+- Browse the live SimReady Central catalog by publisher and profile. Filter glTF Sample Assets by tag.
+- Open glTF, GLB and Draco files as stage roots from Files. The OpenUSD import preserves linked buffers and animation playback.
+- Load full-resolution MaterialX textures faster and open Standard Shader Ball with its authored camera.
+- Explore compressed glTF composition, Draco quantization, animated groom and cloth caches, and USD scene schemas in Needle USD Test Assets.
+
 ## [2.4.1] - 2026-12-01
 
 - Embedded viewers offer **Open in a new tab** when OpenUSD needs a separate tab. Use `theme=light` or `theme=dark` to override the color theme for a viewer URL.
