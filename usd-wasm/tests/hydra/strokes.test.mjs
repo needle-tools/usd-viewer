@@ -47,6 +47,33 @@ test('pinned cubic curves reach both authored endpoints, including two-point ind
     }
 });
 
+test('animating a linear groom updates positions while preserving authored UVs and colors', () => {
+    const data = {
+        type: 'linear', wrap: 'nonperiodic', counts: [3, 3], indices: [1, 0, 3, 0, 2, 4],
+        points: [[0, 1, 0], [0, 0, 0], [1, 1, 0], [0, 2, 0], [1, 2, 0]],
+        primvars: {
+            widths: primvar([0.3, 0.2, 0.2, 0.1, 0.1, 0.1], 'varying'),
+            displayColor: primvar([[1, 0, 0], [0, 0, 1]], 'uniform'),
+            st: primvar([[0.2, 0.3], [0.4, 0.5]], 'uniform'),
+        },
+    };
+    const geometry = buildStrokeCurveGeometry(data);
+    const {position, color, uv} = geometry.attributes;
+    const versions = [geometry.index.version, color.version, uv.version];
+    near(position.getY(0), 0);
+    near(uv.getY(27), 0.5);
+    assert.equal(color.getZ(27), 1);
+    data.points[3] = [0.3, 2, 0];
+    assert.equal(buildStrokeCurveGeometry(data, geometry), geometry);
+    assert.deepEqual(geometry.userData.usdCurveSamples[0].at(-1), [0.3, 2, 0]);
+    assert.deepEqual([geometry.index.version, color.version, uv.version], versions);
+    data.primvars.displayColor.values[1] = [0, 1, 0];
+    assert.equal(buildStrokeCurveGeometry(data, geometry), geometry);
+    assert.equal(color.getY(27), 1);
+    assert.equal(color.version, versions[1] + 1);
+    geometry.dispose();
+});
+
 test('rational NURBS uses knots and weights and honors trimmed parameter ranges', () => {
     const data = { type: 'nurbs', counts: [3], order: [3], knots: [0, 0, 0, 1, 1, 1],
         ranges: [[0, 1]], points: [[1, 0, 0], [1, 1, 0], [0, 1, 0]], weights: [1, Math.SQRT1_2, 1] };

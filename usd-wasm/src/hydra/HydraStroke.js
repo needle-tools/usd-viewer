@@ -51,7 +51,7 @@ export class HydraStroke {
         material.needsUpdate = true;
         return material;
     }
-    _buildGeometry(data) { return buildStrokeCurveGeometry(data); }
+    _buildGeometry(data) { return buildStrokeCurveGeometry(data, this._geometry); }
     setStrokeData(data) {
         this._data = data;
         this._mesh.userData.usdStrokeData = data;
@@ -59,7 +59,11 @@ export class HydraStroke {
             if (this._type === 'points') this._pointSamples = pointStrokeSamples(data);
             else {
                 const geometry = this._buildGeometry(data);
-                this._geometry.dispose(); this._geometry = geometry; this._mesh.geometry = geometry;
+                if (geometry !== this._geometry) {
+                    this._geometry.dispose();
+                    this._geometry = geometry;
+                    this._mesh.geometry = geometry;
+                }
             }
             delete this._mesh.userData.usdStrokeError;
         } catch (error) {
@@ -73,9 +77,13 @@ export class HydraStroke {
         }
         this._hasTransparency = this._type === 'points'
             ? this._pointSamples.some(sample => sample.opacity < 1)
-            : Array.from(this._geometry.attributes.strokeOpacity?.array || []).some(value => value < 1);
-        this._mesh.material.transparent = this._mesh.material.userData.usdStrokeBaseTransparent || !!this._hasTransparency;
-        this._mesh.material.needsUpdate = true;
+            : !!data.primvars?.displayOpacity && !!this._geometry.attributes.strokeOpacity?.array.some(value => value < 1);
+        const material = this._mesh.material;
+        const transparent = !!material.userData.usdStrokeBaseTransparent || this._hasTransparency;
+        if (material.transparent !== transparent) {
+            material.transparent = transparent;
+            material.needsUpdate = true;
+        }
         this._updateInstances();
     }
     setMaterial(id) {

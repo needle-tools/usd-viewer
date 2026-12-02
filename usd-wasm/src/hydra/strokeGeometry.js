@@ -1,8 +1,7 @@
-import { BufferGeometry, Curve, Float32BufferAttribute, TubeGeometry, Vector3 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BufferAttribute, BufferGeometry, Curve, Vector3 } from 'three';
 import { calcBasisFunctions, findSpan } from 'three/addons/curves/NURBSUtils.js';
 
-const flat = values => Array.from(values || []).flat();
+const flat = values => ArrayBuffer.isView(values) ? values : (values || []).flat();
 function pointCoordinates(data) {
     const points = flat(data.points);
     if (points.length % 3 || points.some(value => !Number.isFinite(value))) {
@@ -12,23 +11,30 @@ function pointCoordinates(data) {
 }
 const defaultColor = [0.7, 0.7, 0.7];
 
-export function strokePrimvar(data, name, size, sample, fallback) {
+export function strokePrimvarReader(data, name, size, defaultValue) {
     const entry = data.primvars?.[name];
-    if (!entry) return fallback.slice();
+    if (!entry) return (_sample, fallback = defaultValue) => fallback;
     const values = flat(entry.values);
     const indices = entry.indices || [];
-    const read = index => {
-        const offset = (indices.length ? indices[index] : index) * size;
-        return Array.from({ length: size }, (_, component) => values[offset + component] ?? fallback[component]);
+    const offsetFor = index => (indices.length ? indices[index] : index) * size;
+    return (sample, fallback = defaultValue) => {
+        const index = entry.interpolation === 'constant' ? 0
+            : entry.interpolation === 'uniform' ? sample.curve || 0
+                : entry.interpolation === 'varying' ? sample.varyingIndex : sample.pointIndex;
+        if (index !== undefined) {
+            const offset = offsetFor(index);
+            return Array.from({ length: size }, (_, component) => values[offset + component] ?? fallback[component]);
+        }
+        const weights = entry.interpolation === 'varying' ? sample.varying : sample.weights;
+        const result = new Array(size).fill(0);
+        for (const [index, weight] of weights || []) {
+            const offset = offsetFor(index);
+            for (let component = 0; component < size; component++) {
+                result[component] += (values[offset + component] ?? fallback[component]) * weight;
+            }
+        }
+        return result;
     };
-    if (entry.interpolation === 'constant') return read(0);
-    if (entry.interpolation === 'uniform') return read(sample.curve || 0);
-    const weights = entry.interpolation === 'varying' ? sample.varying : sample.weights;
-    const result = new Array(size).fill(0);
-    for (const [index, weight] of weights || []) {
-        read(index).forEach((value, component) => result[component] += value * weight);
-    }
-    return result;
 }
 
 function cubicWeights(basis, t) {
@@ -43,6 +49,10 @@ function cubicWeights(basis, t) {
 
 export function sampleStrokeCurves(data, subdivisions = 16) {
     const points = pointCoordinates(data);
+    const width = strokePrimvarReader(data, 'widths', 1, [1]);
+    const color = strokePrimvarReader(data, 'displayColor', 3, defaultColor);
+    const opacity = strokePrimvarReader(data, 'displayOpacity', 1, [1]);
+    const uv = data.primvars?.st && strokePrimvarReader(data, 'st', 2, [0, 0]);
     const curves = [];
     let offset = 0, varyingOffset = 0, knotOffset = 0;
     const invisible = new Set(data.invisibleCurves || []);
@@ -51,21 +61,35 @@ export function sampleStrokeCurves(data, subdivisions = 16) {
         const pointIndex = index => data.indices?.length ? data.indices[offset + index] : offset + index;
         const closed = data.wrap === 'periodic';
         const samples = [];
-        const add = (weights, varying) => {
+        const add = (weights, varying, point, varyingIndex) => {
             const position = new Vector3();
-            for (const [index, weight] of weights) {
-                if (index < 0 || index * 3 + 2 >= points.length) throw new Error('USD curve index exceeds its point array');
-                position.x += points[index * 3] * weight;
-                position.y += points[index * 3 + 1] * weight;
-                position.z += points[index * 3 + 2] * weight;
+            if (varyingIndex !== undefined) {
+                if (!Number.isInteger(point) || point < 0 || point * 3 + 2 >= points.length) {
+                    throw new Error('USD curve index exceeds its point array');
+                }
+                position.fromArray(points, point * 3);
+            } else {
+                for (const [index, weight] of weights) {
+                    if (index < 0 || index * 3 + 2 >= points.length) throw new Error('USD curve index exceeds its point array');
+                    position.x += points[index * 3] * weight;
+                    position.y += points[index * 3 + 1] * weight;
+                    position.z += points[index * 3 + 2] * weight;
+                }
             }
-            const sample = { curve, position, weights, varying };
-            sample.width = Math.max(0, strokePrimvar(data, 'widths', 1, sample, [1])[0]);
-            sample.color = strokePrimvar(data, 'displayColor', 3, sample, defaultColor);
-            sample.opacity = strokePrimvar(data, 'displayOpacity', 1, sample, [1])[0];
+            const sample = { curve, position, weights, varying, pointIndex: point, varyingIndex };
+            sample.width = Math.max(0, width(sample)[0]);
+            sample.color = color(sample);
+            sample.opacity = opacity(sample)[0];
+            if (uv) sample.uv = uv(sample);
             samples.push(sample);
         };
-        if (data.type === 'nurbs') {
+        if (data.type === 'linear' && data.wrap === 'nonperiodic') {
+            if (count < 2) throw new Error('USD curve vertex count does not match its basis');
+            for (let point = 0; point < count; point++) {
+                add(undefined, undefined, pointIndex(point), varyingOffset + point);
+            }
+            varyingOffset += count;
+        } else if (data.type === 'nurbs') {
             const order = data.order?.[curve], degree = order - 1;
             const knots = (data.knots || []).slice(knotOffset, knotOffset + count + order);
             knotOffset += count + order;
@@ -133,6 +157,8 @@ export function sampleStrokeCurves(data, subdivisions = 16) {
 }
 
 class SampledCurve extends Curve {
+    tangentStart = new Vector3();
+
     constructor(samples) { super(); this.samples = samples; }
     getPoint(t, target = new Vector3()) {
         const scaled = Math.min(1, Math.max(0, t)) * (this.samples.length - 1);
@@ -140,44 +166,110 @@ class SampledCurve extends Curve {
         return target.copy(this.samples[index].position).lerp(this.samples[index + 1].position, scaled - index);
     }
     getPointAt(t, target) { return this.getPoint(t, target); }
-    getTangentAt(t, target) { return this.getTangent(t, target); }
+    getTangentAt(t, target = new Vector3()) {
+        // Use the same centered difference as Curve.getTangent with reusable vectors.
+        this.getPoint(t - 0.0001, this.tangentStart);
+        return this.getPoint(t + 0.0001, target).sub(this.tangentStart).normalize();
+    }
 }
 
-export function buildStrokeCurveGeometry(data) {
+const radialSegments = 8;
+const ringSize = radialSegments + 1;
+const ring = Array.from({ length: ringSize }, (_, side) => {
+    const angle = side / radialSegments * Math.PI * 2;
+    return [-Math.cos(angle), Math.sin(angle)];
+});
+const curveLayouts = new WeakMap();
+
+export function buildStrokeCurveGeometry(data, previous) {
     const curves = sampleStrokeCurves(data, Math.max(4, Math.min(128, data.subdivisions || 16)));
-    const geometries = [];
-    for (const { samples, closed } of curves) {
-        const geometry = new TubeGeometry(new SampledCurve(samples), samples.length - 1, 1, 8, closed);
-        const positions = geometry.attributes.position, normals = geometry.attributes.normal;
-        const colors = new Float32Array(positions.count * 3), opacity = new Float32Array(positions.count);
-        for (let i = 0; i < positions.count; i++) {
-            const sample = samples[Math.floor(i / 9)];
-            positions.setXYZ(i, sample.position.x + normals.getX(i) * sample.width / 2,
-                sample.position.y + normals.getY(i) * sample.width / 2,
-                sample.position.z + normals.getZ(i) * sample.width / 2);
-            colors.set(sample.color, i * 3);
-            opacity[i] = sample.opacity;
+    if (!curves.length) return new BufferGeometry();
+    const rings = curves.reduce((total, curve) => total + curve.samples.length, 0);
+    const vertices = rings * ringSize;
+    const indexCount = (rings - curves.length) * radialSegments * 6;
+    const reusable = previous?.attributes.position?.count === vertices && previous.index?.count === indexCount;
+    const geometry = reusable ? previous : new BufferGeometry();
+    if (!reusable) {
+        for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2], ['strokeOpacity', 1]]) {
+            geometry.setAttribute(name, new BufferAttribute(new Float32Array(vertices * size), size));
         }
-        geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
         geometry.setAttribute('primvars:displayColor', geometry.attributes.color);
-        geometry.setAttribute('strokeOpacity', new Float32BufferAttribute(opacity, 1));
-        geometries.push(geometry);
+        const IndexArray = vertices > 65535 ? Uint32Array : Uint16Array;
+        geometry.setIndex(new BufferAttribute(new IndexArray(indexCount), 1));
     }
-    if (!geometries.length) return new BufferGeometry();
-    const result = mergeGeometries(geometries, false);
-    geometries.forEach(geometry => geometry.dispose());
-    result.computeBoundingBox(); result.computeBoundingSphere();
-    result.userData.usdCurveSamples = curves.map(curve => curve.samples.map(sample => sample.position.toArray()));
-    return result;
+    const {position, normal, color, uv, strokeOpacity} = geometry.attributes;
+    const indices = geometry.index.array;
+    const layout = curves.map(curve => curve.samples.length);
+    const precedingLayout = curveLayouts.get(geometry);
+    const refreshIndices = !precedingLayout || precedingLayout.length !== layout.length ||
+        layout.some((length, i) => length !== precedingLayout[i]);
+    curveLayouts.set(geometry, layout);
+
+    // Positions and widths commonly animate while the groom's UVs, colors and
+    // opacity stay fixed. Only send the other attributes when their data changes.
+    let colorChanged = false, opacityChanged = false, uvChanged = false;
+    const direction = new Vector3();
+    let vertex = 0, index = 0;
+    for (const { samples, closed } of curves) {
+        const segments = samples.length - 1;
+        const frames = new SampledCurve(samples).computeFrenetFrames(segments, closed);
+        for (let row = 0; row <= segments; row++) {
+            const frame = closed && row === segments ? 0 : row;
+            const n = frames.normals[frame], b = frames.binormals[frame];
+            const sample = samples[row];
+            const radius = sample.width / 2;
+            const [r, g, bColor] = sample.color;
+            const u = sample.uv?.[0] ?? row / segments;
+            const v = sample.uv?.[1];
+            const writeColor = !reusable || color.getX(vertex) !== Math.fround(r) ||
+                color.getY(vertex) !== Math.fround(g) || color.getZ(vertex) !== Math.fround(bColor);
+            const writeOpacity = !reusable || strokeOpacity.getX(vertex) !== Math.fround(sample.opacity);
+            const writeUv = !reusable || uv.getX(vertex) !== Math.fround(u) ||
+                uv.getY(vertex) !== Math.fround(v ?? 0) || uv.getY(vertex + radialSegments) !== Math.fround(v ?? 1);
+            colorChanged ||= writeColor;
+            opacityChanged ||= writeOpacity;
+            uvChanged ||= writeUv;
+            for (let side = 0; side < ringSize; side++, vertex++) {
+                const [cos, sin] = ring[side];
+                direction.copy(n).multiplyScalar(cos).addScaledVector(b, sin).normalize();
+                normal.setXYZ(vertex, direction.x, direction.y, direction.z);
+                position.setXYZ(vertex, sample.position.x + direction.x * radius,
+                    sample.position.y + direction.y * radius, sample.position.z + direction.z * radius);
+                if (writeColor) color.setXYZ(vertex, r, g, bColor);
+                if (writeOpacity) strokeOpacity.setX(vertex, sample.opacity);
+                if (writeUv) uv.setXY(vertex, u, v ?? side / radialSegments);
+                if (!refreshIndices || row === 0 || side === radialSegments) continue;
+                const upper = vertex - ringSize;
+                indices[index++] = upper;
+                indices[index++] = vertex;
+                indices[index++] = upper + 1;
+                indices[index++] = vertex;
+                indices[index++] = vertex + 1;
+                indices[index++] = upper + 1;
+            }
+        }
+    }
+    position.needsUpdate = true;
+    normal.needsUpdate = true;
+    if (colorChanged) color.needsUpdate = true;
+    if (opacityChanged) strokeOpacity.needsUpdate = true;
+    if (uvChanged) uv.needsUpdate = true;
+    if (refreshIndices) geometry.index.needsUpdate = true;
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    geometry.userData.usdCurveSamples = curves.map(curve => curve.samples.map(sample => sample.position.toArray()));
+    return geometry;
 }
 
 export function pointStrokeSamples(data) {
     const points = pointCoordinates(data);
+    const width = strokePrimvarReader(data, 'widths', 1, [1]);
+    const color = strokePrimvarReader(data, 'displayColor', 3, defaultColor);
+    const opacity = strokePrimvarReader(data, 'displayOpacity', 1, [1]);
     return Array.from({ length: points.length / 3 }, (_, index) => {
         const sample = { curve: 0, weights: [[index, 1]], varying: [[index, 1]] };
-        return { position: points.slice(index * 3, index * 3 + 3),
-            width: Math.max(0, strokePrimvar(data, 'widths', 1, sample, [1])[0]),
-            color: strokePrimvar(data, 'displayColor', 3, sample, defaultColor),
-            opacity: strokePrimvar(data, 'displayOpacity', 1, sample, [1])[0] };
+        const offset = index * 3;
+        return { position: [points[offset], points[offset + 1], points[offset + 2]],
+            width: Math.max(0, width(sample)[0]), color: color(sample), opacity: opacity(sample)[0] };
     });
 }

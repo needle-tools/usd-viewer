@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { calcBasisFunctionDerivatives, findSpan } from 'three/addons/curves/NURBSUtils.js';
-import { strokePrimvar } from './strokeGeometry.js';
+import { strokePrimvarReader } from './strokeGeometry.js';
 
 function axis(data, prefix) {
     const count = data[`${prefix}Count`], degree = data[`${prefix}Order`] - 1;
@@ -68,6 +68,9 @@ export function buildNurbsPatchGeometry(data) {
     const us = samples(patch.u, subdivisions), vs = samples(patch.v, subdivisions);
     const positions = [], normals = [], colors = [], opacity = [], uv = [], indices = [];
     const handedness = data.orientation === 'leftHanded' ? -1 : 1;
+    const colorAt = strokePrimvarReader(data, 'displayColor', 3, [0.7, 0.7, 0.7]);
+    const opacityAt = strokePrimvarReader(data, 'displayOpacity', 1, [1]);
+    const uvAt = strokePrimvarReader(data, 'st', 2);
     for (const v of vs) for (const u of us) {
         const sample = evaluateNurbsPatch(patch, u.value, v.value);
         let normal = new Vector3().crossVectors(sample.du, sample.dv);
@@ -82,9 +85,9 @@ export function buildNurbsPatchGeometry(data) {
             [v.span * stride + u.span + 1, u.t * (1 - v.t)],
             [(v.span + 1) * stride + u.span, (1 - u.t) * v.t], [(v.span + 1) * stride + u.span + 1, u.t * v.t]];
         positions.push(...sample.position.toArray()); normals.push(...normal.toArray());
-        colors.push(...strokePrimvar(data, 'displayColor', 3, sample, [0.7, 0.7, 0.7]));
-        opacity.push(strokePrimvar(data, 'displayOpacity', 1, sample, [1])[0]);
-        uv.push(...strokePrimvar(data, 'st', 2, sample, [(u.value - patch.u.min) / (patch.u.max - patch.u.min), (v.value - patch.v.min) / (patch.v.max - patch.v.min)]));
+        colors.push(...colorAt(sample));
+        opacity.push(opacityAt(sample)[0]);
+        uv.push(...uvAt(sample, [(u.value - patch.u.min) / (patch.u.max - patch.u.min), (v.value - patch.v.min) / (patch.v.max - patch.v.min)]));
     }
     for (let v = 0; v < vs.length - 1; v++) for (let u = 0; u < us.length - 1; u++) {
         const a = v * us.length + u, b = a + 1, c = b + us.length, d = a + us.length;
