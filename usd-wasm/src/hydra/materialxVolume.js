@@ -49,18 +49,20 @@ export async function createMaterialXNodeMaterial(xml, target, { renderer, getTe
       }
       references.add(prefix + value);
     }
-    for (const reference of references) {
+    // Independent image requests can overlap. Hydra still serializes native
+    // file reads and shares the decoded textures across materials.
+    await Promise.all([...references].map(async reference => {
       // A file that cannot be read fails only its image node, which then returns its
       // `default`; the rest of the material still renders.
       let texture = null, failure = null;
       try { texture = await getTexture(reference); } catch (error) { failure = error; }
-      if (!texture && !failure) continue;
+      if (!texture && !failure) return;
       const pattern = new RegExp(`^${reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
       manager.addHandler(pattern, { load(_url, onLoad, _onProgress, onError) {
         if (failure) { onError?.(failure); return null; }
         onLoad(texture); return texture;
       } });
-    }
+    }));
   }
   // parse() returns before textures load; the parsed document reports their failures later.
   const loader = new MaterialXLoader(manager);

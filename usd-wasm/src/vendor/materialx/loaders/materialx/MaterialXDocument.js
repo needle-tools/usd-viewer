@@ -519,9 +519,8 @@ class MaterialXNode {
 		const textureNode = texture( new Texture() );
 		// False until the image has loaded, so image nodes return their default for a missing file.
 		textureNode.materialXLoadedNode = uniform( false );
-		// Image lookups assume rows stored top-first. A compressed texture cannot be flipped on
-		// upload, so a handler marks bottom-first compressed data (such as KTX2 with
-		// KTXorientation "ru") with flipY = true, and lookups then skip the flip.
+		// Image lookups normally read top-first rows. Preserve the row order of
+		// typed and compressed data and compensate in the lookup when needed.
 		textureNode.materialXBottomFirstNode = uniform( false );
 		textureNode.value.wrapS = TEXTURE_ADDRESS_MODE_WRAPPING[ addressModes.u ];
 		textureNode.value.wrapT = TEXTURE_ADDRESS_MODE_WRAPPING[ addressModes.v ];
@@ -535,6 +534,7 @@ class MaterialXNode {
 
 			loader.load( textureURL, ( imageData ) => {
 
+				let bottomFirst = false;
 				if ( imageData.isTexture ) {
 
 					// Clone so the wrapping and orientation set below don't modify the handler's texture.
@@ -542,10 +542,23 @@ class MaterialXNode {
 					textureNode.value.wrapS = TEXTURE_ADDRESS_MODE_WRAPPING[ addressModes.u ];
 					textureNode.value.wrapT = TEXTURE_ADDRESS_MODE_WRAPPING[ addressModes.v ];
 
-					// MaterialXLoader keeps textures top-first. Loaders such as EXRLoader store rows
-					// bottom-first (flipY = false), so invert the loader's orientation to match.
-					// flipY has no meaning for compressed textures.
-					if ( imageData.isCompressedTexture !== true ) textureNode.value.flipY = ! imageData.flipY;
+					if ( imageData.isCompressedTexture === true ) {
+
+						// Compressed handlers use flipY as a bottom-first marker.
+						bottomFirst = imageData.flipY === true;
+
+					} else if ( imageData.isDataTexture === true ) {
+
+						// Keep EXR and other typed rows in their original order.
+						// A WebGPU upload-time flip allocates a second GPU texture.
+						bottomFirst = imageData.flipY !== true;
+						textureNode.value.flipY = false;
+
+					} else {
+
+						textureNode.value.flipY = ! imageData.flipY;
+
+					}
 
 					// The file's colorspace is applied in the shader. A texture the handler marked
 					// sRGB (such as one from KTX2Loader) must not also be decoded on the GPU.
@@ -559,7 +572,7 @@ class MaterialXNode {
 
 				textureNode.value.needsUpdate = true;
 				textureNode.materialXLoadedNode.value = true;
-				textureNode.materialXBottomFirstNode.value = imageData.isCompressedTexture === true && imageData.flipY === true;
+				textureNode.materialXBottomFirstNode.value = bottomFirst;
 				resolveLoad();
 
 			}, undefined, () => {
@@ -1094,7 +1107,7 @@ class MaterialXDocument {
 			nodeLibrary: MtlXLibrary,
 			...bottomLeftUvSpaceHelpers,
 			// Texture coordinates inside a graph start at the bottom-left, as in MaterialX.
-			// The loader stores images top-first, so image lookups always flip V.
+			// Image lookups flip V for top-first images.
 			mxToImageUv: ( uvNode ) => uvNode.flipY(),
 			getTexcoordNode: ( index = 0 ) => bottomLeftUvSpaceHelpers.mxToBottomLeftUvSpace( uv( index ) ),
 			getGeomPropNode: ( name ) => {

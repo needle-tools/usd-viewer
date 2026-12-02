@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Texture } from 'three';
+import { CompressedTexture, DataTexture, LoadingManager } from 'three/webgpu';
 import { ThreeRenderDelegateInterface } from '../../src/hydra/ThreeJsRenderDelegate.js';
 import { textureFileType } from '../../src/hydra/textureFileType.js';
+import { createExrTextureDecoder } from '../../src/hydra/exrTextureDecoder.js';
+import { MaterialXDocument } from '../../src/vendor/materialx/loaders/materialx/MaterialXDocument.js';
+import { MaterialXLog } from '../../src/vendor/materialx/loaders/materialx/MaterialXLog.js';
 
 test('image signatures override source-document suffixes and conflicting image extensions', () => {
   assert.equal(textureFileType('psd', new Uint8Array([255, 216, 255, 224])), 'image/jpeg');
@@ -176,6 +180,47 @@ test('uncommon texture decoders initialize once and decode real EXR, TGA, and HD
       assert.equal(registry.textureDecoders.size, 1);
     } finally { delegate.dispose(); }
   }
+});
+
+test('MaterialX samples typed texture rows in place in either orientation', async () => {
+  const source = new DataTexture(new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255]), 1, 2);
+  const compressed = new CompressedTexture([], 1, 2);
+  for (const [texture, flipY, bottomFirst] of [
+    [source, false, true], [source, true, false], [compressed, true, true], [compressed, false, false],
+  ]) {
+    texture.flipY = flipY;
+    const manager = new LoadingManager();
+    manager.addHandler(/\.exr$/, { load: (_url, resolve) => resolve(texture) });
+    const doc = new MaterialXDocument(manager, '', new MaterialXLog());
+    const attributes = { name: 'file', type: 'filename', value: 'sample.exr' };
+    const input = doc.parseNode({
+      nodeName: 'input', children: [], getAttribute: name => attributes[name] ?? null,
+    });
+    const sampler = input.getTexture();
+    await doc.waitForResources();
+    assert.equal(sampler.value.source, texture.source);
+    assert.equal(sampler.value.flipY, texture === compressed && flipY);
+    assert.equal(sampler.materialXBottomFirstNode.value, bottomFirst);
+    assert.equal(texture.flipY, flipY);
+  }
+});
+
+test('cancelling EXR decoding rejects pending work without detaching source bytes', async t => {
+  let decoderWorker;
+  const Worker = globalThis.Worker;
+  t.after(() => { if (Worker) globalThis.Worker = Worker; else delete globalThis.Worker; });
+  globalThis.Worker = class {
+    constructor() { decoderWorker = this; }
+    postMessage(message, transfer) { structuredClone(message, { transfer }); }
+    terminate() { this.terminated = true; }
+  };
+  const decoder = createExrTextureDecoder('/exr.worker.js');
+  const source = new Uint8Array([0x76, 0x2f, 0x31, 0x01]);
+  const pending = decoder.decode(source);
+  decoder.dispose();
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.equal(decoderWorker.terminated, true);
+  assert.deepEqual([...source], [0x76, 0x2f, 0x31, 0x01]);
 });
 
 test('lazy decoder failures reject cached textures and revoke source blob URLs', async () => {

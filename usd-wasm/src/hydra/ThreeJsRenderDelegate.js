@@ -17,6 +17,7 @@ import { hasMaterialXVolume } from './materialxVolumeSupport.js';
 import { materialXDefinitionsFor } from './materialxDefinitions.js';
 import { portableMaterialXNames } from './materialxNames.js';
 import {isUdimPath, udimPath, matchUdimTiles, udimLayout, udimAtlas} from './udim.js';
+import {createExrTextureDecoder} from './exrTextureDecoder.js';
 import {adobeSurface} from './adobeSurface.js';
 import { readPreviewNetwork } from './previewNetwork.js';
 import { lightIntensity } from './lightIntensity.js';
@@ -812,6 +813,18 @@ class TextureRegistry {
       filetype = textureFileType(extension, _loadedFile);
       sourceEncoding = imageEncoding(filetype, _loadedFile);
       _loadedFile = stripImageColorMetadata(filetype, _loadedFile);
+      if (filetype === 'image/x-exr' && this.config.exrWorkerUrl && typeof Worker !== 'undefined') {
+        this.exrDecoder ??= createExrTextureDecoder(this.config.exrWorkerUrl);
+        const { data, width, height, format, type, ...sampling } = await this.exrDecoder.decode(_loadedFile);
+        if (this.disposed) throw new DOMException('Texture registry disposed', 'AbortError');
+        const texture = new THREE.DataTexture(data, width, height, format, type);
+        Object.assign(texture, sampling);
+        texture.name = sourceIdentity;
+        texture.needsUpdate = true;
+        this.loadedTextures.add(texture);
+        textureResolve(texture);
+        return;
+      }
       if (encoded && filetype === 'image/png') {
         const texture = createEncodedPng(_loadedFile, sourceEncoding, async blob => {
           const url = URL.createObjectURL(blob);
@@ -1062,6 +1075,7 @@ class TextureRegistry {
     this.httpAbort.abort();
     this.config.textureCompressor?.dispose();
     this.pngDownsampler?.dispose();
+    this.exrDecoder?.dispose();
     for (const url of this.objectUrls) {
       URL.revokeObjectURL(url);
     }

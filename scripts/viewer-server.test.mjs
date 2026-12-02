@@ -49,6 +49,8 @@ test('the Node viewer serves its browser dependencies with an empty public direc
     '/modules/mesh-bvh.umd.js': /javascript/,
     '/modules/kinematics.js': /javascript/,
     '/modules/kinematics.js.LICENSE.txt': /text\/plain/,
+    '/modules/exr-texture.worker.js': /javascript/,
+    '/modules/exr-texture.worker.js.LICENSE.txt': /text\/plain/,
     '/three-mesh-bvh/src/index.js': /javascript/,
     '/mutracer/lib/main.js': /javascript/,
     '/oidn-webgpu/dist/oidn.js': /javascript/,
@@ -63,6 +65,7 @@ test('the Node viewer serves its browser dependencies with an empty public direc
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get('content-type') ?? '', mime, path);
     if (/\.(?:m?js|css)$/.test(path)) assert.equal(response.headers.get('cache-control'), 'private, no-cache', path);
+    if (path.endsWith('.worker.js')) assert.equal(response.headers.get('cross-origin-embedder-policy'), 'require-corp', path);
     if (path.startsWith('/simready/') || path.startsWith('/usd/') || path.startsWith('/three/')) {
       const etag = response.headers.get('etag');
       assert.ok(etag, path);

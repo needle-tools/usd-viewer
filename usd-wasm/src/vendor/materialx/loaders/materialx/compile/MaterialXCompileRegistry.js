@@ -111,6 +111,15 @@ const sampleTexture = ( textureFile, uvNode, compileContext, fallback, addressMo
 
 };
 
+const imageOutput = ( sample, type ) => {
+
+	if ( type === 'float' ) return sample.r;
+	if ( type === 'vector2' ) return sample.rg;
+	if ( type === 'vector3' || type === 'color3' ) return sample.rgb;
+	return sample;
+
+};
+
 const compileConvertNode = ( nodeX ) => {
 
 	const input = nodeX.getNodeByName( 'in' );
@@ -358,7 +367,7 @@ const compileImageLikeNode = ( nodeX, compileContext ) => {
 
 	const { file, uvNode, textureFile, defaultNode, addressModes } = getTextureInputs( nodeX );
 	const textureDefault = toTextureDefaultNode( defaultNode, nodeX.type );
-	return sampleTexture( textureFile, uvNode, compileContext, textureDefault, addressModes, textureDefault, file );
+	return imageOutput( sampleTexture( textureFile, uvNode, compileContext, textureDefault, addressModes, textureDefault, file ), nodeX.type );
 
 };
 
@@ -368,7 +377,7 @@ const compileTiledImageNode = ( nodeX, compileContext ) => {
 	const textureDefault = toTextureDefaultNode( defaultNode, nodeX.type );
 	if ( ! textureFile ) {
 
-		return textureDefault;
+		return imageOutput( textureDefault, nodeX.type );
 
 	}
 
@@ -378,7 +387,7 @@ const compileTiledImageNode = ( nodeX, compileContext ) => {
 	const realWorldImageSize = nodeX.getNodeByName( 'realworldimagesize' );
 	const realWorldTileSize = nodeX.getNodeByName( 'realworldtilesize' );
 	const transformedUv = mul( div( sub( mul( uvNode, uvTiling ), uvOffset ), realWorldImageSize ), realWorldTileSize );
-	return sampleTexture( textureFile, transformedUv, compileContext, textureDefault, addressModes, textureDefault, file );
+	return imageOutput( sampleTexture( textureFile, transformedUv, compileContext, textureDefault, addressModes, textureDefault, file ), nodeX.type );
 
 };
 

@@ -329,10 +329,11 @@ fastify.get('/modules/mesh-bvh.umd.js', (_request, reply) => {
   return reply.type('text/javascript').sendFile('index.umd.cjs', path.dirname(require.resolve('three-mesh-bvh')), { contentType: false });
 });
 
-fastify.register(async function kinematicsRoutes(app) {
-  const { kinematicsAssets } = await import('./scripts/kinematics-assets.mjs');
-  for (const [name, contents] of kinematicsAssets) {
+fastify.register(async function browserModuleRoutes(app) {
+  const { browserModuleAssets } = await import('./scripts/browser-module-assets.mjs');
+  for (const [name, contents] of browserModuleAssets) {
     app.get('/modules/' + name, (_request, reply) => {
+      if (name.endsWith('.worker.js')) setHeaders(reply.raw, '/modules/' + name);
       return reply.type(name.endsWith('.js') ? 'text/javascript' : 'text/plain').send(contents);
     });
   }

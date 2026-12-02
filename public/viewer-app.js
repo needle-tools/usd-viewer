@@ -1136,6 +1136,10 @@ async function applyStageLighting(handle, context, stage, generation) {
 
 function catalogAssetForUrlPath(urlPath) {
   if (urlPath?.startsWith(location.origin + '/')) urlPath = urlPath.slice(location.origin.length);
+  // The USD-WG quickstart opens this enclosed scene from its authored camera.
+  if (urlPath === 'https://raw.githubusercontent.com/usd-wg/assets/main/full_assets/StandardShaderBall/standard_shader_ball_scene.usda') {
+    return {initialCamera: '/standard_shader_ball_scene/camera'};
+  }
   if (!urlPath?.startsWith(testFixtureBaseUrl)) return usdMuseumAssetForUrl(urlPath);
   const root = decodeURIComponent(urlPath.substring(testFixtureBaseUrl.length));
   return testAssetLibrary.find(asset => asset.root === root);
@@ -2466,6 +2470,7 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
         resolveTextureUrl: resolveViewerTextureUrl,
         resolveUdimTiles: catalogFiles?.length ? () => catalogFiles : undefined,
         maxTextureSize: simreadyResources && textureResolution!=='original'?512:undefined,
+        exrWorkerUrl: '/modules/exr-texture.worker.js',
         createTextureCompressor: viewerTextureCompressor,
         materialXVolumeFactory: useNodeRenderer ? (await import('/usd/hydra/materialxVolume.js')).createMaterialXVolumeMaterial : undefined,
         usdVolumeFactory: useNodeRenderer ? (await import('/usd/hydra/materialxVolume.js')).createVdbVolumeMesh : undefined,

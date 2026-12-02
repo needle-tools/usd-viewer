@@ -29,9 +29,35 @@ function releaseDisposedGeometryAttributes(renderer) {
   };
 }
 
+function prepareRenderer(renderer) {
+  releaseDisposedGeometryAttributes(renderer);
+  const { device, textureUtils } = renderer?.backend ?? {};
+  const limit = device?.limits?.maxBufferSize;
+  if (!limit || typeof textureUtils?._copyBufferToTexture !== 'function' || textureUtils.usdSupportsLargeUploads) return;
+  textureUtils.usdSupportsLargeUploads = true;
+  const upload = textureUtils._copyBufferToTexture;
+  textureUtils._copyBufferToTexture = function (image, texture, descriptor, layer, flipY, depth = 0, mipLevel = 0) {
+    const bytesPerRow = image.width * this._getBytesPerTexel(descriptor.format);
+    // Dawn stages writes using a 256-byte pitch, even for tightly packed source rows.
+    const stagingPitch = Math.ceil(bytesPerRow / 256) * 256;
+    if (!ArrayBuffer.isView(image.data) || !stagingPitch || stagingPitch * image.height <= limit) {
+      return upload.call(this, image, texture, descriptor, layer, flipY, depth, mipLevel);
+    }
+    const rowsPerWrite = Math.max(1, Math.floor(Math.min(limit, 64 * 1024 ** 2) / stagingPitch));
+    const start = image.data.byteOffset + depth * bytesPerRow * image.height;
+    for (let y = 0; y < image.height; y += rowsPerWrite) {
+      const height = Math.min(rowsPerWrite, image.height - y);
+      const rows = new Uint8Array(image.data.buffer, start + y * bytesPerRow, height * bytesPerRow);
+      device.queue.writeTexture({ texture, mipLevel, origin: { y, z: layer } },
+        rows, { bytesPerRow }, { width: image.width, height });
+    }
+    if (flipY) this._flipY(texture, descriptor, layer);
+  };
+}
+
 /** Modern renderer support stays outside the base loader's dependency graph. */
 export async function createWebGpuSupport({ lazyAreaLights = false, renderer = null } = {}) {
-  if (renderer) releaseDisposedGeometryAttributes(renderer);
+  if (renderer) prepareRenderer(renderer);
   const [webgpu, TSL, { createMaterialXNodeMaterial }] = await Promise.all([
     import('three/webgpu'), import('three/tsl'), import('../hydra/materialxVolume.js'),
   ]);
@@ -40,7 +66,7 @@ export async function createWebGpuSupport({ lazyAreaLights = false, renderer = n
   const strokeOpacity = new WeakMap();
   const support = {
     /** Called by createThreeHydra with its renderer, after renderer.init(). */
-    prepareRenderer: releaseDisposedGeometryAttributes,
+    prepareRenderer,
     prepareMaterial: prepareInstancedMaterialUpdates,
     SurfaceMaterial: MeshPhysicalNodeMaterial,
     createAtlasTextures: shareImages => createAtlasTextures(webgpu, TSL, shareImages),

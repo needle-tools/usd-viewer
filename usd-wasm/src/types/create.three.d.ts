@@ -93,6 +93,8 @@ export declare type createThreeHydraConfig = {
     resolveUdimTiles?: (pattern:string) => string[] | Promise<string[]>,
     /** Optional raster texture size cap. Originals are preserved by default; HDR/data/compressed textures retain their decoder format. */
     maxTextureSize?: number,
+    /** Optional ES module worker URL for decoding OpenEXR textures off the rendering thread. */
+    exrWorkerUrl?: string | URL,
     /** Create a stage-owned compressor for eligible viewport textures. */
     createTextureCompressor?: (renderer?: HydraRenderer) => UsdTextureCompressor | undefined,
     /** Keep eligible original PNGs encoded for glTF export. Use on stages without a renderer or texture previews. */
