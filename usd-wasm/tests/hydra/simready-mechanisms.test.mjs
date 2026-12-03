@@ -204,3 +204,188 @@ test('the two scissor lift loops close while the platform rises, stops and lower
         mechanism.endDrag();
     });
 });
+
+test('the orrery keeps the planet and moon ratios through repeated turns and reversal', async () => {
+    await checkRig('geared-orrery', 'Orrery', ({mechanism, point, grab, value}) => {
+        const center = point('Handwheel'), handle = new Vector3(.77,.08,-.77);
+        const initialEarth = point('Earth');
+        const assertRates = () => {
+            const input = value('Input');
+            near(value('MercuryOrbit'), 2.45 * input, .01);
+            near(value('EarthOrbit'), input, .01);
+            near(value('EarthSpin'), 5 * input, .01);
+            near(value('MoonOrbit'), 12 * input, .01);
+            near(value('SaturnOrbit'), .24 * input, .01);
+        };
+        grab('Handwheel', center.clone().add(handle), Y);
+        for (const [from, to, step] of [[0, 396, 3], [396, -81, -3]]) {
+            for (let angle = from + step; step > 0 ? angle <= to : angle >= to; angle += step) {
+                mechanism.moveDrag(handle.clone().applyAxisAngle(Y, radians(angle)).add(center));
+                near(value('Input'), angle, .1);
+                assertRates();
+            }
+        }
+        mechanism.endDrag();
+        const orbit = point('SaturnArm'), start = point('Saturn');
+        grab('Saturn', start, Y);
+        const delta = 9;
+        for (let angle = .5; angle <= delta; angle += .5) {
+            mechanism.moveDrag(start.clone().sub(orbit).applyAxisAngle(Y, radians(angle)).add(orbit));
+        }
+        near(value('Input'), -81 + delta/.24, .12);
+        assertRates();
+        const earth = initialEarth.clone().applyAxisAngle(Y, radians(value('EarthOrbit')));
+        closePoint(point('Earth'), earth, .001);
+        const moon = new Vector3(.25,.003,0).applyAxisAngle(Y, radians(value('EarthOrbit') + value('MoonOrbit'))).add(earth);
+        closePoint(point('MoonArm', new Vector3(.25,.003,0)), moon, .001);
+        mechanism.endDrag();
+    });
+});
+
+test('the mobile poses a hanging shape through two swivels and keeps the other fork independent', async () => {
+    await checkRig('bauhaus-mobile', 'BauhausMobile', ({mechanism, point, grab, joint, value, pose, rotation}) => {
+        const contact = () => point('LeftPendant1', new Vector3(0,-.62,0));
+        const start = contact();
+        pose('Swivel', 13);
+        pose('LeftSwivel', -24);
+        assert.ok(mechanism.setJointRotation(joint('LeftPendant1Swing'),
+            new Quaternion().setFromAxisAngle(Z, radians(21)).toArray()));
+        const target = contact();
+        mechanism.reset();
+        mechanism.play();
+        grab('LeftPendant1', start);
+        sweep(mechanism, start, target, 50);
+        closePoint(contact(), target, .003);
+        near(value('RightSwivel'), 0);
+        near(value('RightPendant2Swing'), 0);
+        const idlePendant = rotation('RightPendant1').angleTo(rotation('RightFork'));
+        near(idlePendant, 0);
+        const currentSwing = Y.angleTo(Y.clone().applyQuaternion(
+            new Quaternion(...mechanism.getJointRotation(joint('LeftPendant1Swing')))));
+        assert.ok(currentSwing > .1 && currentSwing < radians(42));
+        sweep(mechanism, target, start, 50);
+        closePoint(contact(), start, .003);
+        mechanism.endDrag();
+    });
+});
+
+test('the six-axis CNC positions the tool independently of the rotary table', async () => {
+    await checkRig('six-axis-cnc', 'CNC', ({mechanism, point, grab, value, pose}) => {
+        const cutter = () => point('Spindle', new Vector3(.016,-.338,.009));
+        assert.equal([...mechanism.joints.values()].filter(j => j.dof !== null).length, 6);
+        const start = cutter();
+        pose('CrossTravel', .49);
+        pose('RamTravel', -.14);
+        pose('BridgeTravel', .42);
+        pose('HeadYaw', -24);
+        pose('HeadTilt', -31);
+        const target = cutter();
+        mechanism.reset();
+        mechanism.play();
+        pose('TableIndex', 77);
+        closePoint(cutter(), start);
+        grab('Spindle', start);
+        sweep(mechanism, start, target, 65);
+        closePoint(cutter(), target, .003);
+        assert.ok(Math.abs(value('CrossTravel')) > .1 && Math.abs(value('BridgeTravel')) > .1);
+        near(value('TableIndex'), 77);
+        mechanism.endDrag();
+        const beforeTableTurn = cutter();
+        const tableAnchor = point('RotaryTable'), tableGrip = point('RotaryTable', new Vector3(.44,.07,0));
+        const tableTarget = tableGrip.clone().sub(tableAnchor).applyAxisAngle(Y, radians(21)).add(tableAnchor);
+        grab('RotaryTable', tableGrip, Y);
+        sweep(mechanism, tableGrip, tableTarget);
+        near(value('TableIndex'), 98, .1);
+        closePoint(cutter(), beforeTableTurn);
+        mechanism.endDrag();
+    });
+});
+
+test('the printer keeps XY motion, bed travel and paired feed wheels independent', async () => {
+    await checkRig('three-axis-printer', 'Printer', ({mechanism, point, grab, value}) => {
+        const offset = new Vector3(0,-.25,0), nozzle = () => point('PrintHead', offset);
+        const start = nozzle(), target = start.clone().add(new Vector3(-.44,0,.51));
+        const bed = point('Bed');
+        grab('PrintHead', start);
+        sweep(mechanism, start, target);
+        closePoint(nozzle(), target, .002);
+        near(value('BedZ'), 0);
+        mechanism.endDrag();
+        const bedTarget = bed.clone().addScaledVector(Y, .37);
+        grab('Bed', bed);
+        sweep(mechanism, bed, bedTarget);
+        near(value('BedZ'), .22);
+        closePoint(nozzle(), target, .002);
+        mechanism.endDrag();
+
+        const center = point('Feed'), wheel = new Vector3(0,.039,.025);
+        const feedTarget = wheel.clone().applyAxisAngle(Z, radians(-57)).add(center);
+        grab('Feed', center.clone().add(wheel), Z);
+        sweep(mechanism, center.clone().add(wheel), feedTarget);
+        near(value('FeedTurn'), -57, .1);
+        near(value('IdlerTurn'), 57, .1);
+        closePoint(nozzle(), target, .002);
+        near(value('BedZ'), .22);
+        mechanism.endDrag();
+    });
+});
+
+test('the crane places cargo using slew, trolley and coupled hoist travel', async () => {
+    await checkRig('harbor-crane', 'HarborCrane', ({mechanism, point, grab, pose, value, rotation}) => {
+        const cargo = () => point('Cargo', new Vector3(.1,0,.21));
+        const start = cargo();
+        pose('Slew', -26);
+        pose('TrolleyTravel', .45);
+        pose('Hoist', .21);
+        const target = cargo();
+        mechanism.reset();
+        mechanism.play();
+        grab('Cargo', start);
+        sweep(mechanism, start, target, 60);
+        closePoint(cargo(), target, .003);
+        near(value('Slew'), -26, .1);
+        near(value('TrolleyTravel'), .45, .004);
+        near(value('Hoist'), .21, .002);
+        near(value('InnerTravel'), .75*value('Hoist'));
+        near(rotation('Cargo').angleTo(rotation('Spreader')), 0);
+
+        const belowQuay = target.clone().addScaledVector(Y, -2);
+        sweep(mechanism, target, belowQuay, 60);
+        near(value('Hoist'), -.66);
+        near(value('InnerTravel'), -.495);
+        assert.ok(point('Cargo').y > .25, 'the container stops above the quay');
+        sweep(mechanism, belowQuay, start, 90);
+        closePoint(cargo(), start, .003);
+        mechanism.endDrag();
+    });
+});
+
+test('the iris closes six leaves with one drive and opens again when a leaf is dragged', async () => {
+    await checkRig('geared-iris', 'Iris', ({mechanism, point, grab, value}) => {
+        const center = point('Ring'), handle = new Vector3(.90,.86,.24);
+        const radialOffset = new Vector3(.369*Math.cos(radians(-61))-.715, .369*Math.sin(radians(-61)),0);
+        const apertureRadius = () => point('Blade1', radialOffset).sub(center).setZ(0).length();
+        const assertLeafRatios = () => {
+            for (let i = 1; i <= 6; i++) near(value(`Leaf${i}`), -.8*value('ApertureDrive'));
+        };
+        near(apertureRadius(), .369);
+        grab('Ring', center.clone().add(handle), Z);
+        for (let angle = 2; angle <= 54; angle += 2) {
+            mechanism.moveDrag(center.clone().add(handle.clone().applyAxisAngle(Z, radians(angle))));
+            near(value('ApertureDrive'), Math.min(40, angle), .1);
+            assertLeafRatios();
+        }
+        assert.ok(apertureRadius() < .20);
+        mechanism.endDrag();
+
+        const leaf = 'Blade1', pivot = point(leaf), contact = point(leaf, radialOffset);
+        grab(leaf, contact, Z);
+        for (let angle = 1; angle <= 32; angle++) {
+            mechanism.moveDrag(contact.clone().sub(pivot).applyAxisAngle(Z, radians(angle)).add(pivot));
+            near(value('Leaf1'), -32 + angle, .1);
+            assertLeafRatios();
+        }
+        near(apertureRadius(), .369);
+        mechanism.endDrag();
+    });
+});

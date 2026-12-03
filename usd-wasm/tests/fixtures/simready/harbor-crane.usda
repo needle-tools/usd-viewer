@@ -1,0 +1,1171 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            string category = "mechanism fixture"
+        }
+    }
+    defaultPrim = "HarborCrane"
+    doc = "Drag the container to slew the crane, move the trolley, or raise the spreader. Two nested sleeves show the telescoping hoist travel."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "HarborCrane"
+{
+    def Scope "Joints"
+    {
+        def PhysicsRevoluteJoint "Slew"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body1 = </HarborCrane/Boom>
+            point3f physics:localPos0 = (-0.79, 2.73, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -150
+            float physics:upperLimit = 150
+        }
+
+        def PhysicsPrismaticJoint "TrolleyTravel"
+        {
+            uniform token physics:axis = "X"
+            rel physics:body0 = </HarborCrane/Boom>
+            rel physics:body1 = </HarborCrane/Trolley>
+            point3f physics:localPos0 = (1.39, -0.15, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -0.91
+            float physics:upperLimit = 1
+        }
+
+        def PhysicsPrismaticJoint "Hoist"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </HarborCrane/Trolley>
+            rel physics:body1 = </HarborCrane/MidSleeve>
+            point3f physics:localPos0 = (0, -0.34, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -0.66
+            float physics:upperLimit = 0.28
+        }
+
+        def PhysicsPrismaticJoint "InnerTravel" (
+            prepend apiSchemas = ["PhysxMimicJointAPI:rotX"]
+        )
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </HarborCrane/MidSleeve>
+            rel physics:body1 = </HarborCrane/Spreader>
+            point3f physics:localPos0 = (0, -0.51, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -0.495
+            float physics:upperLimit = 0.21
+            float physxMimicJoint:rotX:dampingRatio = -1
+            float physxMimicJoint:rotX:gearing = -0.75
+            float physxMimicJoint:rotX:naturalFrequency = -1
+            float physxMimicJoint:rotX:offset = 0
+            rel physxMimicJoint:rotX:referenceJoint = </HarborCrane/Joints/Hoist>
+            uniform token physxMimicJoint:rotX:referenceJointAxis = "rotX"
+        }
+
+        def PhysicsFixedJoint "CargoLock"
+        {
+            rel physics:body0 = </HarborCrane/Spreader>
+            rel physics:body1 = </HarborCrane/Cargo>
+            point3f physics:localPos0 = (0, -0.28, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+        }
+    }
+
+    def Cube "Plinth"
+    {
+        color3f[] primvars:displayColor = [(0.14, 0.21, 0.23)]
+        double size = 1
+        float3 xformOp:scale = (4.7, 0.21, 2.62)
+        double3 xformOp:translate = (0.36, -0.105, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Water"
+    {
+        color3f[] primvars:displayColor = [(0.08, 0.33, 0.41)]
+        double size = 1
+        float3 xformOp:scale = (4.62, 0.026, 1.25)
+        double3 xformOp:translate = (0.35, 0.013, -0.67)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Quay"
+    {
+        color3f[] primvars:displayColor = [(0.34, 0.4, 0.4)]
+        double size = 1
+        float3 xformOp:scale = (4.62, 0.07, 1.62)
+        double3 xformOp:translate = (0.35, 0.035, 0.43)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe0"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-1.84, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe1"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-1.617, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe2"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-1.3940000000000001, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe3"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-1.171, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe4"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-0.9480000000000001, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe5"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-0.7250000000000001, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe6"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-0.502, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe7"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-0.27900000000000014, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe8"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (-0.05600000000000005, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe9"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (0.16700000000000004, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe10"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (0.3899999999999999, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe11"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (0.6129999999999998, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe12"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (0.8360000000000001, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe13"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (1.059, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe14"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (1.2819999999999998, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe15"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (1.5050000000000001, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe16"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (1.728, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe17"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (1.9509999999999998, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe18"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (2.1740000000000004, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "QuayStripe19"
+    {
+        color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.122, 0.009, 0.12)
+        double3 xformOp:translate = (2.3970000000000002, 0.074, -0.3)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "BollardN1_25"
+    {
+        uniform token axis = "Y"
+        double height = 0.14
+        color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+        double radius = 0.045
+        double3 xformOp:translate = (-1.25, 0.14, -0.24)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Bollard0_78"
+    {
+        uniform token axis = "Y"
+        double height = 0.14
+        color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+        double radius = 0.045
+        double3 xformOp:translate = (0.78, 0.14, -0.24)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Bollard1_84"
+    {
+        uniform token axis = "Y"
+        double height = 0.14
+        color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+        double radius = 0.045
+        double3 xformOp:translate = (1.84, 0.14, -0.24)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cube "Foundation"
+    {
+        color3f[] primvars:displayColor = [(0.04, 0.083, 0.16)]
+        double size = 1
+        float3 xformOp:scale = (0.76, 0.2, 0.64)
+        double3 xformOp:translate = (-0.79, 0.16, 0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "MastRailFalseFalse"
+    {
+        uniform token axis = "Z"
+        double height = 2.42
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.034
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+        double3 xformOp:translate = (-0.9750000000000001, 1.46, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastRailFalseTrue"
+    {
+        uniform token axis = "Z"
+        double height = 2.42
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.034
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+        double3 xformOp:translate = (-0.9750000000000001, 1.46, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastRailTrueFalse"
+    {
+        uniform token axis = "Z"
+        double height = 2.42
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.034
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+        double3 xformOp:translate = (-0.605, 1.46, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastRailTrueTrue"
+    {
+        uniform token axis = "Z"
+        double height = 2.42
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.034
+        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+        double3 xformOp:translate = (-0.605, 1.46, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross0_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 0.28, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace0_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 0.47250000000000003, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross0_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 0.28, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace0_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 0.47250000000000003, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross1_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 0.665, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace1_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 0.8575, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross1_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 0.665, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace1_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 0.8575, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross2_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.05, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace2_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 1.2425000000000002, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross2_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.05, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace2_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 1.2425000000000002, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross3_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.435, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace3_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 1.6275, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross3_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.435, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace3_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 1.6275, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross4_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.82, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace4_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 2.0125, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross4_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 1.82, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace4_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.5339709729938511
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 2.0125, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross5_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 2.205, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace5_False"
+    {
+        uniform token axis = "Z"
+        double height = 0.533970972993851
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, 0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 2.3975, -0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastCross5_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.3700000000000001
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.024
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (-0.79, 2.205, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "MastBrace5_True"
+    {
+        uniform token axis = "Z"
+        double height = 0.533970972993851
+        color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+        double radius = 0.025
+        quatf xformOp:orient = (0.70710677, -0.50983316, -0.48996952, 0)
+        double3 xformOp:translate = (-0.79, 2.3975, 0.148)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "SlewBearing"
+    {
+        uniform token axis = "Y"
+        double height = 0.145
+        color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+        double radius = 0.29
+        double3 xformOp:translate = (-0.79, 2.62, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Xform "Boom" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (-0.79, 2.73, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Cab"
+        {
+            color3f[] primvars:displayColor = [(0.9, 0.86, 0.65)]
+            double size = 1
+            float3 xformOp:scale = (0.43, 0.32, 0.28)
+            double3 xformOp:translate = (-0.17, -0.08, 0.3)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "CabGlazing"
+        {
+            color3f[] primvars:displayColor = [(0.12, 0.44, 0.59)]
+            double size = 1
+            float3 xformOp:scale = (0.34, 0.17, 0.02)
+            double3 xformOp:translate = (-0.17, -0.03, 0.447)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Ballast"
+        {
+            color3f[] primvars:displayColor = [(0.29, 0.41, 0.47)]
+            double size = 1
+            float3 xformOp:scale = (0.48, 0.4, 0.48)
+            double3 xformOp:translate = (-0.75, -0.05, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "UpperGirderFalse"
+        {
+            uniform token axis = "Z"
+            double height = 3.63
+            color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+            double radius = 0.037
+            quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+            double3 xformOp:translate = (0.815, 0.19, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "TrolleyRailFalse"
+        {
+            uniform token axis = "Z"
+            double height = 2.83
+            color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+            double radius = 0.032
+            quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+            double3 xformOp:translate = (1.2149999999999999, -0.06, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace0_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521313
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (-0.015000000000000013, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace1_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (0.33499999999999996, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace2_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521313
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (0.685, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace3_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.035, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace4_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.385, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace5_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.735, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace6_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (2.085, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace7_False"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (2.4349999999999996, 0.065, -0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "UpperGirderTrue"
+        {
+            uniform token axis = "Z"
+            double height = 3.63
+            color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+            double radius = 0.037
+            quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+            double3 xformOp:translate = (0.815, 0.19, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "TrolleyRailTrue"
+        {
+            uniform token axis = "Z"
+            double height = 2.83
+            color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+            double radius = 0.032
+            quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+            double3 xformOp:translate = (1.2149999999999999, -0.06, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace0_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521313
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (-0.015000000000000013, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace1_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (0.33499999999999996, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace2_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521313
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (0.685, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace3_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.035, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace4_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.385, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace5_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (1.735, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace6_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (2.085, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JibBrace7_True"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521314
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.024
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (2.4349999999999996, 0.065, 0.174)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "EndTie"
+        {
+            uniform token axis = "Z"
+            double height = 0.346
+            color3f[] primvars:displayColor = [(0.98, 0.4, 0.12)]
+            double radius = 0.031
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (2.6, 0.18, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cube "EndPlate"
+        {
+            color3f[] primvars:displayColor = [(0.04, 0.083, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (0.12, 0.29, 0.42)
+            double3 xformOp:translate = (2.63, 0.07, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Trolley" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.5999999999999999, 2.58, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Carrier"
+        {
+            color3f[] primvars:displayColor = [(0.04, 0.083, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (0.33, 0.17, 0.4)
+            double3 xformOp:translate = (0, 0.006, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "RailWheelFalse"
+        {
+            uniform token axis = "Z"
+            double height = 0.074
+            color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+            double radius = 0.062
+            double3 xformOp:translate = (0, 0.087, -0.195)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "RailWheelTrue"
+        {
+            uniform token axis = "Z"
+            double height = 0.074
+            color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+            double radius = 0.062
+            double3 xformOp:translate = (0, 0.087, 0.195)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "OuterSleeve"
+        {
+            uniform token axis = "Z"
+            double height = 0.94
+            color3f[] primvars:displayColor = [(0.29, 0.41, 0.47)]
+            double radius = 0.047
+            quatf xformOp:orient = (0.70710677, 0.70710677, 0, -0)
+            double3 xformOp:translate = (0, -0.47, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "MidSleeve" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.5999999999999999, 2.24, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "MiddleRod"
+        {
+            uniform token axis = "Z"
+            double height = 0.85
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.036
+            quatf xformOp:orient = (0.70710677, 0.70710677, 0, -0)
+            double3 xformOp:translate = (0, -0.325, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "Spreader" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.5999999999999999, 1.73, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "InnerRod"
+        {
+            uniform token axis = "Z"
+            double height = 0.608
+            color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+            double radius = 0.022
+            quatf xformOp:orient = (0.70710677, 0.70710677, 0, -0)
+            double3 xformOp:translate = (0, 0.296, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cube "Spreader"
+        {
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (0.83, 0.094, 0.391)
+            double3 xformOp:translate = (0, -0.045, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LockFalse"
+        {
+            color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+            double size = 1
+            float3 xformOp:scale = (0.082, 0.061, 0.36)
+            double3 xformOp:translate = (-0.39, -0.08, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "LockTrue"
+        {
+            color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+            double size = 1
+            float3 xformOp:scale = (0.082, 0.061, 0.36)
+            double3 xformOp:translate = (0.39, -0.08, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def Xform "Cargo" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.5999999999999999, 1.45, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Container"
+        {
+            color3f[] primvars:displayColor = [(0.11, 0.56, 0.57)]
+            double size = 1
+            float3 xformOp:scale = (0.84, 0.38, 0.42)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+        }
+
+        def Cube "Corrugation0"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.37, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation1"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.303, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation2"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.236, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation3"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.16899999999999998, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation4"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.10199999999999998, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation5"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (-0.034999999999999976, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation6"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.03200000000000003, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation7"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.09900000000000003, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation8"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.16600000000000004, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation9"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.23299999999999998, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation10"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.30000000000000004, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Corrugation11"
+        {
+            color3f[] primvars:displayColor = [(0.21, 0.66, 0.68)]
+            double size = 1
+            float3 xformOp:scale = (0.029, 0.31, 0.021)
+            double3 xformOp:translate = (0.3670000000000001, 0, 0.217)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "CornerPostsFalse"
+        {
+            color3f[] primvars:displayColor = [(0.04, 0.083, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (0.068, 0.4, 0.056)
+            double3 xformOp:translate = (-0.39, 0, 0.207)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "CornerPostsTrue"
+        {
+            color3f[] primvars:displayColor = [(0.04, 0.083, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (0.068, 0.4, 0.056)
+            double3 xformOp:translate = (0.39, 0, 0.207)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+}

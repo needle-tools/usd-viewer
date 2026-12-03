@@ -26,25 +26,28 @@ test('Needle USD Test Assets lists the local fixture groups', async ({ page }) =
     }
 });
 
-test('a SimReady example opens from its gallery card and supports interaction', async ({page}) => {
-    await page.goto('/?viewer=three&render=basic');
+for (const [label, joint, mode] of [
+    ['Steam Engine', '/SteamEngine/Joints/Crank', 'basic'],
+    ['Harbor Crane', '/HarborCrane/Joints/Slew', 'beauty'],
+]) test(`${label} opens from its gallery card and supports interaction`, async ({page}) => {
+    await page.goto(`/?viewer=three&render=${mode}`);
     await openSamples(page);
     await selectExampleFolder(page, 'needle');
     await page.locator('#needle-group-tree [data-sample-group="needle:SimReady"]').click();
-    const steamEngine = page.locator('#gallery-grid [data-name="Steam Engine"]');
-    await steamEngine.scrollIntoViewIfNeeded();
-    await expect.poll(() => steamEngine.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    await steamEngine.click();
+    const card = page.locator(`#gallery-grid [data-name="${label}"]`);
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await card.click();
     await stageReady(page);
     await page.evaluate(() => (window as any).usdWorkbench.openPanel('simulation'));
     const interact = page.locator('#usd-physics-controls').getByRole('button', {name:'Interact', exact:true});
     await interact.click();
     await expect(interact).toHaveAttribute('aria-pressed', 'true');
-    const state = await page.evaluate(() => {
+    const state = await page.evaluate(jointPath => {
         const mechanism = (window as any).usdPhysics.simulation;
-        const advanced = mechanism.setJointValue('/SteamEngine/Joints/Crank', 40);
+        const advanced = mechanism.setJointValue(jointPath, 40);
         return {advanced, unsupported:mechanism.unsupported};
-    });
+    }, joint);
     expect(state).toEqual({advanced:true, unsupported:[]});
 });
 
