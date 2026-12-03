@@ -352,27 +352,41 @@ export async function mountWorkbench() {
     if (explicit) { awaitingStage = false; }
     const inspectingFiles = !explicit && isPanelVisible('code');
     const browsing = !explicit && isPanelVisible('examples'), browserWidth=dock.getPanel('examples')?.api.width;
+    // On the first load, add inspection tabs around the visible Examples panel.
+    // Removing that panel would detach the live scroller during the click.
+    const keepExamples = browsing && !isCompact && kind !== 'viewport' && state.preset === 'viewport'
+      && dock.getPanel('examples')?.api.location.type === 'grid'
+      && dock.getPanel('viewport')?.api.location.type === 'grid'
+      && dock.panels.every(panel => ['examples', 'viewport', 'code'].includes(panel.id));
     state.preset = kind; presets.value = kind;
-    restoring = true; compactPanel = 'viewport'; dock.clear();
-    add('viewport');
+    restoring = true; compactPanel = 'viewport';
+    if (!keepExamples) { dock.clear(); add('viewport'); }
     if (kind !== 'viewport') {
-      add('stage', { referencePanel: 'viewport', direction: 'left' });
-      add('layers', { referencePanel: 'stage', direction: 'within' });
-      add('examples', { referencePanel: 'stage', direction: 'within' });
+      add('stage', keepExamples ? { referencePanel: 'examples', direction: 'within', index: 0 }
+        : { referencePanel: 'viewport', direction: 'left' }, keepExamples);
+      add('layers', { referencePanel: 'stage', direction: 'within', index: 1 }, keepExamples);
+      if (!keepExamples) add('examples', { referencePanel: 'stage', direction: 'within' });
       if (kind === 'inspect') {
         add('properties', { referencePanel: 'viewport', direction: 'right' });
       }
       add('simulation', { referencePanel: kind === 'inspect' ? 'properties' : 'stage', direction: 'within' }, true);
-      dock.getPanel('stage').api.setActive();
-      dock.getPanel('stage').api.setSize({ width: navigationWidth });
+      if (!keepExamples) {
+        dock.getPanel('stage').api.setActive();
+        dock.getPanel('stage').api.setSize({ width: navigationWidth });
+      }
     }
     if (kind === 'viewport' && !explicit && !awaitingStage) add('simulation',{referencePanel:'viewport',direction:'within'});
     if (kind === 'viewport' && !explicit && !new URLSearchParams(location.search).get('file')) { add('examples',{referencePanel:'viewport',direction:'left'}).api.setSize({width:state.examplesWidth||dimension('examples-width',360)}); }
     if (kind !== 'viewport' || !explicit) {
       const peer = dock.getPanel('properties') || dock.getPanel('stage') || dock.getPanel('examples') || dock.getPanel('viewport');
-      add('code', { referencePanel: peer.id, direction: 'within', index: 1 }, true);
+      const code = dock.getPanel('code');
+      if (!code) add('code', { referencePanel: peer.id, direction: 'within', index: 1 }, true);
+      else if (code.group !== peer.group) code.api.moveTo({ group: peer.group, index: 1, skipSetActive: true });
     }
-    if (browsing && dock.getPanel('examples')) { dock.getPanel('examples').api.setActive(); dock.getPanel('examples').api.setSize({width:browserWidth}); }
+    if (browsing && dock.getPanel('examples')) {
+      dock.getPanel('examples').api.setActive();
+      dock.getPanel('examples').api.setSize({width:browserWidth});
+    }
     dock.getPanel('properties')?.api.setSize({ width: inspectorWidth });
     dock.getPanel('viewport').api.setActive();
     if (inspectingFiles) dock.getPanel('code')?.api.setActive();
@@ -427,7 +441,17 @@ export async function mountWorkbench() {
       else target.insertBefore(examplesSearch,target===examplesHeading?closeExamples:target===compactHeader?compactClose:null);
     }
   }
-  function notifyExamples() { placeExamplesSearch(); const visible=isPanelVisible('examples'); samples.setAttribute('aria-controls', productMode === 'viewer' ? examplesDialog.id : hosts.examples.id); samples.setAttribute('aria-expanded', String(visible)); samples.setAttribute('aria-pressed',String(visible)); if(samplePicker.dataset.visible===String(visible))return; samplePicker.dataset.visible=String(visible); samplePicker.dispatchEvent(new CustomEvent('usd-examples-visibility',{detail:visible})); }
+  function notifyExamples() {
+    if (restoring) return;
+    placeExamplesSearch();
+    const visible = isPanelVisible('examples');
+    samples.setAttribute('aria-controls', productMode === 'viewer' ? examplesDialog.id : hosts.examples.id);
+    samples.setAttribute('aria-expanded', String(visible));
+    samples.setAttribute('aria-pressed', String(visible));
+    if (samplePicker.dataset.visible === String(visible)) return;
+    samplePicker.dataset.visible = String(visible);
+    samplePicker.dispatchEvent(new CustomEvent('usd-examples-visibility', {detail:visible}));
+  }
   function moveHost(id, target) {
     if (hosts[id].parentElement === target) return;
     if (target.moveBefore && hosts[id].isConnected && target.isConnected && hosts[id].ownerDocument === target.ownerDocument) target.moveBefore(hosts[id], null);

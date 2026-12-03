@@ -3076,8 +3076,7 @@ async function init() {
   let simreadyProfileCounts = null;
   let galleryLoadVersion = 0;
   let pickerSaveTimer = 0;
-  let pickerRestoreVersion = 0;
-  let restoringPicker = false;
+  let pickerRestoreFrame = 0;
 
   let galleryFetchStarted = false; // guards against duplicate fetches
   let galleryFetchPromise = null;
@@ -3102,7 +3101,7 @@ async function init() {
 
   function saveSamplePicker(captureScroll = true) {
     clearTimeout(pickerSaveTimer);
-    if (captureScroll && !restoringPicker && renderedSampleGroup === selectedSampleGroup && examplesVisible()) {
+    if (captureScroll && !pickerRestoreFrame && renderedSampleGroup === selectedSampleGroup && examplesVisible()) {
       samplePickerPositions.set(selectedSampleGroup, {
         ...samplePickerPositions.get(selectedSampleGroup),
         grid: galleryGrid?.scrollTop || 0,
@@ -3117,25 +3116,27 @@ async function init() {
     }));
   }
 
+  function cancelSamplePickerRestore() {
+    cancelAnimationFrame(pickerRestoreFrame);
+    pickerRestoreFrame = 0;
+  }
+
   function restoreSamplePickerScroll() {
+    cancelSamplePickerRestore();
     if (!examplesVisible() || renderedSampleGroup !== selectedSampleGroup) return;
-    const version = ++pickerRestoreVersion;
-    const position = samplePickerPositions.get(selectedSampleGroup) || {};
+    const group = selectedSampleGroup;
+    const position = samplePickerPositions.get(group) || {};
     const offset = value => Number.isFinite(value) && value > 0 ? value : 0;
-    restoringPicker = true;
-    const restore = () => {
-      if (version !== pickerRestoreVersion || !examplesVisible()) return;
+    pickerRestoreFrame = requestAnimationFrame(() => {
+      pickerRestoreFrame = 0;
+      if (!examplesVisible() || renderedSampleGroup !== group) return;
       if (galleryGrid) galleryGrid.scrollTop = offset(position.grid);
       if (exampleFolders) exampleFolders.scrollTop = offset(position.sidebar);
-    };
-    restore();
-    requestAnimationFrame(restore);
-    // Wait for asynchronous folders and lazy image layout before finishing restoration.
-    setTimeout(() => { restore(); if (version === pickerRestoreVersion) restoringPicker = false; }, 260);
+    });
   }
 
   function rememberPickerScroll() {
-    if (restoringPicker || renderedSampleGroup !== selectedSampleGroup || !examplesVisible()) return;
+    if (pickerRestoreFrame || renderedSampleGroup !== selectedSampleGroup || !examplesVisible()) return;
     samplePickerPositions.set(selectedSampleGroup, {
       ...samplePickerPositions.get(selectedSampleGroup), grid: galleryGrid?.scrollTop || 0, sidebar: exampleFolders?.scrollTop || 0,
     });
@@ -3145,7 +3146,7 @@ async function init() {
   galleryGrid?.addEventListener('scroll', rememberPickerScroll, { passive: true });
   exampleFolders?.addEventListener('scroll', rememberPickerScroll, { passive: true });
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    examplesRoot?.addEventListener(event, () => { ++pickerRestoreVersion; restoringPicker = false; }, { passive: true });
+    examplesRoot?.addEventListener(event, cancelSamplePickerRestore, { capture: true, passive: true });
   }
   window.addEventListener('pagehide', () => saveSamplePicker());
   const converterMetadataById = new Map();
@@ -4637,7 +4638,7 @@ async function init() {
 
   examplesRoot?.addEventListener('usd-examples-visibility',event=>{
     if(event.detail){restoreSamplePickerScroll();if(!restoreSamplePickerScroll.tracked){restoreSamplePickerScroll.tracked=true;track('open_gallery');}}
-    else {saveSamplePicker(false);++pickerRestoreVersion;restoringPicker=false;}
+    else {saveSamplePicker(false);cancelSamplePickerRestore();}
   });
   for (const leaf of sampleGroupList.querySelectorAll('.sample-library-leaf')) leaf.prepend(viewerIcon('folder_open'));
   for (const folder of sampleGroupList.querySelectorAll('.sample-library')) {
@@ -4733,6 +4734,7 @@ async function init() {
     // Keep the library open while replacing the viewport scene.
     if (link.classList.contains('gallery-card')) {
       if (galleryGrid.getAttribute('aria-busy')==='true') return;
+      cancelSamplePickerRestore();
       const sourceLink=document.getElementById('examples-source');
       if (!sourceLink.hidden && link.dataset.source) sourceLink.href=link.dataset.source;
       if (galleryGrid) {

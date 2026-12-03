@@ -1,4 +1,4 @@
-import {selectExampleFolder, openAppMenu, openSamples} from './workbench-menus';
+import {selectExampleFolder, openAppMenu, openSamples, stageReady} from './workbench-menus';
 import { expect, test, type Page } from './test';
 import {testAssetLibrary} from '../fixtures/test-asset-library.js';
 
@@ -68,6 +68,50 @@ test('picker restores its category, selected card and scroll after reload and re
   await expect(page.locator('.gallery-card.active')).toHaveAttribute('data-name', 'Shaped spotlight');
   await expect.poll(() => page.locator('#gallery-grid').evaluate(el => el.scrollTop)).toBe(position.grid);
 });
+
+for (const existing of [false, true]) {
+  test(`opening ${existing ? 'another' : 'the first'} scene keeps the clicked example under the pointer`, async ({page}) => {
+    const file = existing ? '&file=/test-fixtures/simready/bauhaus-mobile.usda' : '';
+    await page.goto('/?viewer=three&workspace=studio&render=basic' + file);
+    if (existing) await stageReady(page);
+    await openPicker(page);
+    await selectExampleFolder(page, 'needle');
+    await page.locator('[data-sample-group="needle:SimReady"]').click();
+    const card = page.locator('.gallery-card[data-name="Steam Engine"]');
+    await card.scrollIntoViewIfNeeded();
+    const box = (await card.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.evaluate(({x, y}) => {
+      const grid = document.getElementById('gallery-grid')!;
+      const card = grid.querySelector('[data-name="Steam Engine"]')!;
+      const scroll = grid.scrollTop;
+      const probe = {running:true, scroll, maxScrollChange:0, stayedUnderPointer:true};
+      (window as any).galleryPosition = probe;
+      function record() {
+        probe.maxScrollChange = Math.max(probe.maxScrollChange, Math.abs(grid.scrollTop - scroll));
+        probe.stayedUnderPointer &&= card.contains(document.elementFromPoint(x, y));
+        if (probe.running) requestAnimationFrame(record);
+      }
+      requestAnimationFrame(record);
+    }, {x,y});
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForURL(url => url.searchParams.get('file')?.endsWith('/steam-engine.usda') ?? false);
+    await stageReady(page);
+    await expect(card).toHaveClass(/\bactive\b/);
+    // Include the interval in which the old delayed scroll restore could fire.
+    await page.waitForTimeout(300);
+    const result = await page.evaluate(() => {
+      const probe = (window as any).galleryPosition;
+      probe.running = false;
+      return probe;
+    });
+    expect(result.scroll).toBeGreaterThan(0);
+    expect(result.maxScrollChange).toBeLessThan(2);
+    expect(result.stayedUnderPointer).toBe(true);
+  });
+}
 
 for (const unavailable of [false, true]) {
   test(`picker remains usable with ${unavailable ? 'blocked' : 'invalid'} storage`, async ({ page }) => {
