@@ -7,8 +7,11 @@ import {saveRenderSettings} from './viewer-preferences.js';
 
 const runtimePromises = new Map();
 const modeKey = 'usd-viewer-physics-mode';
+const interactionKey = 'usd-viewer-physics-interaction';
 let preferredMode;
+let interactionPreferences = {};
 try { preferredMode = sessionStorage.getItem(modeKey); } catch {}
+try { interactionPreferences = JSON.parse(sessionStorage.getItem(interactionKey)) || {}; } catch {}
 function rememberMode(mode) {
   preferredMode = mode;
   try {
@@ -98,6 +101,25 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   const joints = document.createElement('input'); joints.type = 'checkbox'; joints.checked = handle.helpers?.joints !== false;
   const jointLabel = document.createElement('label'); jointLabel.append(joints, document.createTextNode('Joints'));
   jointLabel.title = 'Show joint axes and limits.';
+  const dragMode = document.createElement('select');
+  for (const [value, name, title] of [
+    ['ik', 'IK', 'Move the part by posing its joint chain.'],
+    ['fk', 'FK', 'Move the joint that drives the grabbed part.'],
+  ]) {
+    const option = new Option(name, value);
+    option.title = title;
+    dragMode.add(option);
+  }
+  dragMode.value = interactionPreferences.mode === 'fk' ? 'fk' : 'ik';
+  const dragLabel = document.createElement('label');
+  dragLabel.append(document.createTextNode('Drag mode'), dragMode);
+  dragLabel.title = 'Choose inverse or forward kinematics for Interact.';
+  const dragHelpers = document.createElement('input');
+  dragHelpers.type = 'checkbox';
+  dragHelpers.checked = interactionPreferences.dragHelpers === true;
+  const dragHelpersLabel = document.createElement('label');
+  dragHelpersLabel.append(dragHelpers, document.createTextNode('Drag joint helpers'));
+  dragHelpersLabel.title = 'Drag a visible joint helper to move that joint directly.';
   const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset'; reset.disabled = true;
   const sceneSelect = document.createElement('select'); sceneSelect.setAttribute('aria-label', 'Physics scene');
   for (const scene of overview.scenes) {
@@ -106,7 +128,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   }
   if (sceneSelect.options.length > 1) container.append(sceneSelect);
   container.append(interact, play, reset, holdLabel, colliderLabel, status); container.hidden = false;
-  if(hasJoints)container.insertBefore(jointLabel,status);
+  if (hasJoints) status.before(jointLabel, dragLabel, dragHelpersLabel);
   function clearStatus() {
     status.replaceChildren(); status.title = '';
     status.removeAttribute('data-warning'); status.removeAttribute('tabindex'); status.removeAttribute('aria-label');
@@ -266,12 +288,48 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     saveRenderSettings({helpers:{...handle.helpers,guides:handle.includedPurposes.includes('guide')}});
     jointHelpers?.update();
   });
+  function rememberInteraction() {
+    interactionPreferences = {mode:dragMode.value, dragHelpers:dragHelpers.checked};
+    try { sessionStorage.setItem(interactionKey, JSON.stringify(interactionPreferences)); } catch {}
+  }
+  dragMode.addEventListener('change', rememberInteraction);
+  dragHelpers.addEventListener('change', rememberInteraction);
   // The pointer binding reports what is under the pointer and whether a drag is active; the viewer picks the cursor.
   let hoveredPart=null,draggingPart=false;
   function updateCursor(){
     if(draggingPart)canvas.style.cursor='grabbing';
     else if(hoveredPart&&simulation?.isPlaying())canvas.style.cursor='grab';
     else canvas.style.removeProperty('cursor');
+  }
+  const helperCenter = new Vector3();
+  function pickJointHelper(raycaster, controller) {
+    const camera = raycaster.camera;
+    const height = Math.max(canvas.clientHeight, 1);
+    const defaultThreshold = raycaster.params.Line.threshold;
+    let best, bestDistance = Infinity;
+    for (const object of jointHelpers?.objects || []) {
+      const {usdJointPath:jointPath, usdInteractBody:path} = object.userData;
+      if (!object.visible || !controller.canDrag(path, {jointPath})) continue;
+      // Helpers draw over geometry. Use a screen-sized hit area for the same
+      // precision at different zoom levels and in differently scaled stages.
+      let threshold = defaultThreshold;
+      if (camera?.isPerspectiveCamera) {
+        const depth = -helperCenter.setFromMatrixPosition(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+        threshold = 10 * depth * Math.tan(camera.getEffectiveFOV() * Math.PI / 360) / height;
+      } else if (camera?.isOrthographicCamera) {
+        threshold = 5 * (camera.top - camera.bottom) / (camera.zoom * height);
+      }
+      if (!(threshold > 0)) continue;
+      raycaster.params.Line.threshold = threshold;
+      for (const hit of raycaster.intersectObject(object, false)) {
+        const distance = raycaster.ray.distanceSqToPoint(hit.point) / (threshold * threshold);
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        best = {path, point:hit.point, jointPath};
+      }
+    }
+    raycaster.params.Line.threshold = defaultThreshold;
+    return best;
   }
   const dragOptions = {
     controller:() => simulation?.isPlaying() ? simulation : null,
@@ -282,17 +340,23 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
       handle.scene.updateWorldMatrix(true, true);
       raycaster.params.Line.threshold=.012*Math.abs(handle.scene.getWorldScale(rootScale).x)/(snapshot?.metersPerUnit||1);
       raycaster.params.Points.threshold=raycaster.params.Line.threshold;
+      const interaction = simulationMode === 'interaction';
+      if (interaction && dragHelpers.checked) {
+        const hit = pickJointHelper(raycaster, controller);
+        if (hit) return hit;
+      }
       const intersections = raycaster.intersectObject(handle.scene, true);
       for (const intersection of intersections) {
         let helperObject=intersection.object;while(helperObject&&!helperObject.userData.usdJointPath)helperObject=helperObject.parent;
         const helper=helperObject?.userData.usdJointPath;
+        if (interaction && helper) continue;
         let visible=true;for(let parent=intersection.object;parent;parent=parent.parent)if(!parent.visible||parent.userData.usdHelperFor&&!helper){visible=false;break;}
         if(!visible)continue;
         const body = helper?controller.bodies.get(helperObject.userData.usdInteractBody):controller.bodyForObject(intersection.object,intersection.instanceId);
         // An opaque stationary part occludes geometry behind it. Do not grab a
         // hidden drawer by casting through the cabinet's shell.
         if (!body) { if(!helper)return null;continue; }
-        return {path:body.data.path, point:intersection.point};
+        return {path:body.data.path, point:intersection.point, jointOnly:interaction && dragMode.value === 'fk'};
       }
       return null;
     },

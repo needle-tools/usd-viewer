@@ -1,0 +1,83 @@
+#usda 1.0
+(
+    defaultPrim = "CrossSlide"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+# The orange stage moves twice as far as the blue tool in X. Y is independent.
+def Xform "CrossSlide"
+{
+    def Cube "Rail"
+    {
+        double size = 1
+        float3 xformOp:scale = (2.5, 0.10, 0.3)
+        double3 xformOp:translate = (0, -0.22, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.19, 0.24, 0.31)]
+    }
+
+    def Xform "Carriage" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Cube "Block"
+        {
+            double size = 1
+            float3 xformOp:scale = (0.32, 0.16, 0.32)
+            double3 xformOp:translate = (0, -0.09, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.86, 0.35, 0.12)]
+        }
+    }
+
+    def Xform "Lift" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Cube "Block"
+        {
+            double size = 1
+            float3 xformOp:scale = (0.13, 0.5, 0.13)
+            double3 xformOp:translate = (0, 0.15, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.90, 0.73, 0.23)]
+        }
+    }
+
+    def Xform "Tool" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        double3 xformOp:translate = (0, 0.3, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Sphere "Grip"
+        {
+            double radius = 0.11
+            color3f[] primvars:displayColor = [(0.11, 0.63, 0.86)]
+        }
+    }
+
+    def PhysicsPrismaticJoint "Travel"
+    {
+        uniform token physics:axis = "X"
+        rel physics:body1 = </CrossSlide/Carriage>
+        float physics:lowerLimit = -0.8
+        float physics:upperLimit = 0.8
+    }
+
+    def PhysicsPrismaticJoint "Height"
+    {
+        uniform token physics:axis = "Y"
+        rel physics:body0 = </CrossSlide/Carriage>
+        rel physics:body1 = </CrossSlide/Lift>
+        float physics:lowerLimit = -0.15
+        float physics:upperLimit = 0.45
+    }
+
+    def PhysicsPrismaticJoint "Return"
+    {
+        uniform token physics:axis = "X"
+        rel physics:body0 = </CrossSlide/Lift>
+        rel physics:body1 = </CrossSlide/Tool>
+        point3f physics:localPos0 = (0, 0.3, 0)
+        float physics:lowerLimit = -0.4
+        float physics:upperLimit = 0.4
+        custom rel simready:mimicOf = </CrossSlide/Travel>
+        custom float simready:mimicGearing = 0.5
+    }
+}

@@ -1,0 +1,121 @@
+#usda 1.0
+(
+    defaultPrim = "FourBar"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+# Slide the carriage in Z or swing the parallelogram. Its teal beam stays level.
+def Xform "FourBar"
+{
+    def Cube "Rail"
+    {
+        double size = 1
+        float3 xformOp:scale = (1.38, 0.10, 1.48)
+        double3 xformOp:translate = (0, -0.20, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.19, 0.24, 0.31)]
+    }
+
+    def Xform "Carriage" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        def Cube "Beam"
+        {
+            double size = 1
+            float3 xformOp:scale = (1.25, 0.20, 0.3)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.43, 0.52, 0.62)]
+        }
+    }
+
+    def Xform "Left" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        double3 xformOp:translate = (-0.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Cube "Arm"
+        {
+            double size = 1
+            float3 xformOp:scale = (0.11, 0.7, 0.11)
+            double3 xformOp:translate = (0, 0.35, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.88, 0.38, 0.13)]
+        }
+    }
+
+    def Xform "Right" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        double3 xformOp:translate = (0.5, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Cube "Arm"
+        {
+            double size = 1
+            float3 xformOp:scale = (0.11, 0.7, 0.11)
+            double3 xformOp:translate = (0, 0.35, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.88, 0.38, 0.13)]
+        }
+    }
+
+    def Xform "Tool" (prepend apiSchemas = ["PhysicsRigidBodyAPI"])
+    {
+        double3 xformOp:translate = (-0.5, 0.7, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Cube "Beam"
+        {
+            double size = 1
+            float3 xformOp:scale = (1.13, 0.14, 0.18)
+            double3 xformOp:translate = (0.5, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            color3f[] primvars:displayColor = [(0.10, 0.63, 0.62)]
+        }
+    }
+
+    def PhysicsPrismaticJoint "Travel"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body1 = </FourBar/Carriage>
+        float physics:lowerLimit = -0.6
+        float physics:upperLimit = 0.6
+    }
+
+    def PhysicsRevoluteJoint "LeftPivot"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </FourBar/Carriage>
+        rel physics:body1 = </FourBar/Left>
+        point3f physics:localPos0 = (-0.5, 0, 0)
+        float physics:lowerLimit = -60
+        float physics:upperLimit = 60
+    }
+
+    def PhysicsRevoluteJoint "RightPivot"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </FourBar/Carriage>
+        rel physics:body1 = </FourBar/Right>
+        point3f physics:localPos0 = (0.5, 0, 0)
+        float physics:lowerLimit = -60
+        float physics:upperLimit = 60
+    }
+
+    def PhysicsRevoluteJoint "LeftBeam"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </FourBar/Left>
+        rel physics:body1 = </FourBar/Tool>
+        point3f physics:localPos0 = (0, 0.7, 0)
+        float physics:lowerLimit = -60
+        float physics:upperLimit = 60
+    }
+
+    def PhysicsRevoluteJoint "RightBeam"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </FourBar/Right>
+        rel physics:body1 = </FourBar/Tool>
+        point3f physics:localPos0 = (0, 0.7, 0)
+        point3f physics:localPos1 = (1, 0, 0)
+        float physics:lowerLimit = -60
+        float physics:upperLimit = 60
+    }
+}
