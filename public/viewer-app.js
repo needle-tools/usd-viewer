@@ -6,6 +6,7 @@ import {createPathTracingTextureSources, createViewerTextureCompressor, supports
 import {museumProject, viewerUsdReady, startupSimreadyReady, assetDownloads, startupPackageAbort, takeStartupPackage} from './viewer-startup.js';
 import {viewerToneMapping,mountDisplayControl,renderWithCameraExposure} from './viewer-display.js';
 import {counterToneMapBackdrop} from './viewer-backdrop.js';
+import {getVisibleBounds} from './usd/viewer/selectionBounds.js';
 import {
   Vector3,
   AnimationMixer,
@@ -824,7 +825,6 @@ const requestedBackground = params.get('background');
 let backgroundChoice = ['dark', 'light'].includes(requestedBackground) ? requestedBackground : 'theme';
 const backdropColor = new Color();
 const backdropState = new WeakMap();
-const DEFAULT_CAMERA_FIT_OFFSET = 1.5;
 var currentRootFileName = undefined;
 var timeout = 40;
 var endTimeCode = 1;
@@ -2035,7 +2035,7 @@ async function ensureNeedleEngineLoader() {
     needleEngineElement.addEventListener("dragover", dragOverHandler);
     (window.usdWorkbench?.viewport || document.body).appendChild(needleEngineElement);
   }
-  needleEngineElement.setAttribute("auto-fit", reloadView ? "false" : "true");
+  needleEngineElement.setAttribute("auto-fit", "false");
   return needleEngineElement;
 }
 
@@ -2092,40 +2092,28 @@ async function waitForNeedleHydraReady(handle, timeoutMs = 15000) {
   }
 }
 
-function fitNeedleCamera(context) {
-  let fitted = false;
-  context?.scene?.traverse(object => {
-    if (fitted) return;
-    for (const component of object.userData?.components || []) {
-      if (typeof component.fitCamera === 'function' && component.controls?.object === context.mainCamera) {
-        // Immediate: a later fit by the user (F, selection) must not be overridden by an animation.
-        component.fitCamera({ immediate: true });
-        fitted = true;
-        return;
-      }
-    }
-  });
-}
-
-// Bounds of the geometry that is currently shown, or null when nothing is.
-function visibleSceneBounds(scene) {
-  const bounds = new Box3();
-  const part = new Box3();
-  scene?.updateMatrixWorld?.();
-  scene?.traverseVisible?.(object => {
-    const geometry = object.geometry;
-    if (!geometry || !(object.isMesh || object.isPoints || object.isLine)) return;
-    if (!geometry.boundingBox) geometry.computeBoundingBox?.();
-    if (!geometry.boundingBox || geometry.boundingBox.isEmpty()) return;
-    bounds.union(part.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));
-  });
-  return bounds.isEmpty() ? null : bounds;
-}
-
 function sameBounds(a, b) {
-  if (!a || !b) return a === b;
+  if (a.isEmpty() || b.isEmpty()) return a.isEmpty() && b.isEmpty();
   const tolerance = 1e-3 * Math.max(a.min.distanceTo(a.max), b.min.distanceTo(b.max), 1e-6);
   return a.min.distanceTo(b.min) <= tolerance && a.max.distanceTo(b.max) <= tolerance;
+}
+
+async function frameOpeningStage(handle, generation) {
+  const framing = {instant:true, openingDirection:cameraFitOffset()};
+  const result = await viewportInteraction?.focus(framing);
+  if (waitForMaterials || generation !== loadGeneration) return;
+  const context = window.needleEngineContext;
+  if (!context && result) return;
+  // Pending materials can still make hidden geometry visible after the first fit.
+  const camera = context?.mainCamera || window.camera;
+  const loadedView = camera.matrixWorld.clone();
+  const loadedBounds = result ? new Box3(new Vector3(...result.bounds.min), new Vector3(...result.bounds.max)) : new Box3();
+  void handle.materialsReady?.().then(async () => {
+    if (generation !== loadGeneration || window.usdRenderCamera) return;
+    camera.updateMatrixWorld();
+    const unchanged = camera.matrixWorld.elements.every((value, index) => Math.abs(value - loadedView.elements[index]) < 1e-6);
+    if (unchanged && !sameBounds(loadedBounds, getVisibleBounds(handle.scene))) await viewportInteraction?.focus(framing);
+  }).catch(error => console.warn('USD materials finished with errors', error));
 }
 
 async function loadNeedleEngineFile(filename, path, filesForHydra, generation) {
@@ -2171,26 +2159,7 @@ async function loadNeedleEngineFile(filename, path, filesForHydra, generation) {
     context.scene?.traverse(object => { if (object.userData?.usdTypeName === 'DomeLight') hasDome = true; });
     if (!hasDome && context.scene) context.scene.environment = null;
   }
-  if (waitForMaterials) {
-    await handle.materialsReady?.();
-  } else if (!reloadView) {
-    // Needle Engine fits the camera when the file finishes loading. Meshes whose
-    // materials are still compiling (MaterialX) are hidden then, so that fit can
-    // find nothing. Fit again once they show, unless the view has changed since
-    // or the shown content is the same as at load.
-    const camera = context?.mainCamera;
-    camera?.updateMatrixWorld();
-    const loadedView = camera?.matrixWorld.clone();
-    const loadedBounds = visibleSceneBounds(context?.scene);
-    void handle.materialsReady?.().then(() => {
-      if (generation !== loadGeneration || !camera || !loadedView) return;
-      camera.updateMatrixWorld();
-      const unchanged = camera.matrixWorld.elements.every((value, index) => Math.abs(value - loadedView.elements[index]) < 1e-6);
-      if (unchanged && !sameBounds(loadedBounds, visibleSceneBounds(context.scene))) fitNeedleCamera(context);
-    }, err => {
-      console.warn("Needle Engine USD materials finished with errors", err);
-    });
-  }
+  if (waitForMaterials) await handle.materialsReady?.();
   if (generation !== loadGeneration) {
     await handle.dispose?.();
     return null;
@@ -2270,7 +2239,6 @@ async function loadNativeGltfFile(filename, path) {
       nativeGltfRoot = asset.scene || asset;
       nativeGltfRootOwnedByNeedle = true;
       window.needleEngineContext = context;
-      if (reloadView) restoreOrbit(reloadView, context);
       window.usdHydra = undefined;
       window.driver = undefined;
       window.usdStage = undefined;
@@ -2292,8 +2260,6 @@ async function loadNativeGltfFile(filename, path) {
       for (const clip of gltf.animations || []) {
         nativeGltfMixers[0]?.clipAction(clip).play();
       }
-      if (reloadView) restoreOrbit(reloadView);
-      else fitCameraToSelection(window.camera, window._controls, [nativeGltfRoot]);
       const environment = await loadHostEnvironment(window.renderer);
       if (generation !== loadGeneration) return;
       window.scene.environment = environment;
@@ -2312,6 +2278,9 @@ async function loadNativeGltfFile(filename, path) {
       window.renderInterface = undefined;
     }
 
+    if (generation !== loadGeneration) return;
+    if (reloadView) restoreOrbit(reloadView, window.needleEngineContext);
+    else await viewportInteraction?.focus({instant:true, openingDirection:cameraFitOffset()});
     if (generation !== loadGeneration) return;
     ready = true;
     setAssetDownload(nativeGltfRoot||window.usdRoot,generation,['gltf']);
@@ -2554,16 +2523,16 @@ async function loadUsdFile(directory, filename, path, isRootFile = true, filesFo
     }
 
     let physicsOverview;
-    const addedGuides = !sessionPurpose && !isSimreadySource(path)
-      && await prepareViewportGuides(handle, !activeCatalogAsset?.includedPurposes, async () => {
+    if (!sessionPurpose && !isSimreadySource(path)) {
+      await prepareViewportGuides(handle, !activeCatalogAsset?.includedPurposes, async () => {
         if (handle.driver?.GetPhysicsSceneJson) physicsOverview = await inspectUsdPhysics(handle);
         return generation === loadGeneration && currentHydraHandle === handle && !physicsOverview?.dynamic;
       });
+    }
     if (generation !== loadGeneration || currentHydraHandle !== handle) return;
     if (reloadView) restoreOrbit(reloadView, needleContext);
-    else if (viewerMode === VIEWER_MODE_THREE) {
-      fitCameraToSelection(window.camera, window._controls, [window.usdRoot]);
-    } else if (addedGuides) fitNeedleCamera(needleContext);
+    else await frameOpeningStage(handle, generation);
+    if (generation !== loadGeneration || currentHydraHandle !== handle) return;
     if (!diagnosticsMode()) {
       console.log("Loading done. Scene: ", window.usdRoot);
     }
@@ -2836,102 +2805,6 @@ async function loadApiExample(asset, prepared) {
   }
 }
 
-// from https://discourse.threejs.org/t/camera-zoom-to-fit-object/936/24
-function fitCameraToSelection(camera, controls, selection, fitOffset = DEFAULT_CAMERA_FIT_OFFSET) {
-  const size = new Vector3();
-  const center = new Vector3();
-  const box = new Box3();
-  
-  box.makeEmpty();
-  for(const object of selection) {
-    object.updateWorldMatrix?.(true, true);
-    object.traverse?.(entry => {
-      if (entry.userData?.usdExcludeFromBounds) return;
-      if (typeof entry.getBoundingBox === "function") {
-        const entryBounds = entry.getBoundingBox();
-        if (entryBounds && !entryBounds.isEmpty()) {
-          box.union(entryBounds.clone().applyMatrix4(entry.matrixWorld));
-        }
-        return;
-      }
-      if (entry.isInstancedMesh) {
-        entry.computeBoundingBox?.();
-        if (entry.boundingBox && !entry.boundingBox.isEmpty()) {
-          box.union(entry.boundingBox.clone().applyMatrix4(entry.matrixWorld));
-        }
-        return;
-      }
-      const geometry = entry.geometry;
-      if (!geometry) return;
-      geometry.computeBoundingBox?.();
-      if (geometry.boundingBox && !geometry.boundingBox.isEmpty()) {
-        box.union(geometry.boundingBox.clone().applyMatrix4(entry.matrixWorld));
-      }
-    });
-  }
-
-  box.getSize(size);
-  box.getCenter(center );
-
-  if (Number.isNaN(size.x) || Number.isNaN(size.y) || Number.isNaN(size.z) || 
-      Number.isNaN(center.x) || Number.isNaN(center.y) || Number.isNaN(center.z)) {
-    console.debug("Fit Camera skipped: NaN bounds, some objects may not have any mesh data.", selection, size);
-    if (controls) 
-      controls.update(0);
-    return;
-  }
-
-  if (!controls) {
-    console.warn("No camera controls object found, something went wrong.");
-    return;
-  }
-
-  const maxSize = Math.max(size.x, size.y, size.z);
-  const fitHeightDistance = maxSize / (2 * Math.atan(Math.PI * camera.fov / 360));
-  const fitWidthDistance = fitHeightDistance / camera.aspect;
-  const distance = fitOffset * Math.max(fitHeightDistance, fitWidthDistance);
-
-  if (distance == 0) {
-    console.debug("Fit Camera skipped: zero bounds, some objects may not have any mesh data.");
-    return;
-  }
-
-  const direction = cameraFitOffset()
-    .multiplyScalar(-1)
-    .normalize()
-    .multiplyScalar(distance);
-
-  controls.maxDistance = distance * 10;
-  controls.target.copy(center);
-
-  camera.near = distance / 100;
-  camera.far = distance * 100;
-
-  camera.updateProjectionMatrix();
-
-  camera.position.copy(controls.target).sub(direction);
-  controls.update(0);
-
-  if (!diagnosticsMode()) {
-    console.log("Fitting camera to selection", {
-      size,
-      center,
-      maxSize,
-      distance,
-      near: camera.near,
-      far: camera.far,
-    });
-  }
-  else {
-    console.log("Fitting camera to selection", {
-      maxSize,
-      distance,
-      near: camera.near,
-      far: camera.far,
-      selectionCount: Array.isArray(selection) ? selection.length : undefined,
-    });
-  }
-}
 
 async function init() {
   document.getElementById('spark-texture-credit')?.toggleAttribute('hidden', !window.__usdViewerBuild?.sparkTextures);
@@ -3040,12 +2913,19 @@ async function init() {
   const { createViewportInteraction } = await import('./viewer-interaction.js');
   viewportInteraction = window.usdViewportInteraction = createViewportInteraction({
     viewport: window.usdWorkbench?.viewport || renderer.domElement,
-    getState: () => currentHydraHandle ? {
+    getState: () => currentHydraHandle || nativeGltfRoot ? {
       handle: currentHydraHandle, stage: window.usdStage,
       scene: window.needleEngineContext?.scene || window.scene,
+      frameRoot: currentHydraHandle?.scene || nativeGltfRoot,
       camera: window.needleEngineContext?.mainCamera || window.usdViewportCamera || window.usdRenderCamera || window.camera,
       useFreeCamera: () => suiteControls?.useFreeCamera(),
       getControls: () => engineOrbit(window.needleEngineContext)?.controls || window._controls,
+      onFrameTarget: target => {
+        const orbit = engineOrbit(window.needleEngineContext);
+        orbit?.stopCameraLerp();
+        orbit?.stopLookTargetLerp();
+        orbit?.setLookTargetPosition(target, true);
+      },
     } : null,
     onSelect: (item, options) => window.usdStagePanel?.selectPrim(item || '', options),
   });

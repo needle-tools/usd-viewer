@@ -5,24 +5,31 @@ import {getSelectionBounds} from './usd/viewer/selectionBounds.js';
 export function createViewportFraming({viewport,getState,getSelection}) {
   let animation,restoreControls,epoch=0,disposed=false;
   function cancel() { epoch++;cancelAnimationFrame(animation); animation=undefined; restoreControls?.(); restoreControls=undefined; }
-  async function focus({instant=false}={}) {
+  async function focus({instant=false, openingDirection}={}) {
     cancel();
     const request=epoch;
     let state=getState(); if(!state?.scene || !state.camera)return;
-    const {scene}=state;scene.updateMatrixWorld(true);
-    const bounds=items=>getSelectionBounds(state.handle,items,scene);
-    const items=getSelection(),selection=Array.isArray(items)?items:items?[{path:items}]:[];
-    let box=await bounds(selection);if(box.isEmpty())box=await bounds([]);
-    if(box.isEmpty() || disposed || request!==epoch || getState()?.handle!==state.handle)return;
-    const current=state.camera,origin=current.getWorldPosition(new Vector3()),direction=current.getWorldDirection(new Vector3()).negate();
+    const root=state.frameRoot || state.scene;
+    const bounds=items=>getSelectionBounds(state.handle,items,root);
+    const items=openingDirection || !state.handle ? [] : getSelection();
+    const selection=Array.isArray(items)?items:items?[{path:items}]:[];
+    let box=await bounds(selection);if(selection.length && box.isEmpty())box=await bounds([]);
+    const active=getState();
+    if(box.isEmpty() || disposed || request!==epoch || (active?.frameRoot || active?.scene)!==root)return;
+    const current=state.camera,origin=current.getWorldPosition(new Vector3());
+    const direction=openingDirection?.clone().normalize() || current.getWorldDirection(new Vector3()).negate();
     // Authored cameras remain unchanged. Framing returns to the free orbit view.
     if(state.useFreeCamera){state.useFreeCamera();state=getState();}
     const camera=state.camera,controls=state.getControls?.();if(!camera || !controls)return;
     const damping=controls.enableDamping;controls.enableDamping=false;controls.update(0);controls.enableDamping=damping;
     const enabled=controls.enabled;controls.enabled=false;restoreControls=()=>{controls.enabled=enabled;};
-    const target=box.getCenter(new Vector3()),right=new Vector3(1,0,0).applyQuaternion(current.getWorldQuaternion(current.quaternion.clone()));
+    const target=box.getCenter(new Vector3());
+    const right=openingDirection
+      ? new Vector3().crossVectors(camera.up,direction).normalize()
+      : new Vector3(1,0,0).applyQuaternion(current.getWorldQuaternion(current.quaternion.clone()));
+    if (!right.lengthSq()) right.set(1,0,0);
     const up=new Vector3().crossVectors(direction,right).normalize();
-    const rect=viewport.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
+    const rect=viewport.getBoundingClientRect(),aspect=Math.max(1,rect.width)/Math.max(1,rect.height);
     if(camera.isPerspectiveCamera)camera.aspect=aspect;
     const tan=Math.tan((camera.getEffectiveFOV?.()||50)*Math.PI/360),size=box.getSize(new Vector3()).length();
     let distance=Math.max(size*.01,1e-6),height=1e-6;
@@ -33,7 +40,7 @@ export function createViewportFraming({viewport,getState,getSelection}) {
     }
     if(camera.isOrthographicCamera)distance=Math.max(origin.distanceTo(target),size*2);
     // A previous load or an earlier animation pose can have a much smaller orbit limit.
-    controls.maxDistance = Math.max(controls.maxDistance, distance);
+    controls.maxDistance = openingDirection ? distance * 10 : Math.max(controls.maxDistance, distance);
     const destination=target.clone().addScaledVector(direction,distance),startTarget=origin.clone().addScaledVector(direction,-Math.max(origin.distanceTo(controls.target),size*.01)),startZoom=camera.zoom;
     const endZoom=camera.isOrthographicCamera?(camera.top-camera.bottom)/height:camera.zoom;
     const duration=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:280,start=performance.now();
@@ -41,9 +48,14 @@ export function createViewportFraming({viewport,getState,getSelection}) {
       const t=duration?Math.min(1,(now-start)/duration):1,e=t*t*t*(t*(t*6-15)+10);
       const position=origin.clone().lerp(destination,e);camera.position.copy(camera.parent?camera.parent.worldToLocal(position):position);
       controls.target.copy(startTarget).lerp(target,e);camera.zoom=startZoom+(endZoom-startZoom)*e;
-      camera.near=Math.min(camera.near,Math.max(distance*.001,1e-6));camera.far=Math.max(camera.far,distance+size*4);
+      const near=Math.max(distance*.001,1e-6);
+      camera.near=openingDirection?near:Math.min(camera.near,near);
+      camera.far=openingDirection?Math.max(distance*100,near*2):Math.max(camera.far,distance+size*4);
       camera.lookAt(controls.target);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);controls.update(0);
-      if(t<1)animation=requestAnimationFrame(tick);else cancel();
+      if(t<1)animation=requestAnimationFrame(tick);else {
+        state.onFrameTarget?.(controls.target);
+        cancel();
+      }
     }
     if(instant)tick(start);else animation=requestAnimationFrame(tick);
     return {bounds:{min:box.min.toArray(),max:box.max.toArray()},distance};

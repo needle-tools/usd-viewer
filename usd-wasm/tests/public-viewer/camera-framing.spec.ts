@@ -35,6 +35,52 @@ def Xform "World" {
 }
 `;
 
+for (const viewer of ['three', 'needle']) test(`${viewer}: opening frame and F fit the same visible instance`, async ({page}) => {
+  const asset = '/small-instance.usda';
+  await page.route(url => url.pathname === asset, route => route.fulfill({contentType:'text/plain', body:`#usda 1.0
+(
+    defaultPrim = "World"
+    upAxis = "Y"
+    metersPerUnit = 1
+)
+def Xform "World" {
+    def PointInstancer "Instancer" {
+        point3f[] positions = [(3, 0, 0)]
+        float3[] scales = [(0.01, 0.01, 0.01)]
+        int[] protoIndices = [0]
+        rel prototypes = </World/Instancer/Prototype>
+        def Cube "Prototype" {
+            double size = 100
+        }
+    }
+}
+`}));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(`/?viewer=${viewer}&render=basic&file=${asset}`);
+  await stageReady(page);
+  const frame = () => page.evaluate(() => {
+    const w = window as any;
+    const camera = w.needleEngineContext?.mainCamera || w.camera;
+    return {direction:camera.getWorldDirection(camera.position.clone()).toArray(), position:camera.getWorldPosition(camera.position.clone()).toArray()};
+  });
+  const initial = await frame();
+  expect(initial.position[0]).toBeCloseTo(3);
+  expect(initial.position[2]).toBeGreaterThan(1);
+  expect(initial.position[2]).toBeLessThan(8);
+  // Measure the destination of the keyboard action after moving the camera back.
+  await page.evaluate(() => {
+    const w = window as any;
+    const camera = w.needleEngineContext?.mainCamera || w.camera;
+    camera.position.addScaledVector(camera.getWorldDirection(camera.position.clone()), -.05);
+    camera.updateMatrixWorld(true);
+  });
+  await page.keyboard.press('f');
+  await expect.poll(async () => (await frame()).position[2]).toBeCloseTo(initial.position[2], 4);
+  const refocused = await frame();
+  for (const [index, coordinate] of initial.position.entries()) expect(refocused.position[index]).toBeCloseTo(coordinate, 4);
+  for (const [index, component] of initial.direction.entries()) expect(refocused.direction[index]).toBeCloseTo(component, 4);
+});
+
 for (const viewer of ['three', 'needle']) {
   test(`${viewer} fits the authored filmback and shares camera selection with Properties`, async ({page}) => {
     const errors: string[] = [];

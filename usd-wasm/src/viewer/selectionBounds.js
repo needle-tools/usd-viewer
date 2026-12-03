@@ -1,6 +1,30 @@
 import {Box3, Matrix4, Vector3} from 'three';
 import {pathContains} from './selection.js';
 
+function includeObject(box, object, worldBox) {
+  const custom = object.getBoundingBox?.();
+  if (custom) {
+    if (!custom.isEmpty()) box.union(worldBox.copy(custom).applyMatrix4(object.matrixWorld));
+    return;
+  }
+  const source = object.boundingBox !== undefined ? object : object.geometry;
+  if (source && !source.boundingBox) source.computeBoundingBox?.();
+  if (source?.boundingBox && !source.boundingBox.isEmpty()) {
+    box.union(worldBox.copy(source.boundingBox).applyMatrix4(object.matrixWorld));
+  }
+}
+
+export function getVisibleBounds(root) {
+  const box = new Box3(), worldBox = new Box3();
+  root.updateWorldMatrix(true, true);
+  root.traverseVisible(object => {
+    if (!object.userData.usdHelperFor && !object.userData.usdExcludeFromBounds) {
+      includeObject(box, object, worldBox);
+    }
+  });
+  return box;
+}
+
 async function subsetBounds(handle, items) {
   const result = new Map();
   if (!items.length || !handle.readStage) return result;
@@ -48,7 +72,8 @@ async function subsetBounds(handle, items) {
  * current render objects, including interaction poses rather than rest poses.
  */
 export async function getSelectionBounds(handle, items = [], root = handle.scene) {
-  const box = new Box3(), subsets = await subsetBounds(handle, items), objects = [];
+  if (!items.length) return getVisibleBounds(root);
+  const box = new Box3(), worldBox = new Box3(), subsets = await subsetBounds(handle, items), objects = [];
   root.updateWorldMatrix(true, true);
   root.traverseVisible(object => {
     if ((object.geometry || typeof object.getBoundingBox === 'function') && !object.userData.usdHelperFor && !object.userData.usdExcludeFromBounds) objects.push(object);
@@ -56,19 +81,13 @@ export async function getSelectionBounds(handle, items = [], root = handle.scene
   for (const object of objects) {
     let prim = object; while (prim && !prim.userData.usdPath) prim = prim.parent;
     const path = prim?.userData.usdPath; if (!path) continue;
-    if (!items.length) {
-      const custom = object.getBoundingBox?.();
-      if (custom && !custom.isEmpty()) box.union(custom.clone().applyMatrix4(object.matrixWorld));
-      else box.expandByObject(object);
-      continue;
-    }
     for (const item of items) {
       const subset = subsets.get(item), target = subset ? {...item, path: subset.path} : item;
       let indices;
       if (object.isInstancedMesh) indices = await handle.resolveSelection?.(path, object.count, [target]);
       else if (!target.instances?.length && pathContains(target.path, path)) indices = [null];
       if (!indices?.length) continue;
-      if (!subset && !object.isInstancedMesh) { box.expandByObject(object); continue; }
+      if (!subset && !object.isInstancedMesh) { includeObject(box, object, worldBox); continue; }
       let local = subset?.box;
       if (!local) {
         const custom = object.getBoundingBox?.();
