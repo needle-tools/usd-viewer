@@ -6,6 +6,22 @@ export const fixtureBasePath = "/test-fixtures/";
 export const testAssetLibrary = [
   ...apiExampleAssets,
   ...coverageAssetLibrary,
+  ...[
+    ['coupled-cross-slide', 'Coupled Cross-slide'],
+    ['inspection-arm', 'Inspection Arm'],
+    ['open-differential', 'Open Differential'],
+    ['reduction-gearbox', 'Reduction Gearbox'],
+    ['scissor-lift', 'Scissor Lift'],
+    ['sliding-four-bar', 'Sliding Four-bar'],
+    ['spherical-gantry', 'Spherical Gantry'],
+    ['steam-engine', 'Steam Engine'],
+  ].map(([name, label]) => ({
+    group: 'SimReady',
+    label,
+    root: `simready/${name}.usda`,
+    files: [`simready/${name}.usda`],
+    thumbnail: `thumbnails/simready-${name}.png`,
+  })),
   { group: "Composition", label: "Payload Root", root: "payloads/payload_root.usda", files: ["payloads/payload_root.usda", "payloads/payload_payload.usda"] },
   { group: "Composition", label: "Nested Variants", root: "variants/nested_variants.usda", files: ["variants/nested_variants.usda"] },
   { group: "Composition", label: "Binding Override Variants", root: "variants/material_binding_overrides.usda", files: ["variants/material_binding_overrides.usda"] },

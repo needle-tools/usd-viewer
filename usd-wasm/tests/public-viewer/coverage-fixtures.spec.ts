@@ -15,7 +15,7 @@ test('Needle USD Test Assets lists the local fixture groups', async ({ page }) =
     await expect(page.locator('#gallery-grid .gallery-card').first()).toBeVisible();
     await expect(page.locator('[data-sample-group="needle"] > span')).toHaveText('Needle USD Test Assets');
     await expect(page.locator('[data-library="usd-assets"], [data-library="simready"]')).toHaveCount(0);
-    for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs']) {
+    for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs', 'SimReady']) {
         const expected = testAssetLibrary.filter(asset => asset.group === group).map(asset => asset.label).sort();
         expect(expected.length).toBeGreaterThan(0);
         const item = page.locator(`#needle-group-tree [data-sample-group="needle:${encodeURIComponent(group)}"]`);
@@ -24,6 +24,28 @@ test('Needle USD Test Assets lists the local fixture groups', async ({ page }) =
         const cards = page.locator('#gallery-grid .gallery-card');
         await expect.poll(() => cards.evaluateAll(nodes => nodes.map(node => (node as HTMLElement).dataset.name).sort())).toEqual(expected);
     }
+});
+
+test('a SimReady example opens from its gallery card and supports interaction', async ({page}) => {
+    await page.goto('/?viewer=three&render=basic');
+    await openSamples(page);
+    await selectExampleFolder(page, 'needle');
+    await page.locator('#needle-group-tree [data-sample-group="needle:SimReady"]').click();
+    const steamEngine = page.locator('#gallery-grid [data-name="Steam Engine"]');
+    await steamEngine.scrollIntoViewIfNeeded();
+    await expect.poll(() => steamEngine.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await steamEngine.click();
+    await stageReady(page);
+    await page.evaluate(() => (window as any).usdWorkbench.openPanel('simulation'));
+    const interact = page.locator('#usd-physics-controls').getByRole('button', {name:'Interact', exact:true});
+    await interact.click();
+    await expect(interact).toHaveAttribute('aria-pressed', 'true');
+    const state = await page.evaluate(() => {
+        const mechanism = (window as any).usdPhysics.simulation;
+        const advanced = mechanism.setJointValue('/SteamEngine/Joints/Crank', 40);
+        return {advanced, unsupported:mechanism.unsupported};
+    });
+    expect(state).toEqual({advanced:true, unsupported:[]});
 });
 
 test('lighting variants change the authored light rig without a host environment', async ({ page }) => {

@@ -1,0 +1,180 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            string category = "mechanism fixture"
+        }
+    }
+    defaultPrim = "Gantry"
+    doc = "Move the trolley and hoist, then pose the pendant on its ball joint. The X rail is authored in reverse and the stage uses centimetres."
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "Gantry"
+{
+    def Scope "Joints"
+    {
+        def PhysicsPrismaticJoint "Rail"
+        {
+            uniform token physics:axis = "X"
+            rel physics:body0 = </Gantry/Trolley>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 136, 0)
+            float physics:lowerLimit = -74
+            float physics:upperLimit = 74
+        }
+
+        def PhysicsPrismaticJoint "Lift"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Gantry/Trolley>
+            rel physics:body1 = </Gantry/Hoist>
+            point3f physics:localPos0 = (0, -44, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -26
+            float physics:upperLimit = 24
+        }
+
+        def PhysicsSphericalJoint "Swivel"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </Gantry/Hoist>
+            rel physics:body1 = </Gantry/Pendant>
+            float physics:coneAngle0Limit = 32
+            float physics:coneAngle1Limit = 32
+            point3f physics:localPos0 = (0, -28, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+        }
+    }
+
+    def Xform "Trolley" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 136, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "DriveHousing"
+        {
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double size = 1
+            float3 xformOp:scale = (30, 23, 49)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+        }
+    }
+
+    def Xform "Hoist" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 92, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Rod"
+        {
+            uniform token axis = "Z"
+            double height = 69
+            color3f[] primvars:displayColor = [(0.29, 0.41, 0.47)]
+            double radius = 4.3999999999999995
+            quatf xformOp:orient = (0.70710677, 0.70710677, 0, -0)
+            double3 xformOp:translate = (0, 6.499999999999997, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "Coupler"
+        {
+            uniform token axis = "Y"
+            double height = 11.799999999999999
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 9.5
+            double3 xformOp:translate = (0, -28.000000000000004, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "Pendant" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 64, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "PendantBody"
+        {
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double size = 1
+            float3 xformOp:scale = (17.7, 37, 17)
+            double3 xformOp:translate = (0, -18, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "SwivelMarker"
+        {
+            uniform token axis = "X"
+            double height = 3.8
+            color3f[] primvars:displayColor = [(0.9, 0.86, 0.65)]
+            double radius = 7.7
+            double3 xformOp:translate = (8.5, -25, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Cube "Plinth"
+    {
+        color3f[] primvars:displayColor = [(0.094, 0.14, 0.27)]
+        double size = 1
+        float3 xformOp:scale = (245, 17, 96)
+        double3 xformOp:translate = (0, -9, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Tower0"
+    {
+        color3f[] primvars:displayColor = [(0.8, 0.24, 0.18)]
+        double size = 1
+        float3 xformOp:scale = (14.5, 132, 29)
+        double3 xformOp:translate = (-103, 66, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Tower1"
+    {
+        color3f[] primvars:displayColor = [(0.8, 0.24, 0.18)]
+        double size = 1
+        float3 xformOp:scale = (14.5, 132, 29)
+        double3 xformOp:translate = (103, 66, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "Header"
+    {
+        color3f[] primvars:displayColor = [(0.8, 0.24, 0.18)]
+        double size = 1
+        float3 xformOp:scale = (221, 17, 31)
+        double3 xformOp:translate = (0, 137, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "TrolleyRail0"
+    {
+        uniform token axis = "Z"
+        double height = 208
+        color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+        double radius = 2.9000000000000004
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (0, 128, -19.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+
+    def Cylinder "TrolleyRail1"
+    {
+        uniform token axis = "Z"
+        double height = 208
+        color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+        double radius = 2.9000000000000004
+        quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+        double3 xformOp:translate = (0, 128, 19.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+    }
+}

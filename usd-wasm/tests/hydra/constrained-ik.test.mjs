@@ -9,7 +9,7 @@ import {readUsdPhysics} from '../../src/physics/readPhysics.js';
 
 async function open(name) {
     const USD = await getUsdModule({print() {}, printErr() {}});
-    const buffer = await readFile(new URL(`../fixtures/physics/${name}.usda`, import.meta.url));
+    const buffer = await readFile(new URL(`../fixtures/simready/${name}.usda`, import.meta.url));
     return createThreeHydra({USD, scene:new Group(), url:`${name}.usda`, buffer});
 }
 

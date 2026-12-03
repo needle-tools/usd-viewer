@@ -1,0 +1,347 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary SimReady_Metadata = {
+            string category = "mechanism fixture"
+        }
+    }
+    defaultPrim = "InspectionArm"
+    doc = "A seven-joint inspection arm with a telescoping wrist and a fixed camera head. Drag the head around the reach boundary."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "InspectionArm"
+{
+    def Scope "Joints"
+    {
+        def PhysicsRevoluteJoint "BaseYaw"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body1 = </InspectionArm/Turret>
+            point3f physics:localPos0 = (0, 0.18, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsRevoluteJoint "ShoulderPitch"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </InspectionArm/Turret>
+            rel physics:body1 = </InspectionArm/Shoulder>
+            point3f physics:localPos0 = (0, 0.25, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsRevoluteJoint "ElbowPitch"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </InspectionArm/Shoulder>
+            rel physics:body1 = </InspectionArm/Elbow>
+            point3f physics:localPos0 = (0.34, 0.45, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsRevoluteJoint "ForearmRoll"
+        {
+            uniform token physics:axis = "X"
+            rel physics:body0 = </InspectionArm/Elbow>
+            rel physics:body1 = </InspectionArm/Forearm>
+            point3f physics:localPos0 = (0.35, 0.25, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsPrismaticJoint "Extension"
+        {
+            uniform token physics:axis = "X"
+            rel physics:body0 = </InspectionArm/Forearm>
+            rel physics:body1 = </InspectionArm/WristExtension>
+            point3f physics:localPos0 = (0.31, -0.11, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -0.1
+            float physics:upperLimit = 0.38
+        }
+
+        def PhysicsRevoluteJoint "ToolRoll"
+        {
+            uniform token physics:axis = "X"
+            rel physics:body0 = </InspectionArm/WristExtension>
+            rel physics:body1 = </InspectionArm/WristRoll>
+            point3f physics:localPos0 = (0.29, -0.15, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsRevoluteJoint "ToolPitch"
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </InspectionArm/WristRoll>
+            rel physics:body1 = </InspectionArm/WristPitch>
+            point3f physics:localPos0 = (0.25, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            float physics:lowerLimit = -145
+            float physics:upperLimit = 145
+        }
+
+        def PhysicsFixedJoint "CameraMount"
+        {
+            rel physics:body0 = </InspectionArm/WristPitch>
+            rel physics:body1 = </InspectionArm/CameraHead>
+            point3f physics:localPos0 = (0.21, -0.11, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+        }
+    }
+
+    def Xform "Turret" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 0.18, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.25
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.074
+            quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+            double3 xformOp:translate = (0, 0.125, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "Y"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.125
+        }
+    }
+
+    def Xform "Shoulder" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 0.43, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.564003546088143
+            color3f[] primvars:displayColor = [(0.11, 0.56, 0.57)]
+            double radius = 0.074
+            quatf xformOp:orient = (0.70710677, -0.5641774, 0.42626736, 0)
+            double3 xformOp:translate = (0.17, 0.225, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "Z"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.125
+        }
+    }
+
+    def Xform "Elbow" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.34, 0.88, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.4301162633521312
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.074
+            quatf xformOp:orient = (0.70710677, -0.41099748, 0.5753965, 0)
+            double3 xformOp:translate = (0.17499999999999996, 0.12499999999999994, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "Z"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.125
+        }
+    }
+
+    def Xform "Forearm" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0.69, 1.13, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.3289376840679705
+            color3f[] primvars:displayColor = [(0.11, 0.56, 0.57)]
+            double radius = 0.049
+            quatf xformOp:orient = (0.70710677, 0.23646347, 0.66639704, -0)
+            double3 xformOp:translate = (0.15500000000000003, -0.05499999999999994, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "X"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.087
+        }
+    }
+
+    def Xform "WristExtension" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (1, 1.02, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.3264965543462902
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.049
+            quatf xformOp:orient = (0.70710677, 0.32486105, 0.6280647, -0)
+            double3 xformOp:translate = (0.14500000000000002, -0.07500000000000001, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "X"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.087
+        }
+    }
+
+    def Xform "WristRoll" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (1.29, 0.87, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.25
+            color3f[] primvars:displayColor = [(0.11, 0.56, 0.57)]
+            double radius = 0.049
+            quatf xformOp:orient = (0.70710677, 0, 0.70710677, 0)
+            double3 xformOp:translate = (0.125, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "X"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.087
+        }
+    }
+
+    def Xform "WristPitch" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (1.54, 0.87, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cylinder "Beam"
+        {
+            uniform token axis = "Z"
+            double height = 0.23706539182259392
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.049
+            quatf xformOp:orient = (0.70710677, 0.3281025, 0.62637746, -0)
+            double3 xformOp:translate = (0.10499999999999998, -0.05499999999999999, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "JointHousing"
+        {
+            uniform token axis = "Z"
+            double height = 0.13
+            color3f[] primvars:displayColor = [(0.91, 0.54, 0.16)]
+            double radius = 0.087
+        }
+    }
+
+    def Xform "CameraHead" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (1.75, 0.76, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "CameraCasing"
+        {
+            color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+            double size = 1
+            float3 xformOp:scale = (0.27, 0.22, 0.21)
+            double3 xformOp:translate = (0.045, -0.025, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "Lens"
+        {
+            uniform token axis = "X"
+            double height = 0.071
+            color3f[] primvars:displayColor = [(0.72, 0.79, 0.79)]
+            double radius = 0.076
+            double3 xformOp:translate = (0.19, -0.025, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "Glass"
+        {
+            uniform token axis = "X"
+            double height = 0.012
+            color3f[] primvars:displayColor = [(0.19, 0.4, 0.78)]
+            double radius = 0.054
+            double3 xformOp:translate = (0.232, -0.025, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Cube "Plinth"
+    {
+        color3f[] primvars:displayColor = [(0.29, 0.41, 0.47)]
+        double size = 1
+        float3 xformOp:scale = (2.35, 0.17, 1.21)
+        double3 xformOp:translate = (0.48, -0.09, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Pedestal"
+    {
+        uniform token axis = "Y"
+        double height = 0.18
+        color3f[] primvars:displayColor = [(0.055, 0.09, 0.12)]
+        double radius = 0.32
+        double3 xformOp:translate = (0, 0.09, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
