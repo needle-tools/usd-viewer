@@ -71,6 +71,30 @@ test('steam engine crosses both slider-crank dead centres without opening the li
     });
 });
 
+test('dragging the steam engine crosshead past either end can reverse without regrabbing', async () => {
+    await checkRig('steam-engine', 'SteamEngine', ({mechanism, point, grab}) => {
+        const offset = new Vector3(0, .1, .15);
+        const contact = () => point('Crosshead', offset);
+        const start = contact();
+        const center = point('Flywheel').x, rod = .92, crank = .26;
+        const nearEnd = center + rod - crank, farEnd = center + rod + crank;
+        const left = start.clone().add(new Vector3(-.85, .06, 0));
+        const right = start.clone().add(new Vector3(.35, -.06, 0));
+        grab('Crosshead', start, Z);
+        // A fast reversal can skip the pointer positions outside the stroke.
+        for (const [from, to, end] of [[start, left, nearEnd], [start, right, farEnd], [right, left, nearEnd]]) {
+            for (let frame = 1; frame <= 85; frame++) {
+                mechanism.moveDrag(from.clone().lerp(to, frame / 85));
+                assertClosed(mechanism, 1);
+            }
+            near(contact().x, end, .0003);
+        }
+        sweep(mechanism, left, start, 70);
+        closePoint(contact(), start, .001);
+        mechanism.endDrag();
+    });
+});
+
 test('dragging the input or either wheel preserves the open differential ratios', async () => {
     await checkRig('open-differential', 'Differential', ({mechanism, point, pose, grab, value, rotation}) => {
         const handle = new Vector3(0, .22, .30), pinion = point('Pinion');
