@@ -137,3 +137,66 @@ test('a steam engine crosshead follows the pointer back after overshooting its s
     expect(await stroke()).toBeCloseTo(.0386, 2);
     await page.mouse.up();
 });
+
+for (const [part, drop, depth] of [
+    ['RightPendant2', .74, .15],
+    ['LeftPendant1', .62, .034],
+] as const) test(`the mobile ${part} returns to the pointer after a drag outside its reach in Beauty`, async ({page}) => {
+    await page.goto('/?workspace=studio&viewer=three&render=beauty&file=/test-fixtures/simready/bauhaus-mobile.usda');
+    await stageReady(page);
+    await page.evaluate(() => (window as any).usdWorkbench.openPanel('simulation'));
+    const interact = page.locator('#usd-physics-controls').getByRole('button', {name:'Interact', exact:true});
+    await interact.click();
+    await expect(interact).toHaveAttribute('aria-pressed', 'true');
+
+    const path = '/BauhausMobile/' + part;
+    const start = await page.evaluate(async ({path, drop, depth}) => {
+        const {Vector3} = await import('three');
+        const w = window as any, mechanism = w.usdPhysics.simulation;
+        const root = mechanism.root;
+        w._controls.enableDamping = false;
+        w._controls.update(0);
+        w.camera.clearViewOffset();
+        w.camera.aspect = w.renderer.domElement.clientWidth / w.renderer.domElement.clientHeight;
+        w.camera.updateProjectionMatrix();
+        w.camera.position.copy(root.localToWorld(new Vector3(.3, 1.3, 6.8)));
+        w._controls.target.copy(root.localToWorld(new Vector3(0, 1.3, 0)));
+        w._controls.update();
+        w.camera.updateMatrixWorld(true);
+        const {left, top, width, height} = w.renderer.domElement.getBoundingClientRect();
+        const screen = (value: InstanceType<typeof Vector3>) => {
+            const point = root.localToWorld(value.clone()).project(w.camera);
+            return point.set(left + (point.x + 1) * width / 2, top + (1 - point.y) * height / 2, 0);
+        };
+        const body = mechanism.bodies.get(path);
+        const begin = mechanism.beginDrag.bind(mechanism), move = mechanism.moveDrag.bind(mechanism);
+        const local = new Vector3();
+        const trace = {path:'', updates:0, error:Infinity};
+        w.mobileDrag = trace;
+        mechanism.beginDrag = (picked: string, point: InstanceType<typeof Vector3>, options: object) => {
+            trace.path = picked;
+            local.copy(point).sub(body.position).applyQuaternion(body.rotation.clone().invert());
+            return begin(picked, point, options);
+        };
+        mechanism.moveDrag = (point: InstanceType<typeof Vector3>, rayDirection?: InstanceType<typeof Vector3>) => {
+            const moved = move(point, rayDirection);
+            trace.updates += Number(!!moved);
+            const contact = local.clone().applyQuaternion(body.rotation).add(body.position);
+            trace.error = screen(contact).distanceTo(screen(point));
+            return moved;
+        };
+        const p = screen(body.position.clone().add(new Vector3(0, -drop, depth)));
+        return {x:p.x, y:p.y};
+    }, {path, drop, depth});
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await expect(page.locator('.usd-viewport canvas').first()).toHaveCSS('cursor', 'grabbing');
+    for (const [x, y] of [[-120,-10], [-100,-150], [190,-135], [130,20], [0,0]]) {
+        await page.mouse.move(start.x+x, start.y+y, {steps:x === 0 ? 72 : 36});
+    }
+    await page.mouse.up();
+    const trace = await page.evaluate(() => (window as any).mobileDrag);
+    expect(trace.path).toBe(path);
+    expect(trace.updates).toBeGreaterThan(100);
+    expect(trace.error).toBeLessThan(1);
+});
