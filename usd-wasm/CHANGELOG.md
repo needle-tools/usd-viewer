@@ -2,6 +2,11 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## [2.5.0] - 2026-12-16
+
+- The `@needle-tools/usd` package is now open source under the [MIT License](LICENSE.txt). Use, fork, and ship the code in your own projects.
+- Return bounds for visible geometry in `getSelectionBounds` when no items are selected.
+
 ## [2.4.2] - 2026-12-02
 
 - Restore the `urlModifier` callback for asset loads in both WASM runtimes. Pass a modifier to `exportUsdz` to choose asset sources for a single archive.

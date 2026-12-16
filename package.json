@@ -1,6 +1,6 @@
 {
   "name": "usd-viewer",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "private": true,
   "description": "OpenUSD viewer with MaterialX, WebGPU rendering, stage inspection and authoring tools",
   "main": "server.js",
@@ -45,7 +45,7 @@
     "type": "git",
     "url": "git+https://github.com/needle-tools/usd-viewer.git"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "keywords": [
     "usd",
     "usdz",

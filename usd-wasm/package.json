@@ -1,6 +1,6 @@
 {
   "name": "@needle-tools/usd",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "description": "OpenUSD WebAssembly runtime, Three.js Hydra delegate, MaterialX and WebGPU viewer tools",
   "main": "src/index.js",
   "types": "src/index.d.ts",
@@ -100,7 +100,7 @@
     "webgl"
   ],
   "homepage": "https://needle.tools",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "author": {
     "name": "Needle",
     "email": "hi@needle.tools",

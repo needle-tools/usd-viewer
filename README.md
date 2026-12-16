@@ -408,7 +408,7 @@ USD_VIEWER_VISUAL_BROWSER=chromium USD_VIEWER_VISUAL_HEADED=1 npm run test:viewe
 ## License
 
 This project is licensed under the
-[PolyForm Noncommercial License 1.0.0](LICENSE.txt). Third-party notices are
+[MIT License](LICENSE.txt). Third-party notices are
 preserved in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 ## Links

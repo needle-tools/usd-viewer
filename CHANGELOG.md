@@ -2,6 +2,15 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.5.0] - 2026-12-16
+
+- USD Viewer and the `@needle-tools/usd` package are now open source under the [MIT License](LICENSE.txt). Use, fork, and ship the code in your own projects.
+- Added IK and FK to **Drag mode** in the **Simulation** panel. Use IK to pose a joint chain or FK to move the joint that drives the grabbed part.
+- Added **Drag joint helpers** to the **Simulation** panel so you can drag a visible helper to move its joint.
+- Added **Steam Engine**, **Bauhaus Mobile**, and other machines and kinetic sculptures under **Examples → Needle USD Test Assets → SimReady**.
+- Frame the camera on visible geometry when opening a scene.
+- Keep your scroll position in **Examples** when opening a scene.
+
 ## [2.4.2] - 2026-12-02
 
 - Drop ZIP archives directly into the viewer and choose a USD file inside as the stage root.
