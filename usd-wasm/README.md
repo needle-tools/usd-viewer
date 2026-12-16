@@ -8,12 +8,12 @@ in the browser. The same technology powers the
 
 📖 **Documentation** — [OpenUSD & MaterialX with Needle](https://engine.needle.tools/docs/cloud/openusd)
 
-Developed & maintained by [Needle](https://needle.tools).  
-For commercial use, please contact [hi@needle.tools](mailto:hi@needle.tools).  
+Developed and maintained by [Needle](https://needle.tools) under the
+[MIT License](LICENSE.txt).
 
 ## Features
 
-Built on upstream **OpenUSD 26.11.1** with Hydra imaging and **MaterialX 1.39.5**:
+Built on upstream **OpenUSD 26.11.1** with Hydra imaging and **MaterialX**:
 
 - **Composition** — references, payloads, variants, nested packages, and
   stage-owned HTTP asset resolution.
@@ -40,8 +40,8 @@ Built on upstream **OpenUSD 26.11.1** with Hydra imaging and **MaterialX 1.39.5*
 | Component | Shipped version or implementation |
 | --- | --- |
 | OpenUSD | **26.11.1**, with Hydra imaging and the Needle three.js render delegate |
-| Native MaterialX | **1.39.5**, for material documents and shader generation |
-| MaterialX web package | **`@needle-tools/materialx` 1.8.1**, for browser rendering, authoring and the TSL node library |
+| Native MaterialX | Included in both [WebAssembly runtimes](src/bindings/openusd-build-info.json) for material documents and shader generation |
+| MaterialX web package | [`@needle-tools/materialx`](package.json) for browser rendering, authoring and the TSL node library |
 | Three.js | **`@needle-tools/three` 0.186.2-alpha.0** in the viewer, including its MaterialX loader |
 | OpenSubdiv | **3.6.1**, including uniform and adaptive limit-surface evaluation |
 | `usdGltf` | Adobe's file-format plugin for glTF/GLB import, with Draco enabled |
