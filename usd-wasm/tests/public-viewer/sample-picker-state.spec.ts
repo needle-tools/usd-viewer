@@ -42,6 +42,42 @@ test('picker preserves scroll on reopen and separately for each category', async
   await expect.poll(() => page.locator('#gallery-grid').evaluate(el => el.scrollTop)).toBe(position.grid);
 });
 
+test('selecting an already visible folder keeps the Examples tree in place', async ({page}) => {
+  await page.goto('/?viewer=three&workspace=studio');
+  await openPicker(page);
+  await selectExampleFolder(page, 'needle');
+  const tree = page.locator('.usd-examples-folders');
+  const curves = tree.getByRole('button', {name:/^NURBS Curves/});
+  const surfaces = tree.getByRole('button', {name:/^NURBS Surfaces/});
+  await curves.evaluate(row => {
+    const scroller = row.closest('.usd-examples-folders')!;
+    scroller.scrollTop += row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientHeight * .4;
+  });
+  await surfaces.click();
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label', 'NURBS Surfaces examples');
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy', 'false');
+  const firstScroll = await tree.evaluate(scroller => scroller.scrollTop);
+  await curves.click();
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label', 'NURBS Curves examples');
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy', 'false');
+  await tree.evaluate(scroller => {scroller.scrollTop += 32;});
+  const before = await tree.evaluate(scroller => scroller.scrollTop);
+  expect(before).toBeGreaterThan(firstScroll + 20);
+  const treeBox = (await tree.boundingBox())!;
+  const row = (await surfaces.boundingBox())!;
+  expect(row.y).toBeGreaterThanOrEqual(treeBox.y);
+  expect(row.y + row.height).toBeLessThanOrEqual(treeBox.y + treeBox.height);
+  await page.mouse.click(row.x + row.width / 2, row.y + row.height / 2);
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-label', 'NURBS Surfaces examples');
+  await expect(page.locator('#gallery-grid')).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await tree.evaluate(scroller => scroller.scrollTop)).toBe(before);
+  await page.reload();
+  await openPicker(page);
+  await expect(surfaces).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => tree.evaluate(scroller => scroller.scrollTop)).toBe(before);
+});
+
 test('picker restores its category, selected card and scroll after reload and renderer changes', async ({ page }) => {
   await page.goto('/?viewer=three');
   await openPicker(page);

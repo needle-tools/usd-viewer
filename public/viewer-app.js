@@ -3069,6 +3069,8 @@ async function init() {
   if (savedGroup === 'simready' || savedGroup.startsWith('simready:')) savedGroup = 'simready-central';
   const validSavedGroup = /^(?:gltf|gltf-samples|usd-wg|usd-museum|needle|simready-central|collection)(?::.*)?$/.test(savedGroup);
   const samplePickerPositions = new Map(Object.entries(savedSamplePicker.positions || {}));
+  let sidebarScroll = savedSamplePicker.sidebar ?? samplePickerPositions.get(savedSamplePicker.group)?.sidebar;
+  let restoreSidebarOnReveal = true;
   const expandedSampleFolders = new Set(Array.isArray(savedSamplePicker.expandedFolders) ? savedSamplePicker.expandedFolders : []);
   let renderedSampleGroup = '';
   let galleryCardGroup = '';
@@ -3101,15 +3103,17 @@ async function init() {
 
   function saveSamplePicker(captureScroll = true) {
     clearTimeout(pickerSaveTimer);
-    if (captureScroll && !pickerRestoreFrame && renderedSampleGroup === selectedSampleGroup && examplesVisible()) {
-      samplePickerPositions.set(selectedSampleGroup, {
-        ...samplePickerPositions.get(selectedSampleGroup),
-        grid: galleryGrid?.scrollTop || 0,
-        sidebar: exampleFolders?.scrollTop || 0,
-      });
+    if (captureScroll && !pickerRestoreFrame && examplesVisible()) {
+      if (!restoreSidebarOnReveal) sidebarScroll = exampleFolders.scrollTop;
+      if (renderedSampleGroup === selectedSampleGroup) {
+        samplePickerPositions.set(selectedSampleGroup, {
+          ...samplePickerPositions.get(selectedSampleGroup), grid: galleryGrid.scrollTop,
+        });
+      }
     }
     safeLocalStorageSet(samplePickerStorageKey, JSON.stringify({
       group: selectedSampleGroup,
+      sidebar: sidebarScroll,
       positions: Object.fromEntries(samplePickerPositions),
       expandedFolders: [...expandedSampleFolders],
       libraryFoldersInitialized: true,
@@ -3131,22 +3135,35 @@ async function init() {
       pickerRestoreFrame = 0;
       if (!examplesVisible() || renderedSampleGroup !== group) return;
       if (galleryGrid) galleryGrid.scrollTop = offset(position.grid);
-      if (exampleFolders) exampleFolders.scrollTop = offset(position.sidebar);
+      // Category changes restore the cards. The folder tree is shared by every category.
+      if (restoreSidebarOnReveal) {
+        restoreSidebarOnReveal = false;
+        exampleFolders.scrollTop = offset(sidebarScroll);
+      }
     });
   }
 
-  function rememberPickerScroll() {
-    if (pickerRestoreFrame || renderedSampleGroup !== selectedSampleGroup || !examplesVisible()) return;
-    samplePickerPositions.set(selectedSampleGroup, {
-      ...samplePickerPositions.get(selectedSampleGroup), grid: galleryGrid?.scrollTop || 0, sidebar: exampleFolders?.scrollTop || 0,
-    });
+  function rememberPickerScroll(event) {
+    if (pickerRestoreFrame || !examplesVisible()) return;
+    if (event.currentTarget === exampleFolders) {
+      if (restoreSidebarOnReveal) return;
+      sidebarScroll = exampleFolders.scrollTop;
+    } else {
+      if (renderedSampleGroup !== selectedSampleGroup) return;
+      samplePickerPositions.set(selectedSampleGroup, {
+        ...samplePickerPositions.get(selectedSampleGroup), grid: galleryGrid.scrollTop,
+      });
+    }
     clearTimeout(pickerSaveTimer);
     pickerSaveTimer = setTimeout(() => saveSamplePicker(false), 150);
   }
   galleryGrid?.addEventListener('scroll', rememberPickerScroll, { passive: true });
   exampleFolders?.addEventListener('scroll', rememberPickerScroll, { passive: true });
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    examplesRoot?.addEventListener(event, cancelSamplePickerRestore, { capture: true, passive: true });
+    examplesRoot?.addEventListener(event, () => {
+      restoreSidebarOnReveal = false;
+      cancelSamplePickerRestore();
+    }, { capture: true, passive: true });
   }
   window.addEventListener('pagehide', () => saveSamplePicker());
   const converterMetadataById = new Map();
@@ -4539,9 +4556,6 @@ async function init() {
     group = group || sampleGroups.get('usd-wg');
     if (!group) return;
     saveSamplePicker();
-    if (!samplePickerPositions.has(groupId) && !changingLibrary) {
-      samplePickerPositions.set(groupId,{grid:0,sidebar:exampleFolders?.scrollTop||0});
-    }
     selectedSampleGroup = groupId;
     renderedSampleGroup = '';
     galleryGrid.setAttribute('aria-busy','true');
@@ -4638,7 +4652,7 @@ async function init() {
 
   examplesRoot?.addEventListener('usd-examples-visibility',event=>{
     if(event.detail){restoreSamplePickerScroll();if(!restoreSamplePickerScroll.tracked){restoreSamplePickerScroll.tracked=true;track('open_gallery');}}
-    else {saveSamplePicker(false);cancelSamplePickerRestore();}
+    else {saveSamplePicker(false);cancelSamplePickerRestore();restoreSidebarOnReveal=true;}
   });
   for (const leaf of sampleGroupList.querySelectorAll('.sample-library-leaf')) leaf.prepend(viewerIcon('folder_open'));
   for (const folder of sampleGroupList.querySelectorAll('.sample-library')) {
