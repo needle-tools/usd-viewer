@@ -69,7 +69,7 @@ test('USD interaction drags a fixed attachment through its ancestor hinge',async
  await dragAssemblyKnob(page);
 });
 
-for(const viewer of ['three','needle'])test(`${viewer}: direct exported GLB links expose working joint and simulation controls`,async({page},info)=>{
+for(const viewer of ['three','needle'])test(`${viewer}: direct SimReady GLB links expose joint controls without Simulate`,async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/?viewer=three&workspace=studio&file='+encodeURIComponent('/test-fixtures/simready/assembly.usda'));
  await stageReady(page);
@@ -87,6 +87,7 @@ for(const viewer of ['three','needle'])test(`${viewer}: direct exported GLB link
   await page.goto(`/?viewer=${viewer}&workspace=studio&file=`+encodeURIComponent(`http://127.0.0.1:${address.port}/assembly.glb`));
   await expect.poll(()=>page.evaluate(()=>!!(window as any).usdPhysics)).toBe(true);
   await page.locator('.usd-dock-caption').filter({hasText:/^Simulation$/}).click();
+  await expect(page.getByRole('button',{name:'Simulate',exact:true})).toHaveCount(0);
   await page.locator('#usd-physics-controls').getByRole('button',{name:'Interact',exact:true}).click();
   await expect(page.locator('#usd-physics-controls').getByRole('button',{name:'Interact',exact:true})).toHaveAttribute('aria-pressed','true');
   await dragAssemblyKnob(page);
@@ -99,24 +100,7 @@ for(const viewer of ['three','needle'])test(`${viewer}: direct exported GLB link
   });
   expect(posed.angle).toBeCloseTo(45,3);expect(posed.knob).toBeLessThan(-.5);
   await page.getByRole('button',{name:'Reset',exact:true}).click();
-  await page.getByRole('button',{name:'Simulate',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>!!(window as any).usdPhysics.simulation?.isPlaying())).toBe(true);
-  if(viewer==='needle'){
-   expect(await page.evaluate(()=>{
-    const sim=(window as any).usdPhysics.simulation;
-    (window as any).loadedPhysicsAsset=sim.physicsAsset;
-    return !!sim.physicsAsset&&!sim.physicsAsset.isDisposed&&sim.rigidbodies.size===4;
-   })).toBe(true);
-   await expect.poll(()=>page.evaluate(()=>(window as any).usdPhysics.simulation.bodies.get('/Assembly/Slider').body.translation().x)).toBeGreaterThan(.2);
-  }
-  const driven=await page.evaluate(viewer=>{
-   const sim=(window as any).usdPhysics.simulation;if(viewer==='three')for(let frame=0;frame<240;frame++)sim.update(1/120);
-   return {slider:sim.bodies.get('/Assembly/Slider').body.translation().x,unsupported:sim.unsupported};
-  },viewer);
-  expect(driven.slider).toBeGreaterThan(.2);expect(driven.unsupported).toEqual([]);
-  await page.getByRole('button',{name:'Reset',exact:true}).click();
   expect(await page.evaluate(()=>(window as any).usdPhysics.simulation)).toBeNull();
-  if(viewer==='needle')expect(await page.evaluate(()=>(window as any).loadedPhysicsAsset.isDisposed)).toBe(true);
   await openAppMenu(page,'file');await page.locator('#export-gltf').click();
   const saved=page.waitForEvent('download');
   await page.locator('#export-dialog').getByRole('button',{name:'Just the raw GLB',exact:true}).click();

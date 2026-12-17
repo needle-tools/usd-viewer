@@ -16,7 +16,7 @@ export function createGltfPhysicsSource(asset) {
   };
   const source = {
     inspect() {
-      return {scenes: wire.scenes, bodies: wire.bodies.map(body => body.path),
+      return {simready: true, scenes: wire.scenes, bodies: wire.bodies.map(body => body.path),
         joints: wire.joints.map(joint => joint.path),
         dynamic: wire.joints.length > 0 || wire.bodies.some(body => body.rigidBodyEnabled !== false && !body.kinematicBody)};
     },

@@ -86,6 +86,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Simulate';
   const interact = document.createElement('button');interact.type='button';interact.textContent='Interact';interact.setAttribute('aria-pressed','false');interact.title='Drag movable parts within their joint limits';
   const hasJoints=overview.joints.length>0;interact.disabled=!hasJoints;
+  const canSimulate = !overview.simready;
   if(!hasJoints)interact.title='This scene has no articulated joints';
   const holdBases = document.createElement('input');
   holdBases.type = 'checkbox';
@@ -127,7 +128,11 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     sceneSelect.append(option);
   }
   if (sceneSelect.options.length > 1) container.append(sceneSelect);
-  container.append(interact, play, reset, holdLabel, colliderLabel, status); container.hidden = false;
+  container.append(interact);
+  if (canSimulate) container.append(play);
+  container.append(reset);
+  if (canSimulate) container.append(holdLabel);
+  container.append(colliderLabel, status); container.hidden = false;
   if (hasJoints) status.before(jointLabel, dragLabel, dragHelpersLabel);
   function clearStatus() {
     status.replaceChildren(); status.title = '';
@@ -196,6 +201,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
     stop();
   }
   async function start(mode) {
+    if (mode === 'simulation' && !canSimulate) return;
     rememberMode(simulation?.isPlaying() && simulationMode === mode ? null : mode);
     if(simulation&&mode!==simulationMode)stop();
     const currentOperation=operation;
@@ -217,8 +223,9 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
         if(mode==='interaction'){
           kinematics=await import('/usd/physics/kinematics.js');
           if(disposed||currentOperation!==operation||!isCurrent())return;
-          created=source ? await source.createMechanism({scenePath,dragMode:'point',loadKinematics:options.loadKinematics})
-            : await kinematics.createUsdMechanism({handle,snapshot,dragMode:'point',loadKinematics:options.loadKinematics});
+          const posing = {dragMode:'point',driveBehavior:'hold-pose',loadKinematics:options.loadKinematics};
+          created=source ? await source.createMechanism({scenePath,...posing})
+            : await kinematics.createUsdMechanism({handle,snapshot,...posing});
         }
         else if(options.createSimulation)created=await options.createSimulation(settings);
         else{
@@ -349,13 +356,13 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
       for (const intersection of intersections) {
         let helperObject=intersection.object;while(helperObject&&!helperObject.userData.usdJointPath)helperObject=helperObject.parent;
         const helper=helperObject?.userData.usdJointPath;
-        if (interaction && helper) continue;
-        let visible=true;for(let parent=intersection.object;parent;parent=parent.parent)if(!parent.visible||parent.userData.usdHelperFor&&!helper){visible=false;break;}
+        if (helper) continue;
+        let visible=true;for(let parent=intersection.object;parent;parent=parent.parent)if(!parent.visible||parent.userData.usdHelperFor){visible=false;break;}
         if(!visible)continue;
-        const body = helper?controller.bodies.get(helperObject.userData.usdInteractBody):controller.bodyForObject(intersection.object,intersection.instanceId);
+        const body = controller.bodyForObject(intersection.object,intersection.instanceId);
         // An opaque stationary part occludes geometry behind it. Do not grab a
         // hidden drawer by casting through the cabinet's shell.
-        if (!body) { if(!helper)return null;continue; }
+        if (!body) return null;
         return {path:body.data.path, point:intersection.point, jointOnly:interaction && dragMode.value === 'fk'};
       }
       return null;
@@ -381,7 +388,7 @@ export async function setupViewerPhysics(handle, context, fallbackCamera, fallba
   xrDrag = bindXR?.({...dragOptions, context,
     controller:() => pointerDrag.dragging ? null : dragOptions.controller(),
   });
-  if (preferredMode === 'simulation' || preferredMode === 'interaction' && hasJoints) void start(preferredMode);
+  if (preferredMode === 'simulation' && canSimulate || preferredMode === 'interaction' && hasJoints) void start(preferredMode);
   return {
     reset() { if (!disposed) stopPlayback(); },
     captureExportPose(changed) {

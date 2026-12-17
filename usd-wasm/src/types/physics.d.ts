@@ -28,7 +28,7 @@ export interface UsdPhysicsSimulation {
 export function readUsdPhysics(handle: NeedleThreeHydraHandle, options?: {meshGeometry?:boolean}): Promise<UsdPhysicsSnapshot>;
 export function getUsdPhysicsLimitations(snapshot:UsdPhysicsSnapshot):PhysicsIssue[];
 /** Scene, movable body and joint paths; does not allocate collider geometry. */
-export function inspectUsdPhysics(handle: NeedleThreeHydraHandle): Promise<{scenes:{path:string}[];dynamic:boolean;bodies:string[];joints:string[]}>;
+export function inspectUsdPhysics(handle: NeedleThreeHydraHandle): Promise<{scenes:{path:string}[];dynamic:boolean;bodies:string[];joints:string[];simready?:true}>;
 export interface UsdDynamicsSimulation extends UsdPhysicsSimulation {
     readonly world:object;
     readonly bodies:ReadonlyMap<string,{data:PhysicsBody;body:RapierBody}>;

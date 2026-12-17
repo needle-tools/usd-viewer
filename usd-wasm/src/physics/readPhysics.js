@@ -15,6 +15,7 @@ export async function inspectUsdPhysics(handle) {
     finally{attribute.delete?.();}
   };
   try{
+    const simready = pending[0].GetMetadata('customLayerData')?.SimReady_Metadata != null;
     while(pending.length){
       const prim=pending.pop();
       try{
@@ -27,7 +28,7 @@ export async function inspectUsdPhysics(handle) {
         finally{children.delete?.();}
       }finally{prim.delete?.();}
     }
-    return {scenes,dynamic,bodies,joints};
+    return {scenes,dynamic,bodies,joints,...simready && {simready:true}};
   }finally{for(const prim of pending)prim.delete?.();}
   });
 }

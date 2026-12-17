@@ -95,6 +95,85 @@ for (const viewer of ['three', 'needle']) {
   });
 }
 
+for (const viewer of ['three', 'needle']) test(`${viewer}: switching from Interact to Simulate can pull a driven joint with a physical spring`, async ({page}) => {
+  const scene = `#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+def Xform "World" {
+    def PhysicsScene "Physics" {
+        float physics:gravityMagnitude = 0
+    }
+    def Cube "Slider" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsCollisionAPI", "PhysicsMassAPI"]
+    ) {
+        double size = 1
+        float physics:mass = 1
+        float3 physics:diagonalInertia = (0.166667, 0.166667, 0.166667)
+    }
+    def PhysicsPrismaticJoint "Joint" (prepend apiSchemas = ["PhysicsDriveAPI:linear"]) {
+        rel physics:body1 = </World/Slider>
+        uniform token physics:axis = "X"
+        float physics:lowerLimit = -0.5
+        float physics:upperLimit = 0.5
+        float drive:linear:physics:targetPosition = 0
+        float drive:linear:physics:stiffness = 10000
+        float drive:linear:physics:damping = 100
+        float drive:linear:physics:maxForce = 50
+    }
+}`;
+  await page.route(url => url.pathname === '/driven-slider.usda', route => route.fulfill({body:scene}));
+  await page.goto(`/?workspace=studio&viewer=${viewer}&render=basic&file=/driven-slider.usda`);
+  await stageReady(page);
+  await page.evaluate(() => (window as any).usdWorkbench.openPanel('simulation'));
+  const panel = page.locator('#usd-physics-controls');
+  const interact = panel.getByRole('button', {name:'Interact',exact:true});
+  await interact.click();
+  await expect(interact).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => (window as any).usdPhysics.simulation.setJointValue('/World/Joint', .3));
+  await expect.poll(() => page.evaluate(() => (window as any).usdPhysics.simulation.getJointValue('/World/Joint'))).toBeCloseTo(.3);
+  await panel.getByRole('button', {name:'Simulate',exact:true}).click();
+  await expect(panel.getByRole('button', {name:viewer === 'needle' ? 'Stop' : 'Pause',exact:true})).toBeVisible();
+  await expect(interact).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() => (window as any).usdPhysics.simulation.getJointValue('/World/Joint'))).toBeCloseTo(0, 1);
+  const {start, end, initial} = await page.evaluate(async () => {
+    const {Vector3} = await import('three');
+    const w = window as any, simulation = w.usdPhysics.simulation;
+    const root = simulation.root, context = w.needleEngineContext;
+    const camera = context?.mainCamera || w.camera;
+    if (!context) {
+      camera.position.set(0, .25, 6);
+      w._controls.target.set(0, .25, 0);
+      w._controls.update();
+    }
+    const position = new Vector3().copy(simulation.bodies.get('/World/Slider').body.translation());
+    const rect = (context?.renderer || w.renderer).domElement.getBoundingClientRect();
+    const screen = (value: InstanceType<typeof Vector3>) => {
+      const point = (context ? value : root.localToWorld(value)).project(camera);
+      return {x:rect.left+(point.x+1)*rect.width/2,y:rect.top+(1-point.y)*rect.height/2};
+    };
+    return {start:screen(position.clone()),end:screen(position.add(new Vector3(-.8,0,0))),
+      initial:simulation.getJointValue('/World/Joint')};
+  });
+  const state = () => page.evaluate(() => {
+    const w = window as any, simulation = w.usdPhysics.simulation;
+    const world = simulation.world || w.needleEngineContext.physics.engine.world;
+    return {joints:world.impulseJoints.len(), position:simulation.getJointValue('/World/Joint')};
+  });
+  await page.mouse.move(start.x,start.y);
+  await page.mouse.down();
+  await expect.poll(async () => (await state()).joints).toBe(2);
+  await page.mouse.move(end.x,end.y,{steps:10});
+  await expect.poll(async () => (await state()).position).toBeLessThan(initial-.2);
+  await page.mouse.up();
+  await expect.poll(async () => (await state()).joints).toBe(1);
+  await expect.poll(async () => (await state()).position).toBeCloseTo(0, 1);
+  await interact.click();
+  await expect(interact).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('physics runtime is downloaded only when simulation starts', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => { if (request.url().includes('/rapier/')) requests.push(request.url()); });
