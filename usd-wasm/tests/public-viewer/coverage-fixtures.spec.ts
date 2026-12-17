@@ -15,7 +15,7 @@ test('Needle USD Test Assets lists the local fixture groups', async ({ page }) =
     await expect(page.locator('#gallery-grid .gallery-card').first()).toBeVisible();
     await expect(page.locator('[data-sample-group="needle"] > span')).toHaveText('Needle USD Test Assets');
     await expect(page.locator('[data-library="usd-assets"], [data-library="simready"]')).toHaveCount(0);
-    for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs', 'SimReady']) {
+    for (const group of ['MDL', 'Lights', 'MaterialX Volumes', 'MaterialX Graphs', 'MaterialX Displacement', 'Animated Materials', 'SimReady']) {
         const expected = testAssetLibrary.filter(asset => asset.group === group).map(asset => asset.label).sort();
         expect(expected.length).toBeGreaterThan(0);
         const item = page.locator(`#needle-group-tree [data-sample-group="needle:${encodeURIComponent(group)}"]`);

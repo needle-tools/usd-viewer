@@ -1238,7 +1238,7 @@
   {
     "id": "shading-mx_scalar_displacement",
     "label": "Scalar displacement",
-    "group": "MaterialX",
+    "group": "MaterialX Displacement",
     "features": [
       "MaterialX",
       "displacement",
@@ -1250,7 +1250,7 @@
     ],
     "expected": {
       "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
-      "needle": "Aspirational: displacement, fractal3d. Render support must be verified."
+      "needle": "Fractal noise colors the sphere and displaces its surface along the normals."
     },
     "assertions": {
       "shaderIds": [
@@ -1314,7 +1314,261 @@
       },
       "surfaceOutput": "/World/Looks/Feature.outputs:mtlx:surface"
     },
-    "scenePrimitiveLightIntensityScale": 1
+    "scenePrimitiveLightIntensityScale": 1,
+    "renderer": "materialx-displacement"
+  },
+  {
+    "id": "shading-mx_displacement_offset",
+    "label": "Displacement offsets",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "scalar values",
+      "direct binding"
+    ],
+    "root": "coverage/shading/mx_displacement_offset.usda",
+    "files": [
+      "coverage/shading/mx_displacement_offset.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The left sphere grows and the right sphere shrinks while sharing the same finish."
+    },
+    "assertions": {
+      "shaderIds": [
+        "ND_displacement_float",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:displacement",
+          "source": "/World/Looks/Feature/Relief.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Control.outputs:mtlx:displacement",
+          "source": "/World/Looks/Control/Relief.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Control.outputs:mtlx:surface",
+          "source": "/World/Looks/Control/Surface.outputs:out"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:mtlx:surface"
+    },
+    "renderer": "materialx-displacement"
+  },
+  {
+    "id": "shading-mx_displacement_relief",
+    "label": "Texture relief on Preview Surface",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "UsdPreviewSurface",
+      "image",
+      "raw color space",
+      "UVs"
+    ],
+    "root": "coverage/shading/mx_displacement_relief.usda",
+    "files": [
+      "coverage/shading/mx_displacement_relief.usda",
+      "coverage/shading/textures/relief.png"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The UV height texture raises the arcs on the vase while keeping its glaze."
+    },
+    "assertions": {
+      "shaderIds": [
+        "ND_displacement_float",
+        "ND_image_float",
+        "ND_texcoord_vector2",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:displacement",
+          "source": "/World/Looks/Feature/Relief.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature.outputs:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:diffuseColor",
+          "source": "/World/Looks/Feature/GlazeTint.outputs:rgb"
+        },
+        {
+          "input": "/World/Looks/Feature/HeightMap.inputs:texcoord",
+          "source": "/World/Looks/Feature/UV.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature/GlazeTint.inputs:st",
+          "source": "/World/Looks/Feature/GlazeUV.outputs:result"
+        },
+        {
+          "input": "/World/Looks/Feature/Relief.inputs:displacement",
+          "source": "/World/Looks/Feature/HeightMap.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:surface"
+    },
+    "renderer": "materialx-displacement"
+  },
+  {
+    "id": "shading-mx_displacement_pulse",
+    "label": "Animated displacement",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "time samples",
+      "scalar values"
+    ],
+    "root": "coverage/shading/mx_displacement_pulse.usda",
+    "files": [
+      "coverage/shading/mx_displacement_pulse.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The violet sphere expands to frame 37 and returns to its starting size at frame 73."
+    },
+    "assertions": {
+      "shaderIds": [
+        "ND_displacement_float",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:displacement",
+          "source": "/World/Looks/Feature/Relief.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:mtlx:surface"
+    },
+    "renderer": "materialx-displacement",
+    "thumbnailFrame": 37
+  },
+  {
+    "id": "shading-mx_displacement_binding",
+    "label": "Collection-bound vector displacement",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "vector3",
+      "CollectionAPI",
+      "collection binding",
+      "tangent"
+    ],
+    "root": "coverage/shading/mx_displacement_binding.usda",
+    "files": [
+      "coverage/shading/mx_displacement_binding.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The collection member deforms along its tangent frame. The control retains its original silhouette."
+    },
+    "assertions": {
+      "shaderIds": [
+        "ND_displacement_vector3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:displacement",
+          "source": "/World/Looks/Feature/Relief.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Control.outputs:mtlx:surface",
+          "source": "/World/Looks/Control/Surface.outputs:out"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:mtlx:surface"
+    },
+    "renderer": "materialx-displacement"
   },
   {
     "id": "shading-mx_nested_nodegraph",
@@ -2843,5 +3097,183 @@
       "surfaceOutput": "/World/Looks/Feature.outputs:surface"
     },
     "scenePrimitiveLightIntensityScale": 1
+  },
+  {
+    "id": "shading-shade_animated_finish",
+    "label": "Shared animated finish",
+    "group": "Animated Materials",
+    "features": [
+      "MaterialX",
+      "UsdPreviewSurface",
+      "interface inputs",
+      "time samples",
+      "direct binding",
+      "collection binding",
+      "face subsets"
+    ],
+    "root": "coverage/shading/shade_animated_finish.usda",
+    "files": [
+      "coverage/shading/shade_animated_finish.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Both surface terminals resolve the animated material interface. Direct, collection, and face-subset bindings resolve to the shared finish.",
+      "needle": "The swatches shift from glossy amber to satin blue and back. The slate bands retain their finish."
+    },
+    "assertions": {
+      "shaderIds": [
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:mtlx:surface",
+          "source": "/World/Looks/Feature/MaterialXSurface.outputs:out"
+        },
+        {
+          "input": "/World/Looks/Feature.outputs:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:diffuseColor",
+          "source": "/World/Looks/Feature.inputs:tint"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:roughness",
+          "source": "/World/Looks/Feature.inputs:finish"
+        },
+        {
+          "input": "/World/Looks/Feature/MaterialXSurface.inputs:base_color",
+          "source": "/World/Looks/Feature.inputs:tint"
+        },
+        {
+          "input": "/World/Looks/Feature/MaterialXSurface.inputs:specular_roughness",
+          "source": "/World/Looks/Feature.inputs:finish"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Slate.outputs:surface",
+          "source": "/World/Looks/Slate/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/PreviewOnly.outputs:surface",
+          "source": "/World/Looks/PreviewOnly/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/PreviewOnly/Surface.inputs:diffuseColor",
+          "source": "/World/Looks/PreviewOnly.inputs:tint"
+        },
+        {
+          "input": "/World/Looks/PreviewOnly/Surface.inputs:roughness",
+          "source": "/World/Looks/PreviewOnly.inputs:finish"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:surface"
+    },
+    "renderer": "webgpu",
+    "thumbnailFrame": 13
+  },
+  {
+    "id": "shading-shade_opacity_variants",
+    "label": "Animated opacity variants",
+    "group": "Animated Materials",
+    "features": [
+      "UsdPreviewSurface",
+      "interface inputs",
+      "time samples",
+      "alpha channel",
+      "opacityThreshold",
+      "variants"
+    ],
+    "root": "coverage/shading/shade_opacity_variants.usda",
+    "files": [
+      "coverage/shading/shade_opacity_variants.usda",
+      "coverage/shading/textures/channels.png"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "Opaque hides the backing tiles, Cutout reveals them through holes, and Blend shows them through tinted film. Each mode keeps the tint and roughness animation."
+    },
+    "assertions": {
+      "shaderIds": [
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "connections": [
+        {
+          "input": "/World/Looks/Feature.outputs:surface",
+          "source": "/World/Looks/Feature/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:diffuseColor",
+          "source": "/World/Looks/Feature.inputs:tint"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:opacity",
+          "source": "/World/Looks/Feature/Texture.outputs:a"
+        },
+        {
+          "input": "/World/Looks/Feature/Surface.inputs:roughness",
+          "source": "/World/Looks/Feature.inputs:finish"
+        },
+        {
+          "input": "/World/Looks/Feature/Texture.inputs:st",
+          "source": "/World/Looks/Feature/UV.outputs:result"
+        },
+        {
+          "input": "/World/Looks/Plinth.outputs:surface",
+          "source": "/World/Looks/Plinth/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Floor.outputs:surface",
+          "source": "/World/Looks/Floor/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Frame.outputs:surface",
+          "source": "/World/Looks/Frame/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Backing0.outputs:surface",
+          "source": "/World/Looks/Backing0/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Backing1.outputs:surface",
+          "source": "/World/Looks/Backing1/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Backing2.outputs:surface",
+          "source": "/World/Looks/Backing2/Surface.outputs:surface"
+        },
+        {
+          "input": "/World/Looks/Backing3.outputs:surface",
+          "source": "/World/Looks/Backing3/Surface.outputs:surface"
+        }
+      ],
+      "primvars": [],
+      "boundMaterial": "/World/Looks/Feature",
+      "bindingsByPurpose": {
+        "allPurpose": "/World/Looks/Feature",
+        "preview": "/World/Looks/Feature",
+        "full": "/World/Looks/Feature"
+      },
+      "surfaceOutput": "/World/Looks/Feature.outputs:surface"
+    },
+    "thumbnailFrame": 25
   }
 ]

@@ -812,7 +812,7 @@ function updateViewportLighting() {
 let apiExampleAbort = null;
 let ensureViewerRepl;
 const initialNavigation = filename && activeCatalogAsset
-  ? fixtureNavigation(location.href, activeCatalogAsset, viewerMode === VIEWER_MODE_THREE ? 'three' : 'needle', useNodeRenderer)
+  ? fixtureNavigation(location.href, activeCatalogAsset, useNodeRenderer)
   : null;
 if (initialNavigation) { location.replace(initialNavigation); return; }
 let hostEnvironmentTexture = null;
@@ -4749,7 +4749,7 @@ async function init() {
     }
     const target = new URL(link.href, location.href);
     const asset = catalogAssetForUrlPath((target.searchParams.get('file') || '').split('?')[0]);
-    const navigation = fixtureNavigation(target.href, asset, viewerMode === VIEWER_MODE_THREE ? 'three' : 'needle', useNodeRenderer);
+    const navigation = fixtureNavigation(target.href, asset, useNodeRenderer);
     if (navigation) { location.href = navigation; return; }
     queueFileLinkLoad(link);
   }

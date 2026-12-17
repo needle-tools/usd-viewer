@@ -4141,7 +4141,7 @@ export const coverageAssetLibrary = [
   {
     "id": "shading-mx_scalar_displacement",
     "label": "Scalar displacement",
-    "group": "MaterialX",
+    "group": "MaterialX Displacement",
     "features": [
       "MaterialX",
       "displacement",
@@ -4153,10 +4153,105 @@ export const coverageAssetLibrary = [
     ],
     "expected": {
       "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
-      "needle": "Aspirational: displacement, fractal3d. Render support must be verified."
+      "needle": "Fractal noise colors the sphere and displaces its surface along the normals."
     },
     "scenePrimitiveLightIntensityScale": 1,
+    "renderer": "materialx-displacement",
     "thumbnail": "thumbnails/shading-mx_scalar_displacement.png"
+  },
+  {
+    "id": "shading-mx_displacement_offset",
+    "label": "Displacement offsets",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "scalar values",
+      "direct binding"
+    ],
+    "root": "coverage/shading/mx_displacement_offset.usda",
+    "files": [
+      "coverage/shading/mx_displacement_offset.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The left sphere grows and the right sphere shrinks while sharing the same finish."
+    },
+    "renderer": "materialx-displacement",
+    "thumbnail": "thumbnails/shading-mx_displacement_offset.png"
+  },
+  {
+    "id": "shading-mx_displacement_relief",
+    "label": "Texture relief on Preview Surface",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "UsdPreviewSurface",
+      "image",
+      "raw color space",
+      "UVs"
+    ],
+    "root": "coverage/shading/mx_displacement_relief.usda",
+    "files": [
+      "coverage/shading/mx_displacement_relief.usda",
+      "coverage/shading/textures/relief.png"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The UV height texture raises the arcs on the vase while keeping its glaze."
+    },
+    "renderer": "materialx-displacement",
+    "thumbnail": "thumbnails/shading-mx_displacement_relief.png"
+  },
+  {
+    "id": "shading-mx_displacement_pulse",
+    "label": "Animated displacement",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "time samples",
+      "scalar values"
+    ],
+    "root": "coverage/shading/mx_displacement_pulse.usda",
+    "files": [
+      "coverage/shading/mx_displacement_pulse.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The violet sphere expands to frame 37 and returns to its starting size at frame 73."
+    },
+    "renderer": "materialx-displacement",
+    "thumbnailFrame": 37,
+    "thumbnail": "thumbnails/shading-mx_displacement_pulse.png"
+  },
+  {
+    "id": "shading-mx_displacement_binding",
+    "label": "Collection-bound vector displacement",
+    "group": "MaterialX Displacement",
+    "features": [
+      "MaterialX",
+      "displacement",
+      "vector3",
+      "CollectionAPI",
+      "collection binding",
+      "tangent"
+    ],
+    "root": "coverage/shading/mx_displacement_binding.usda",
+    "files": [
+      "coverage/shading/mx_displacement_binding.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "The collection member deforms along its tangent frame. The control retains its original silhouette."
+    },
+    "renderer": "materialx-displacement",
+    "thumbnail": "thumbnails/shading-mx_displacement_binding.png"
   },
   {
     "id": "shading-mx_nested_nodegraph",
@@ -4682,6 +4777,57 @@ export const coverageAssetLibrary = [
     },
     "scenePrimitiveLightIntensityScale": 1,
     "thumbnail": "thumbnails/shading-shade_specular_workflow.png"
+  },
+  {
+    "id": "shading-shade_animated_finish",
+    "label": "Shared animated finish",
+    "group": "Animated Materials",
+    "features": [
+      "MaterialX",
+      "UsdPreviewSurface",
+      "interface inputs",
+      "time samples",
+      "direct binding",
+      "collection binding",
+      "face subsets"
+    ],
+    "root": "coverage/shading/shade_animated_finish.usda",
+    "files": [
+      "coverage/shading/shade_animated_finish.usda"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Both surface terminals resolve the animated material interface. Direct, collection, and face-subset bindings resolve to the shared finish.",
+      "needle": "The swatches shift from glossy amber to satin blue and back. The slate bands retain their finish."
+    },
+    "renderer": "webgpu",
+    "thumbnailFrame": 13,
+    "thumbnail": "thumbnails/shading-shade_animated_finish.png"
+  },
+  {
+    "id": "shading-shade_opacity_variants",
+    "label": "Animated opacity variants",
+    "group": "Animated Materials",
+    "features": [
+      "UsdPreviewSurface",
+      "interface inputs",
+      "time samples",
+      "alpha channel",
+      "opacityThreshold",
+      "variants"
+    ],
+    "root": "coverage/shading/shade_opacity_variants.usda",
+    "files": [
+      "coverage/shading/shade_opacity_variants.usda",
+      "coverage/shading/textures/channels.png"
+    ],
+    "scenePrimitiveLightIntensityScale": 1,
+    "expected": {
+      "native": "Native USD composition and Sdr node validation pass; Storm reference required for rendered appearance.",
+      "needle": "Opaque hides the backing tiles, Cutout reveals them through holes, and Blend shows them through tinted film. Each mode keeps the tint and roughness animation."
+    },
+    "thumbnailFrame": 25,
+    "thumbnail": "thumbnails/shading-shade_opacity_variants.png"
   },
   {
     "id": "textures-ktx2-mosaic",

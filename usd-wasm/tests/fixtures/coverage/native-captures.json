@@ -2371,6 +2371,87 @@
       ],
       "image": "thumbnails/groom-cloth-released-banner.png",
       "sha256": "4157d49f1f4aa3376ec6f68f5cd407a2310cf358a76c474e6aec84e7257a8142"
+    },
+    {
+      "id": "shading-mx_displacement_offset",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "Native Storm on a USD mesh with baked reference displacement; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-mx_displacement_offset.png",
+      "sha256": "772209d3cae5146b72841f290ce283b2809571abfa8b6f5cb52f1cc1d2ea1383"
+    },
+    {
+      "id": "shading-mx_displacement_relief",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "Native Storm on a USD mesh with baked reference displacement; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-mx_displacement_relief.png",
+      "sha256": "a0990230c63e3ccbbd8cd076fec17e18ca4eeb9ad7e4a6e71ce5f594b87b6722"
+    },
+    {
+      "id": "shading-mx_displacement_pulse",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "Native Storm on a USD mesh with baked reference displacement; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 37,
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-mx_displacement_pulse.png",
+      "sha256": "ad346922e2cadbd5dc7e7475517105b547c67a1091923e6602c4c33e782b4cb6"
+    },
+    {
+      "id": "shading-mx_displacement_binding",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "Native Storm on a USD mesh with baked reference displacement; solid dome emitted via equivalent constant HDR texture",
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-mx_displacement_binding.png",
+      "sha256": "fc3a05b9777278e349f2f87d5469d15457b4f2ec9f10941a05a36e7a5ade5ca5"
+    },
+    {
+      "id": "shading-shade_animated_finish",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 13,
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-shade_animated_finish.png",
+      "sha256": "27dcfa979627dd9ecf5053c40f4d0f4d61eaed2fa5fcef5f37e36de242e99bdf"
+    },
+    {
+      "id": "shading-shade_opacity_variants",
+      "renderer": "Storm",
+      "camera": "/Root/World/Camera",
+      "capture": "surface; solid dome emitted via equivalent constant HDR texture",
+      "timeCode": 25,
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
+      "image": "thumbnails/shading-shade_opacity_variants.png",
+      "sha256": "54aaf2be6e125398450dc06f2dec7a95ea3db5265c0b1ea085739a23336ef977"
     }
   ]
 }
