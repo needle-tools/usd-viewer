@@ -2,7 +2,7 @@ import { AddEquation, CustomBlending, DoubleSide, OneFactor, OneMinusSrcAlphaFac
 import { MaterialXLogCodes } from './MaterialXLog.js';
 import { applyUsdPreviewSurface } from './MaterialXUsd.js';
 import { applyDisneyPrincipled } from './MaterialXDisney.js';
-import { Fn, float, vec3, mul, sub, dot, clamp, vec2, cos, sin, pow, mix, element, transformNormalToView, positionLocal, normalLocal, tangentLocal, bitangentLocal } from 'three/tsl';
+import { Fn, float, vec3, mul, sub, dot, clamp, vec2, cos, sin, pow, mix, element, cameraViewMatrix, positionLocal, normalLocal, tangentLocal, bitangentLocal } from 'three/tsl';
 
 const mappedStandardSurfaceInputs = new Set( [
 	'base',
@@ -276,11 +276,12 @@ function applyStandardSurface( material, inputs, log, nodeName, authored ) {
 
 		material.clearcoatNode = inputs.coat;
 		material.clearcoatRoughnessNode = inputs.coat_roughness;
-		if ( hasNodeValue( inputs.coat_normal ) ) material.clearcoatNormalNode = transformNormalToView( inputs.coat_normal );
+		if ( hasNodeValue( inputs.coat_normal ) ) material.clearcoatNormalNode = inputs.coat_normal.transformDirection( cameraViewMatrix );
 
 	}
 
-	if ( hasNodeValue( inputs.normal ) ) material.normalNode = transformNormalToView( inputs.normal );
+	// MaterialX surface normals are world-space. Three's lighting expects view-space normals.
+	if ( hasNodeValue( inputs.normal ) ) material.normalNode = inputs.normal.transformDirection( cameraViewMatrix );
 	if ( isEffectivelyZero( inputs.emission ) === false ) material.emissiveNode = mul( inputs.emission, inputs.emission_color );
 
 	setTransmissionFlags( material, inputs.transmission, opacityNode );
@@ -328,7 +329,7 @@ function applyGltfPbrSurface( material, inputs, log, nodeName, authored ) {
 
 		material.clearcoatNode = inputs.clearcoat;
 		material.clearcoatRoughnessNode = inputs.clearcoat_roughness;
-		if ( hasNodeValue( inputs.clearcoat_normal ) ) material.clearcoatNormalNode = transformNormalToView( inputs.clearcoat_normal );
+		if ( hasNodeValue( inputs.clearcoat_normal ) ) material.clearcoatNormalNode = inputs.clearcoat_normal.transformDirection( cameraViewMatrix );
 
 	}
 
@@ -362,7 +363,7 @@ function applyGltfPbrSurface( material, inputs, log, nodeName, authored ) {
 
 	setAnisotropy( material, inputs.anisotropy_strength, inputs.anisotropy_rotation );
 
-	if ( hasNodeValue( inputs.normal ) ) material.normalNode = transformNormalToView( inputs.normal );
+	if ( hasNodeValue( inputs.normal ) ) material.normalNode = inputs.normal.transformDirection( cameraViewMatrix );
 	if ( isEffectivelyZero( inputs.emissive ) === false ) material.emissiveNode = mul( inputs.emissive, inputs.emissive_strength );
 
 	setTransmissionFlags( material, inputs.transmission, opacityNode, isAlphaBlendMode );
@@ -395,7 +396,7 @@ function applyOpenPbrSurface( material, inputs, log, nodeName, authored ) {
 		const normalizedClearcoatNode = coatF0Node.mul( coatF0Node ).div( float( 0.04 ) );
 		material.clearcoatNode = clamp( inputs.coat_weight.mul( normalizedClearcoatNode ), float( 0 ), float( 1 ) );
 		material.clearcoatRoughnessNode = inputs.coat_roughness;
-		if ( hasNodeValue( inputs.geometry_coat_normal ) ) material.clearcoatNormalNode = transformNormalToView( inputs.geometry_coat_normal );
+		if ( hasNodeValue( inputs.geometry_coat_normal ) ) material.clearcoatNormalNode = inputs.geometry_coat_normal.transformDirection( cameraViewMatrix );
 
 	}
 
@@ -434,7 +435,7 @@ function applyOpenPbrSurface( material, inputs, log, nodeName, authored ) {
 	}
 
 	if ( isMeaningfulNode( inputs.geometry_opacity, 1 ) ) material.opacityNode = inputs.geometry_opacity;
-	if ( hasNodeValue( inputs.geometry_normal ) ) material.normalNode = transformNormalToView( inputs.geometry_normal );
+	if ( hasNodeValue( inputs.geometry_normal ) ) material.normalNode = inputs.geometry_normal.transformDirection( cameraViewMatrix );
 
 	if ( thinFilmEnabled ) {
 
@@ -469,6 +470,7 @@ function applyDisplacement( material, inputs, log, nodeName, authored, inputType
 	if ( inputTypes.displacement === 'vector3' ) {
 
 		const vector = vec3( displacementNode ).mul( scaleNode );
+		material.userData.usdMaterialXRequiresTangents = true;
 
 		// tangentLocal/bitangentLocal need a tangent attribute; without one the
 		// bitangent is NaN, so fall back to displacing along the normal only.

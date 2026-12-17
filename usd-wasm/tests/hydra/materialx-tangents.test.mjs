@@ -53,6 +53,10 @@ test('MaterialX retains authored tangents and replaces the fallback with MikkTSp
         const tangent = mesh._geometry.getAttribute('tangent');
         assert.ok(Math.abs(tangent.getY(0) - 1) < 1e-6, 'UV parameterization replaces the arbitrary fallback direction');
         assert.ok(Math.abs(tangent.getX(0)) < 1e-6);
+        assert.equal(tangent.getW(0), -1, 'mirrored USD UVs produce a negative bitangent sign');
+        mesh.setUV([0, 0, 1, 0, 0, 1], 2, 'vertex');
+        await delegate.waitForMaterialsReady();
+        assert.equal(mesh._geometry.getAttribute('tangent').getW(0), 1, 'unmirrored USD UVs produce a positive bitangent sign');
         mesh.setTangents([0, -1, 0], 3, 'constant');
         const authored = mesh._geometry.getAttribute('tangent');
         delegate.prepareMeshMaterialGeometry(mesh._mesh);

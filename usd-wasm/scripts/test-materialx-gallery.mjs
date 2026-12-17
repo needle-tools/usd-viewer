@@ -25,7 +25,7 @@ try{
   const {materialXDefinitionsFor}=await import('/src/hydra/materialxDefinitions.js');
   const reads=[];let released=0;
   const registry={disposed:false,allPaths:['/unrelated.mtlx'],materialXDefinitionCache:new Map(),getResourceExtension:()=> 'mtlx',
-   config:{driver:()=>({GetStage:()=>({GetPrimAtPath:()=>({GetAttribute:()=>({GetValueString:()=> '@/chosen.mtlx@',delete:()=>released++}),delete:()=>released++})})})},
+   config:{driver:()=>({GetStage:()=>({GetPrimAtPath:()=>({GetAttribute:()=>({IsValid:()=>true,Get:()=> '/chosen.mtlx',delete:()=>released++}),delete:()=>released++})})})},
    readResourceText:async path=>{reads.push(path);return '<materialx version="1.39"><nodedef name="ND_chosen" node="chosen"/></materialx>';}};
   const xml=await materialXDefinitionsFor(registry,['ND_chosen'],['/Material/Shader']);
   registry.disposed=true;

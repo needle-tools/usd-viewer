@@ -21,6 +21,7 @@ const ALIASES = {
 	srgb_p3d65_scene: 'srgb_displayp3',
 	g22_adobergb_scene: 'adobergb',
 	none: 'data',
+	raw: 'data', // USD texture metadata requests untransformed samples.
 };
 
 // cmlib matrix33 values as MaterialX lists them; each group of three is a column.

@@ -1,5 +1,5 @@
 import { mx_atan2 } from '../../../nodes/MaterialXNodes.js';
-import { element, float, int, mat3, mat4, mul, normalMap, texture, vec2, vec3, vec4, vertexColor, normalLocal, normalWorld, tangentLocal, tangentWorld, bitangentLocal, bitangentWorld, clamp, add, abs, min, sub, floor, mix, dot, div, max, normalize, pow, sqrt, sign, attribute, bool, Fn } from 'three/tsl';
+import { element, float, int, mat3, mat4, mul, normalMap, texture, vec2, vec3, vec4, vertexColor, normalLocal, normalWorld, cameraWorldMatrix, clamp, add, abs, min, sub, floor, mix, dot, div, max, normalize, pow, sqrt, sign, attribute, bool, Fn } from 'three/tsl';
 import {
 	materialXPositionLocal as positionLocal,
 	materialXPositionWorld as positionWorld,
@@ -308,6 +308,13 @@ const compileSpaceInputNode = ( nodeX, objectNode, worldNode ) => {
 
 const compileNormalizedSpaceInputNode = ( nodeX, objectNode, worldNode ) => normalize( compileSpaceInputNode( nodeX, objectNode, worldNode ) );
 
+const compileTangentSpaceInputNode = ( nodeX, compileContext, axis ) => {
+
+	const space = normalizeSpaceName( nodeX.getNodeByName( 'space' ), 'object' );
+	return normalize( compileContext.getGeomPropNode( axis + ( space === 'world' ? 'world' : 'object' ) ) );
+
+};
+
 const compileTexcoordNode = ( nodeX, compileContext ) => {
 
 	const indexNode = nodeX.getChildByName( 'index' );
@@ -440,7 +447,7 @@ const compileHexTiledNormalMapNode = ( nodeX, compileContext, sampleNode ) => {
 
 	if ( ! normalMapNodeElement || typeof normalMapNodeElement.nodeFunc !== 'function' ) {
 
-		return normalMap( vec4( sampleNode, 1 ), strengthNode );
+		return normalMap( vec4( sampleNode, 1 ), strengthNode ).transformDirection( cameraWorldMatrix );
 
 	}
 
@@ -654,7 +661,7 @@ const compileGltfTextureNode = ( nodeX, compileContext, category ) => {
 	if ( category === 'gltf_normalmap' ) {
 
 		const normalScale = nodeX.getNodeByName( 'scale' );
-		return normalMap( node, normalScale );
+		return normalMap( node, normalScale ).transformDirection( cameraWorldMatrix );
 
 	}
 
@@ -965,8 +972,8 @@ function createMaterialXCompileRegistry() {
 	register( registry, [ 'remap' ], ( nodeX ) => compileRemapNode( nodeX ) );
 	register( registry, [ 'position' ], ( nodeX ) => compileSpaceInputNode( nodeX, positionLocal, positionWorld ) );
 	register( registry, [ 'normal' ], ( nodeX ) => compileNormalizedSpaceInputNode( nodeX, normalLocal, normalWorld ) );
-	register( registry, [ 'tangent' ], ( nodeX ) => compileNormalizedSpaceInputNode( nodeX, tangentLocal, tangentWorld ) );
-	register( registry, [ 'bitangent' ], ( nodeX ) => compileNormalizedSpaceInputNode( nodeX, bitangentLocal, bitangentWorld ) );
+	register( registry, [ 'tangent' ], ( nodeX, out, compileContext ) => compileTangentSpaceInputNode( nodeX, compileContext, 'T' ) );
+	register( registry, [ 'bitangent' ], ( nodeX, out, compileContext ) => compileTangentSpaceInputNode( nodeX, compileContext, 'B' ) );
 	register( registry, [ 'texcoord' ], ( nodeX, out, compileContext ) => compileTexcoordNode( nodeX, compileContext ) );
 	register( registry, [ 'geomcolor' ], ( nodeX ) => compileGeomColorNode( nodeX ) );
 	register( registry, [ 'geompropvalue' ], ( nodeX, out, compileContext ) => compileGeomPropValueNode( nodeX, compileContext ) );

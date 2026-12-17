@@ -16,6 +16,7 @@ import { VdbVolumeRprim } from './vdbVolumeRprim.js';
 import { hasMaterialXVolume } from './materialxVolumeSupport.js';
 import { materialXDefinitionsFor } from './materialxDefinitions.js';
 import { portableMaterialXNames } from './materialxNames.js';
+import { materialXUniformUpdates } from './materialxUniforms.js';
 import {isUdimPath, udimPath, matchUdimTiles, udimLayout, udimAtlas} from './udim.js';
 import {createExrTextureDecoder} from './exrTextureDecoder.js';
 import {adobeSurface} from './adobeSurface.js';
@@ -59,6 +60,9 @@ const {
   MathUtils,
   Group,
 } = THREE;
+
+const materialXTerminals = new WeakMap();
+const previewDisplacementKeys = new WeakMap();
 
 const debugTextures = false;
 const debugMaterials = false;
@@ -269,7 +273,7 @@ function orthogonalTangent(normal, index, values) {
 }
 
 /**
- * MikkTSpace tangents for non-indexed geometry, as `computeMikkTSpaceTangents` with glTF's sign.
+ * MikkTSpace tangents in the authored USD texture-coordinate frame.
  * MikkTSpace sets aside triangles with two identical corners (position, normal and uv) and
  * welds identical corners, which is quadratic in the number of identical corners. Refined
  * subdivision surfaces collapse many such triangles onto single points (thousands of
@@ -280,7 +284,7 @@ function orthogonalTangent(normal, index, values) {
 function computeTangentsSkippingDegenerate(geometry, computeMikkTSpaceTangents, MikkTSpace) {
   const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal'), uv = geometry.getAttribute('uv');
   if (geometry.index || position.count % 3) {
-    computeMikkTSpaceTangents(geometry, MikkTSpace);
+    computeMikkTSpaceTangents(geometry, MikkTSpace, false);
     return;
   }
   const read = attribute => {
@@ -320,8 +324,6 @@ function computeTangentsSkippingDegenerate(geometry, computeMikkTSpaceTangents, 
       if (!kept[i]) continue;
       values.set(generated.subarray(o, o + 12), i * 12); o += 12;
     }
-    // glTF's texture coordinate convention flips MikkTSpace's sign (as computeMikkTSpaceTangents does).
-    for (let i = 3; i < values.length; i += 4) values[i] *= -1;
   }
   for (let i = 0; i < triangles; i++) {
     if (!kept[i]) for (let c = i * 3; c < i * 3 + 3; c++) orthogonalTangent(normal, c, values);
@@ -386,12 +388,14 @@ function ensureMaterialXGeometryTangents(geometry) {
 
 function prepareMaterialXMaterialForGeometry(material, geometry) {
   if (!material || !geometry) return null;
-  if (!material.isMaterialXMaterial && material.constructor?.name !== 'MaterialXMaterial') return null;
-
-  // Hydra readiness includes tangent generation, so do not also start the
-  // MaterialX material's lazy first-render path for the same geometry.
-  material.generateTangents = false;
-  if (!material._needsTangents) return null;
+  const isShaderMaterial = material.isMaterialXMaterial || material.constructor?.name === 'MaterialXMaterial';
+  if (isShaderMaterial) {
+    // Hydra readiness includes tangent generation, so skip lazy generation in the shader material.
+    material.generateTangents = false;
+  }
+  if (!material.userData.usdMaterialXRequiresTangents && !(isShaderMaterial && material._needsTangents)) return null;
+  const tangent = geometry.getAttribute('tangent');
+  if (tangent && tangent.count === geometry.getAttribute('position')?.count) return null;
   return ensureMaterialXGeometryTangents(geometry).then(generated => {
     if (generated) material.needsUpdate = true;
   });
@@ -2014,6 +2018,10 @@ class HydraMesh {
     mesh.userData.usdHydraMaterialSide = this._side;
     mesh.userData.usdHydraFallbackMaterial = () => this._ownedMaterial;
     mesh.userData.usdHydraApplyMaterialSide = (material, hydraMaterial) => this._applyMaterialSide(material, hydraMaterial);
+    mesh.userData.usdHydraReleaseMaterialSide = material => {
+      this._materialSideClones.get(material)?.dispose();
+      this._materialSideClones.delete(material);
+    };
     // MaterialX can complete after native commit created the visible batch.
     mesh.userData.usdHydraMaterialChanged = () => this.commit();
     mesh.userData.usdHydraSetMaterialPending = (materialId, pending) => this._setMaterialPending(materialId, pending);
@@ -2592,6 +2600,7 @@ class HydraMaterial {
     this._nodes = {};
     this._resolvedAssetPaths = new Map();
     this._materialXDocuments = [];
+    this._previewDisplacementNodes = [];
     this._mdlDocument = null;
     this._useMeshFallback = false;
     this._interface = hydraInterface;
@@ -2752,6 +2761,7 @@ class HydraMaterial {
     this._nodes = {};
     this._resolvedAssetPaths.clear();
     this._materialXDocuments = [];
+    this._previewDisplacementNodes = [];
     this._mdlDocument = null;
     this._useMeshFallback = false;
     if (!this._hasResolvedMaterial) {
@@ -2760,14 +2770,9 @@ class HydraMaterial {
   }
 
   clearMaterial() {
-    const previous = this._material;
     this.beginMaterialSync();
     this._useMeshFallback = true;
-    this._ready = true;
-    this._hasResolvedMaterial = true;
-    this._material = defaultMaterial;
-    this._applyMaterialToAssignedMeshes();
-    disposeMaterialResources(previous);
+    this._publishMaterial(defaultMaterial);
   }
 
   static canonicalAssetPath(path) {
@@ -2864,6 +2869,11 @@ class HydraMaterial {
     if (debugTextures) console.log('Updating Material Node: ' + networkId + ' ' + path, parameters);
     this._interface.diagnostics.materialNodes++;
     this._nodes[path] = parameters;
+    if (networkId === 'surface' &&
+        this._materialXDocuments.some(document => document.terminal === 'displacement') &&
+        !this._materialXDocuments.some(document => document.terminal === 'surface')) {
+      this._previewDisplacementNodes.push(JSON.stringify([path, parameters]));
+    }
     this._rememberResolvedAssetPath(parameters?.file, parameters?.resolvedPath);
     // TODO: Replace the bridge's string-suffixed asset metadata keys with a
     // structured asset-parameter payload in a future C++/JS bridge revision.
@@ -3204,10 +3214,52 @@ class HydraMaterial {
     this._interface.trackMaterialUpdate(promise);
   }
 
+  _publishMaterial(material, previous = this._material) {
+    this._material = material;
+    this._ready = true;
+    this._hasResolvedMaterial = true;
+    this._applyMaterialToAssignedMeshes();
+    if (previous !== material && previous !== defaultMaterial) {
+      for (const mesh of this._meshAssignments.keys()) mesh.userData.usdHydraReleaseMaterialSide?.(previous);
+      disposeMaterialResources(previous);
+    }
+  }
+
+  async _prepareSurfaceGeometry(material) {
+    const displacement = this._materialXDocuments.find(document => document.terminal === 'displacement');
+    if (material.isNodeMaterial && displacement) {
+      const displaced = await this.createMaterialXMaterial(displacement);
+      if (displaced?.positionNode) {
+        material.positionNode = displaced.positionNode;
+        const displacementTerminals = materialXTerminals.get(displaced);
+        if (displacementTerminals) {
+          materialXTerminals.set(material, new Map([
+            ...(materialXTerminals.get(material) || []), ...displacementTerminals,
+          ]));
+        }
+        if (displaced.userData.usdMaterialXRequiresTangents) material.userData.usdMaterialXRequiresTangents = true;
+        const bindings = displaced.userData.usdMaterialXPrimvars;
+        if (bindings?.length) {
+          material.userData.usdMaterialXPrimvars = [...(material.userData.usdMaterialXPrimvars || []), ...bindings];
+        }
+        material.addEventListener('dispose', () => displaced.dispose());
+      } else {
+        displaced?.dispose();
+      }
+    }
+    if (material.userData.usdMaterialXRequiresTangents) {
+      // Initialize the generator before exposing the shader to the progressive render loop.
+      // Geometry preparation reports any generator error.
+      await getMikkTSpaceTangents().catch(() => {});
+    }
+  }
+
   async _updateFinished(type, relationships) {
     const revision = this._syncRevision;
     const isCurrent = () => !this._disposed && revision === this._syncRevision;
     if (!isCurrent()) return;
+    const previewKey = type === 'surface' && this._previewDisplacementNodes?.length
+      ? JSON.stringify([this._previewDisplacementNodes, relationships]) : null;
     for (let relationship of relationships) {
       relationship.nodeIn = this._nodes[relationship.inputId];
       relationship.nodeOut = this._nodes[relationship.outputId];
@@ -3221,21 +3273,28 @@ class HydraMaterial {
     if (debugMaterials) console.log('Finalizing Material: ' + this._id);
     if (debugMaterials) console.log("updateFinished", type, relationships)
 
+    if (type === 'surface') this._surfaceSyncRevision = revision;
+    if (type === 'displacement') {
+      // The bridge reports each terminal in the same sync. A surface owns the
+      // assignment and composes displacement, even when it finishes loading later.
+      await Promise.resolve();
+      if (!isCurrent() || this._surfaceSyncRevision === revision) return;
+    }
+
     const materialXDocument = this._materialXDocuments.find(document => document.terminal === type);
     if (materialXDocument) {
-      const materialXMaterial = await this.createMaterialXMaterial(materialXDocument);
-      if (!isCurrent()) { disposeMaterialResources(materialXMaterial); return; }
-      if (!materialXMaterial) {
-        this._material = defaultMaterial;
-        this._ready = true;
-        this._hasResolvedMaterial = true;
-        this._applyMaterialToAssignedMeshes();
-        return;
+      if (materialXTerminals.has(this._material)) {
+        if (await this._updateMaterialXInputs(type, isCurrent)) return;
+        if (!isCurrent()) return;
       }
-      this._material = materialXMaterial;
-      this._ready = true;
-      this._hasResolvedMaterial = true;
-      this._applyMaterialToAssignedMeshes();
+      const materialXMaterial = await this.createMaterialXMaterial(materialXDocument);
+      if (isCurrent() && materialXMaterial && type === 'surface') {
+        await this._prepareSurfaceGeometry(materialXMaterial);
+      } else if (isCurrent() && materialXMaterial?.userData.usdMaterialXRequiresTangents) {
+        await getMikkTSpaceTangents().catch(() => {});
+      }
+      if (!isCurrent()) { disposeMaterialResources(materialXMaterial); return; }
+      this._publishMaterial(materialXMaterial || defaultMaterial);
       return;
     }
 
@@ -3244,16 +3303,13 @@ class HydraMaterial {
     const mdlPreview = this._mdlDocument ? mdlToPreview(this._mdlDocument) : null;
     if (this._mdlDocument && !mdlPreview && !previewSurfaceNode) {
       this._useMeshFallback = true;
-      this._material = defaultMaterial;
-      this._ready = true;
-      this._hasResolvedMaterial = true;
       if (!this._interface.missingMaterialWarnings.has(this._id)) {
         this._interface.missingMaterialWarnings.add(this._id);
         this._interface.diagnostics.materialFallbacks++;
         if (this._interface.diagnostics.unsupportedMaterialIds.length < 20) this._interface.diagnostics.unsupportedMaterialIds.push(this._id);
         console.warn(`USD material '${this._id}' uses an unsupported MDL definition or connected expression; using the mesh fallback.`);
       }
-      this._applyMaterialToAssignedMeshes();
+      this._publishMaterial(defaultMaterial);
       return;
     }
 
@@ -3270,18 +3326,27 @@ class HydraMaterial {
     }
 
     if (!mainMaterialNode || disableMaterials) {
-      this._material = defaultMaterial;
-      this._ready = true;
-      this._hasResolvedMaterial = true;
-      this._applyMaterialToAssignedMeshes();
+      this._publishMaterial(defaultMaterial);
       return;
+    }
+
+    if (previewKey && !adobeNode && !this._mdlDocument &&
+        previewKey === previewDisplacementKeys.get(this._material)) {
+      if (await this._updateMaterialXInputs(type, isCurrent)) return;
+      if (!isCurrent()) return;
     }
 
     // TODO: Ideally, we don't recreate the material on every update.
     // Creating a new one requires to also update any meshes that reference it. So we're relying on the C++ side to
     // call this before also calling `setMaterial` on the affected meshes.
     const SurfaceMaterial = this._interface.config.webGpuSupport?.SurfaceMaterial || MeshPhysicalMaterial;
-    this._material = new SurfaceMaterial({});
+    const material = new SurfaceMaterial({});
+    if (type === 'surface' && this._materialXDocuments.some(document => document.terminal === 'displacement')) {
+      await this._prepareSurfaceGeometry(material);
+      if (!isCurrent()) { disposeMaterialResources(material); return; }
+    }
+    const previous = this._material;
+    this._material = material;
     this._material.side = DoubleSide;
     // split _id
     let _name = this._id;
@@ -3326,9 +3391,7 @@ class HydraMaterial {
     // Publish the authored constants as soon as geometry is ready. Textures
     // refine the same material in place instead of hiding the whole mesh (and
     // every subset) behind the slowest image download.
-    this._ready = true;
-    this._hasResolvedMaterial = true;
-    this._applyMaterialToAssignedMeshes();
+    this._publishMaterial(material, previous);
 
     if (!disableTextures) {
       /** @type {Array<Promise<any>>} */
@@ -3353,7 +3416,33 @@ class HydraMaterial {
     this._interface.registry.atlasTextures?.configure(this._material);
     this._material.needsUpdate = true;
     this._applyMaterialToAssignedMeshes();
+    if (previewKey) previewDisplacementKeys.set(material, previewKey);
     this._interface.config.requestRender?.();
+  }
+
+  async _materialXSource(document) {
+    const target = document.materialName || this._id.split('/').pop() || 0;
+    return portableMaterialXNames(await this._withAuthoredMaterialXDefinitions(document.xml), target);
+  }
+
+  async _updateMaterialXInputs(type, isCurrent) {
+    const terminals = materialXTerminals.get(this._material);
+    if (!terminals) return false;
+    const documents = this._materialXDocuments.filter(document =>
+      document.terminal === type || type === 'surface' && document.terminal === 'displacement');
+    if (documents.length !== terminals.size) return false;
+    const assets = JSON.stringify([...this._resolvedAssetPaths]);
+    const updates = await Promise.all(documents.map(async document => {
+      const state = terminals.get(document.terminal);
+      if (!state || assets !== state.assets || !document.xml) return null;
+      const {xml, target} = await this._materialXSource(document);
+      return state.target === target ? state.update(xml) : null;
+    }));
+    if (!isCurrent() || updates.some(update => !update)) return false;
+    for (const update of updates) update();
+    this._ready = true;
+    this._interface.config.requestRender?.();
+    return true;
   }
 
   async createMaterialXMaterial(materialXDocument) {
@@ -3365,13 +3454,13 @@ class HydraMaterial {
     }
     this._interface.diagnostics.materialXCreateAttempts++;
 
-    let xml = materialXDocument?.xml;
-    if (!xml) {
+    if (!materialXDocument.xml) {
       return null;
     }
 
     try {
       const materialName = this._id.split('/').pop() || this._id;
+      const assets = JSON.stringify([...this._resolvedAssetPaths]);
       const portable = material => {
         material.userData.usdGltfMaterial = async ({stage, time}) => {
           const network = await readPreviewNetwork(stage, this._id, time);
@@ -3391,9 +3480,7 @@ class HydraMaterial {
         };
         return material;
       };
-      let materialNodeNameOrIndex = materialXDocument.materialName || materialName || 0;
-      xml = await this._withAuthoredMaterialXDefinitions(xml);
-      ({xml, target: materialNodeNameOrIndex} = portableMaterialXNames(xml, materialNodeNameOrIndex));
+      const {xml, target: materialNodeNameOrIndex} = await this._materialXSource(materialXDocument);
       if (hasMaterialXVolume(xml)) {
         const volumeFactory = this._interface.config.materialXVolumeFactory;
         if (typeof volumeFactory !== 'function') {
@@ -3413,6 +3500,7 @@ class HydraMaterial {
       if (this._interface.config.webGpuSupport) {
         const material = await this._interface.config.webGpuSupport.createMaterialXMaterial(xml, materialNodeNameOrIndex, {
           renderer: this._interface.config.renderer,
+          liveInputs: true,
           getTexture: async url => {
             const path = this._resolveMaterialTexturePath(url);
             const texture = path ? await this._interface.registry.getTexture(path) : null;
@@ -3423,6 +3511,10 @@ class HydraMaterial {
             return clone;
           },
         });
+        const update = materialXUniformUpdates.get(material);
+        if (update) materialXTerminals.set(material, new Map([
+          [materialXDocument.terminal, {assets, target: materialNodeNameOrIndex, update}],
+        ]));
         material.name = materialName;
         this._interface.diagnostics.materialXCreateSuccess++;
         return portable(material);

@@ -839,9 +839,9 @@ class MaterialXNode {
 
 	}
 
-	getUniformValue() {
+	getUniformValue( value = this.getValue() ) {
 
-		const vector = this.getVector();
+		const vector = parseValueVector( value );
 		switch ( this.type ) {
 
 			case 'float': return vector[ 0 ] ?? 0;
@@ -1095,6 +1095,7 @@ class MaterialXDocument {
 		this.valuesAsUniforms = false;
 		this.uniforms = {};
 		this.uniformNames = new Set();
+		this.requiresTangents = false;
 
 		this.implementationGraphs = new Map();
 		this.implementationGraphNodes = new Set();
@@ -1114,6 +1115,7 @@ class MaterialXDocument {
 
 				const uvMatch = /^UV(\d+)$/.exec( name );
 				if ( uvMatch ) return bottomLeftUvSpaceHelpers.mxToBottomLeftUvSpace( uv( parseInt( uvMatch[ 1 ], 10 ) ) );
+				if ( name === 'Tobject' || name === 'Tworld' || name === 'Bobject' || name === 'Bworld' ) this.requiresTangents = true;
 				return GEOMPROP_NODES[ name ];
 
 			},

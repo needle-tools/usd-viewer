@@ -42,7 +42,8 @@ export async function probeGalleryStage({ name, volume }) {
         if(name==='nested') {
             const stage=handle.driver.GetStage(),prim=stage.GetPrimAtPath('/World/MaterialX/Materials/M/NG/n');
             const attribute=prim.GetAttribute('info:mtlx:sourceAsset');
-            customSourceAsset=attribute.GetValueString();attribute.delete();prim.delete();
+            try { customSourceAsset=await attribute.Get(Number.NaN); }
+            finally { attribute.delete();prim.delete(); }
         }
         const exported = documents.map(xml=>new DOMParser().parseFromString(xml,'application/xml'));
         const exportedDefinitions=[...new Set(exported.flatMap(doc=>[...doc.querySelectorAll('nodedef[name]')].map(el=>el.getAttribute('name'))))];

@@ -27,8 +27,8 @@
       "path": "loaders/materialx/MaterialXColorManagement.js",
       "sourcePath": "examples/jsm/loaders/materialx/MaterialXColorManagement.js",
       "sourceSha256": "27d2a2223a10679ed402ee00ba905d2c5e636df2b2af9461e7ecca9653a3a207",
-      "sha256": "27d2a2223a10679ed402ee00ba905d2c5e636df2b2af9461e7ecca9653a3a207",
-      "bytes": 3856
+      "sha256": "026c6b739fc966b33f06f1a820b320a30ff35da5fb21a0185431b51c1b68c304",
+      "bytes": 3926
     },
     {
       "path": "loaders/materialx/MaterialXDisney.js",
@@ -41,8 +41,8 @@
       "path": "loaders/materialx/MaterialXDocument.js",
       "sourcePath": "examples/jsm/loaders/materialx/MaterialXDocument.js",
       "sourceSha256": "c49cb99397ac7c719397502c0c9316b850ec6ec72e927027437e9b5f4e7f9c66",
-      "sha256": "4aa0c5dbb21eb6266ccd8fb7a2f7e1397da2de39b0051d8fb129c13d3cedcc33",
-      "bytes": 37362
+      "sha256": "42865ab03179e76493b3675cc8967af8f6a689bf47f3f8f33169dca70cdc8a47",
+      "bytes": 37594
     },
     {
       "path": "loaders/materialx/MaterialXHextile.js",
@@ -90,8 +90,8 @@
       "path": "loaders/materialx/MaterialXSurfaceMappings.js",
       "sourcePath": "examples/jsm/loaders/materialx/MaterialXSurfaceMappings.js",
       "sourceSha256": "f2b06d878cd7f74259aa1764bfb1aeb0b1d08cd6c01e9ded52cec7185feaa9c1",
-      "sha256": "f2b06d878cd7f74259aa1764bfb1aeb0b1d08cd6c01e9ded52cec7185feaa9c1",
-      "bytes": 18508
+      "sha256": "140aab71b37a5344d93db7d9b7f668bb2ff149a1ee2cb1c869ace18dee854949",
+      "bytes": 18736
     },
     {
       "path": "loaders/materialx/MaterialXUsd.js",
@@ -118,8 +118,8 @@
       "path": "loaders/materialx/compile/MaterialXCompileRegistry.js",
       "sourcePath": "examples/jsm/loaders/materialx/compile/MaterialXCompileRegistry.js",
       "sourceSha256": "c33f1b994097346e78e6ec9d997fdde3cc02512bccb987d6f90192c3f5f02c10",
-      "sha256": "a837b46b4021f1b94ca8c47c41b188bc3c45ac1a8f5d266088823a7365061bcf",
-      "bytes": 35380
+      "sha256": "ab6cb823e6bec67d9e6a2f1ebc5aff085192d9d0d58e148833e6e57f8ffbd1ad",
+      "bytes": 36001
     },
     {
       "path": "loaders/materialx/parse/MaterialXParser.js",

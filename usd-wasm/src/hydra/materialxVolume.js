@@ -1,3 +1,5 @@
+import { materialXUniformUpdates, trackMaterialXUniforms } from './materialxUniforms.js';
+
 /**
  * Use the existing MaterialX bounded-medium renderer. This requires the node
  * renderer's opaque color/depth pass; the legacy WebGLNodesHandler cannot supply it.
@@ -27,7 +29,7 @@ export async function createMaterialXVolumeMaterial(xml, target, { renderer, get
 }
 
 /** Translate MaterialX surfaces and bounded media to the existing TSL implementation. */
-export async function createMaterialXNodeMaterial(xml, target, { renderer, getTexture }) {
+export async function createMaterialXNodeMaterial(xml, target, { renderer, getTexture, liveInputs = false }) {
   if (!renderer?.isWebGPURenderer) throw new Error('MaterialX node materials require WebGPURenderer.');
   const [{ MaterialXLoader }, { LoadingManager, DoubleSide }] = await Promise.all([
     import('../vendor/materialx/loaders/MaterialXLoader.js'),
@@ -66,10 +68,10 @@ export async function createMaterialXNodeMaterial(xml, target, { renderer, getTe
   }
   // parse() returns before textures load; the parsed document reports their failures later.
   const loader = new MaterialXLoader(manager);
-  const parsed = loader._parse(xml, { throwOnErrors: true });
+  const parsed = loader._parse(xml, { throwOnErrors: true, valuesAsUniforms: liveInputs });
   loader._throwOnErrors(parsed.log, { throwOnErrors: true });
   const result = parsed.result;
-  parsed.document.waitForResources().then(() => {
+  const resourcesReady = parsed.document.waitForResources().then(() => {
     for (const entry of parsed.log.entries) {
       if (entry.code === 'texture-load-failed') console.error(`[MaterialX] ${entry.message}`);
     }
@@ -78,10 +80,21 @@ export async function createMaterialXNodeMaterial(xml, target, { renderer, getTe
   const material = typeof target === 'number' ? entries[target] : result.materials[target] || entries[0];
   for (const other of entries) if (other !== material) other.dispose();
   if (!material) throw new Error('The selected MaterialX document contains no material.');
+  if (liveInputs) {
+    materialXUniformUpdates.set(material, trackMaterialXUniforms(xml, parsed.document, result.uniforms));
+  }
+  material.addEventListener('dispose', () => {
+    // The parser clones handler textures. Retire those clones with the material
+    // while leaving the texture registry's originals available for later samples.
+    void resourcesReady.then(() => {
+      for (const texture of parsed.document.textureCache.values()) texture.value.dispose();
+    });
+  });
   // Bounded media integrate the complete ray at the exit face. Surface sidedness
   // would shade the same ray twice and double the expensive scattering work.
   if (!material.isBoundedVolumeNodeMaterial) material.side = DoubleSide;
   material.userData.usdMaterialX = { target };
+  if (parsed.document.requiresTangents) material.userData.usdMaterialXRequiresTangents = true;
   const document = new DOMParser().parseFromString(xml, 'application/xml');
   material.userData.usdMaterialXPrimvars = [...document.querySelectorAll('geompropvalue, [nodedef^="ND_geompropvalue_"]')].map(node => ({
     name: node.querySelector('input[name="geomprop"]')?.getAttribute('value'),
