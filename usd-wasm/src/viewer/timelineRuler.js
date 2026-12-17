@@ -3,7 +3,7 @@ const label = value => String(Number(value.toPrecision(12)));
 
 // The clock shows elapsed whole seconds and the frame within that second.
 // At a fractional stage rate the first integral time code of a second is ceil(s × rate).
-export function createTimeCodeInput(first, last, rate, seek) {
+export function createTimeCodeInput(first, last, rate, step, seek) {
   const input = document.createElement('input');
   input.className = 'usd-time-frame'; input.type = 'text'; input.spellcheck = false;
   input.setAttribute('role','spinbutton'); input.setAttribute('aria-label','Current frame');
@@ -15,7 +15,8 @@ export function createTimeCodeInput(first, last, rate, seek) {
     if (time === value) return;
     time = value;
     const whole = Math.floor(Math.abs(value)), seconds = Math.floor(whole / rate);
-    formatted = (value < 0 ? '-' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60) + '.' + pad(whole - Math.ceil(seconds * rate));
+    formatted = step < 1 ? label(value)
+      : (value < 0 ? '-' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60) + '.' + pad(whole - Math.ceil(seconds * rate));
     input.setAttribute('aria-valuenow',String(value)); input.setAttribute('aria-valuetext',formatted);
     if (!editing) input.value = formatted;
   }
@@ -40,7 +41,7 @@ export function createTimeCodeInput(first, last, rate, seek) {
     if (event.key === 'Enter') commit();
     else if (event.key === 'Escape') { changed = false; input.blur(); }
     else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      editing = changed = false; seek(time + (event.key === 'ArrowUp' ? 1 : -1));
+      editing = changed = false; seek(time + (event.key === 'ArrowUp' ? step : -step));
       input.value = formatted;
     } else return;
     event.preventDefault(); event.stopPropagation();
@@ -48,7 +49,7 @@ export function createTimeCodeInput(first, last, rate, seek) {
   return {element:input,setTime};
 }
 
-export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, togglePlayback }) {
+export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, togglePlayback, step = 1 }) {
   const div = className => Object.assign(document.createElement('div'), {className});
   const element = div('usd-time-track'), ruler = div('usd-time-ruler'), ticks = div('usd-time-ticks');
   ticks.setAttribute('aria-hidden', 'true');
@@ -65,7 +66,7 @@ export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, t
   element.append(ruler, navigator);
   ruler.title = 'Scroll to zoom · Shift-scroll or middle-drag to pan · + / − to zoom · F to fit';
   slider.setAttribute('aria-description', ruler.title);
-  const duration = last - first, minSpan = duration < 1 ? duration / 32 : Math.min(2, duration);
+  const duration = last - first, minSpan = duration < step ? duration / 32 : Math.min(2 * step, duration);
   let start = first, end = last, time = first;
 
   function updatePlayhead() {
@@ -81,7 +82,7 @@ export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, t
     const labelWidth = 20 + 7 * Math.max(String(Math.floor(start)).length, String(Math.ceil(end)).length);
     const desired = span / Math.max(1, width / Math.max(44, labelWidth));
     const unit = 10 ** Math.floor(Math.log10(desired));
-    const floor = duration >= 1 ? 1 : 0;
+    const floor = step === 1 && duration >= 1 ? 1 : 0;
     let major = Math.max(floor, [1, 2, 5, 10].find(n => n * unit >= desired) * unit);
     // Even a narrow dock should have more than one point of reference.
     if (Math.floor(end / major) <= Math.ceil(start / major) && major > floor) {
@@ -148,7 +149,7 @@ export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, t
       case 'pageup': setView(start - (end - start) * 0.8, end - start); break;
       case 'pagedown': setView(start + (end - start) * 0.8, end - start); break;
       case '0': case 'f': setView(first, duration); break;
-      case 'arrowleft': case 'arrowright': seek(time + (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 10 : 1)); break;
+      case 'arrowleft': case 'arrowright': seek(time + (event.key === 'ArrowLeft' ? -step : step) * (event.shiftKey ? 10 : 1)); break;
       case 'home': seek(first); break;
       case 'end': seek(last); break;
       case ' ': togglePlayback(); break;
@@ -190,10 +191,9 @@ export function createTimelineRuler(first, last, { seek, beginScrub, endScrub, t
   slider.onpointerup = slider.onpointercancel = slider.onblur = endScrub;
   slider.oninput = () => {
     const value = slider.valueAsNumber;
-    // Drag whole frames on a frame ruler. Fractional endpoints and numeric entry
-    // still allow exact USD time codes.
-    const frame = duration >= 1 && value !== first && value !== last
-      ? clamp(Math.round(value), Math.ceil(start), Math.floor(end)) : value;
+    // Keep exact endpoints even when they do not lie on the scrub grid.
+    const frame = duration >= step && value !== first && value !== last
+      ? clamp(Math.round(value / step), Math.ceil(start / step), Math.floor(end / step)) * step : value;
     slider.value = String(frame);
     if (frame !== time) seek(frame);
   };

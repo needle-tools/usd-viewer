@@ -43,3 +43,35 @@ for (const viewer of ['three', 'needle']) test(`${viewer}: a remote glTF imports
     return handle.getTime() / handle.stageMetadata().timeCodesPerSecond;
   })).toBeCloseTo(2);
 });
+
+test('the turntable scrubs and steps between whole time codes', async ({page}) => {
+  await page.goto('/?viewer=three&render=beauty&file=/test-fixtures/coverage/gltf-features/turntable.gltf');
+  await stageReady(page);
+  await page.evaluate(() => (window as any).usdWorkbench.openPanel('timeline'));
+  const slider = page.getByRole('slider', {name:'Time code'});
+  const clock = page.getByRole('spinbutton', {name:'Current frame'});
+  await expect(slider).toBeVisible();
+  const current = () => page.evaluate(() => (window as any).usdHydra.renderedTime);
+  const beaconHeight = () => page.evaluate(() => {
+    const root = (window as any).usdRoot;
+    root.updateMatrixWorld(true);
+    let height = NaN;
+    root.traverse((object: any) => {
+      if (object.userData.usdPath === '/turntable/Axle/Lift/Beacon/Mesh') height = object.matrixWorld.elements[13];
+    });
+    return height;
+  });
+  expect(await page.evaluate(() => (window as any).usdHydra.stageMetadata().timeCodesPerSecond)).toBe(1);
+  const box = (await slider.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect.poll(current).toBeCloseTo(1.5, 2);
+  await expect(clock).toHaveValue('1.5');
+  const middleHeight = await beaconHeight();
+  await slider.press('ArrowRight');
+  await expect.poll(current).toBeCloseTo(1.5 + 1 / 24, 5);
+  expect((await beaconHeight()) - middleHeight).toBeCloseTo(1 / 36, 5);
+  await page.getByRole('button', {name:'Previous frame'}).click();
+  await expect.poll(current).toBeCloseTo(1.5, 5);
+  await slider.press('End');
+  await expect.poll(current).toBe(3);
+});

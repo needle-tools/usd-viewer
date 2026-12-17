@@ -478,6 +478,9 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
     cancelAnimationFrame(frame); ruler?.dispose(); timeline.remove(); timeline.replaceChildren();
     if (!range || range.end <= range.start) { handle.setPlaying(false); return; }
     const first=range.start,last=range.end;
+    // A time code can span many display frames, as in glTF imports at one code per second.
+    // Subdivide those codes to keep a scrub interval close to a 24 fps frame.
+    const step = 1 / Math.max(1, Math.round(24 / rate));
     let pendingTime, requestedTime, seeking=false, scrubbing=false;
     const transport=node('div','usd-time-transport segmented-control');
     transport.setAttribute('role','group'); transport.setAttribute('aria-label','Playback');
@@ -516,16 +519,17 @@ export async function mountStagePanel({ handle, stage, usd, scene, camera, contr
       void seek();
     }
     const firstButton=transportButton('First frame','first_page',()=>requestTime(first));
-    const previousButton=transportButton('Previous frame','chevron_left',()=>requestTime((requestedTime??handle.getTime())-1));
+    const previousButton=transportButton('Previous frame','chevron_left',()=>requestTime((requestedTime??handle.getTime())-step));
     const play=transportButton('Play or pause','play_arrow',()=>handle.setPlaying(!handle.isPlaying()));
-    const nextButton=transportButton('Next frame','chevron_right',()=>requestTime((requestedTime??handle.getTime())+1));
+    const nextButton=transportButton('Next frame','chevron_right',()=>requestTime((requestedTime??handle.getTime())+step));
     const lastButton=transportButton('Last frame','last_page',()=>requestTime(last));
-    const clock = createTimeCodeInput(first,last,rate,requestTime);
+    const clock = createTimeCodeInput(first,last,rate,step,requestTime);
     function finishScrub() {
       scrubbing = false;
       if (pendingTime !== undefined) activeSeek?.abort();
     }
     ruler = createTimelineRuler(first, last, {
+      step,
       seek: requestTime,
       beginScrub() { scrubbing = true; handle.setPlaying(false); },
       endScrub: finishScrub,
