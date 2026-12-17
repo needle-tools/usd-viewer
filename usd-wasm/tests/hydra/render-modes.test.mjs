@@ -33,14 +33,33 @@ test('cancelling or disposing a pending path tracer releases its device without 
     }
 });
 
-test('unsupported custom shaders keep the current view and never load the optional tracer', async () => {
-    let imports = 0;
-    const state = setup(async () => { imports++; throw new Error('must not load'); });
+test('path tracing stays active when the scene contains features the tracer may omit', async () => {
+    let frames = 0;
+    class Engine {
+        display = { setSize() {} };
+        async init() {}
+        on() {}
+        dispose() {}
+    }
+    class THREESync {
+        update() {}
+        dispose() {}
+    }
+    class RenderLoop {
+        final = { async setDenoiser() {} };
+        tick() { frames++; }
+        dispose() {}
+    }
+    const state = setup(async () => ({ Engine, THREESync, RenderLoop, Texture: class {} }));
     const mesh = new Mesh(new BoxGeometry(), new ShaderMaterial()); state.scene.add(mesh);
     const modes = await state.create();
-    await assert.rejects(modes.setMode('pathtraced'), /does not yet support ShaderMaterial/);
-    assert.equal(modes.mode, 'basic'); assert.equal(imports, 0);
-    assert.equal(state.renderer.domElement.style.opacity, '0.7');
+    await modes.setMode('pathtraced');
+    modes.render();
+    state.scene.environment = { isPMREMTexture: true };
+    modes.render();
+    assert.equal(modes.mode, 'pathtraced');
+    assert.equal(frames, 2);
+    assert.equal(state.canvas.hidden, false);
     modes.dispose(); mesh.geometry.dispose(); mesh.material.dispose();
 });
 
@@ -57,19 +76,6 @@ test('bloom settings reject invalid values atomically and remain optional on leg
     modes.dispose();
 });
 
-
-test('path tracing rejects both legacy CubeUV atlases and r187 cubemap PMREMs before loading a tracer', async () => {
-    for (const environment of [{ mapping: 306 }, { isPMREMTexture: true }]) {
-        let imports = 0;
-        const state = setup(async () => { imports++; throw new Error('must not load'); });
-        state.scene.environment = environment;
-        const modes = await state.create();
-        await assert.rejects(modes.setMode('pathtraced'), /PMREM-only environments/);
-        assert.equal(imports, 0);
-        assert.equal(modes.mode, 'basic');
-        modes.dispose();
-    }
-});
 
 test('scrubbing a prepared view only prepares again for newly visible or changed resources', async () => {
     const {createScenePreparation} = await import('../../src/renderers/scenePreparation.js');

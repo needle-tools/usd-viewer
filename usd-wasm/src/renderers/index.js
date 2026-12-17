@@ -68,27 +68,6 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
   }
   function releaseBeauty() { releasePass(beauty); beauty = undefined; }
   function releaseBasic() { releasePass(basic); basic = undefined; }
-  function validatePath() {
-    const issues = new Set();
-    scene.traverseVisible(object => {
-      if (object.userData?.usdHelperFor) return;
-      if (object.userData?.usdTypeName === 'ParticleField3DGaussianSplat') issues.add('Gaussian splats');
-      if (object.isPoints || object.isLine) issues.add('points and lines');
-      if (!object.isMesh || object.userData?.usdHelperFor) return;
-      if (object.geometry?.getAttribute('strokeOpacity')?.array.some(value => value < 1)) issues.add('point and curve opacity');
-      for (const material of [object.material].flat()) {
-        if (convertMaterial) continue; // The application supplies its own shader translation.
-        if (material?.isBoundedVolumeNodeMaterial) issues.add('volumes');
-        else if (material?.userData?.usdPreviewPrimvars?.length) issues.add('custom primvar shaders');
-        else if (material?.userData?.usdMaterialX || material?.isMaterialXMaterial) issues.add('MaterialX graphs');
-        else if (!material?.isMeshStandardMaterial && !material?.isMeshBasicMaterial) issues.add(material?.type || 'custom materials');
-      }
-      if (object.isBatchedMesh || object.isInstancedMesh && (object.morphTexture || object.isSkinnedMesh)) issues.add('deformed instances');
-    });
-    // r187 marks cubemap PMREMs explicitly; older releases used CubeUV mapping 306.
-    if (scene.environment?.isPMREMTexture || scene.environment?.mapping === 306) issues.add('PMREM-only environments');
-    if (issues.size) throw new Error(`Path tracing does not yet support ${[...issues].join(', ')}.`);
-  }
   async function prepareBeauty(activeCamera = camera) {
     if (!renderer.isWebGPURenderer) throw new Error('Beauty requires WebGPURenderer.');
     ({ createBeauty } = await import('./beauty.js'));
@@ -173,7 +152,6 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
       if (disposed) throw new Error('Render modes have been disposed.');
       const request = ++revision;
       if (next === mode && !(next === 'basic' && settings.bloom && !basic)) return;
-      if (next === 'pathtraced') validatePath();
       notify({ status: 'loading', requestedMode: next });
       try {
         if (next === 'beauty' && !beauty) {
@@ -235,8 +213,6 @@ export async function createRenderModes({ renderer, scene, camera, canvas, contr
       if (!mode.startsWith('pathtraced')) helperOverlay?.hide();
       const now = performance.now(); orbit?.update(Math.min(0.1,Math.max(0,(now-lastControlTime)/1000))); lastControlTime=now;
       if (mode === 'pathtraced') {
-        // Stage edits can introduce materials absent when this mode was selected.
-        try { validatePath(); } catch (error) { releasePath(); mode = 'basic'; notify({ status: 'error', error: error.message }); renderer.render(scene, activeCamera); return; }
         if (sourceCamera !== activeCamera) { loop.removeSync(sync); makeSync(pathApi, activeCamera); loop.addSync(sync); }
         tracer.display.toneMappingExposure = renderer.toneMapping === NoToneMapping ? 1 : renderer.toneMappingExposure;
         loop.tick(); renderHelpers(activeCamera); notify();
