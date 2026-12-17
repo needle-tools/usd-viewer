@@ -1,3 +1,5 @@
+import {readPhysxMimicTargets} from '../physics/jointMetadata.js';
+
 /** Inspect functionality without reading mesh arrays, textures or attribute values.
  * Call inside handle.readStage(). Shared prototypes are visited once. */
 export async function inspectStageSummary(stage, {signal} = {}) {
@@ -36,11 +38,8 @@ export async function inspectStageSummary(stage, {signal} = {}) {
                 const rel=prim.GetRelationship(name);let targets;
                 try{targets=rel.GetTargets();if(targets.size()){
                   const body=targets.get(0);movingParts.add(body);
-                  let dependent=applied.some(schema=>/^PhysxMimicJointAPI(?::|$)/.test(schema));const relationships=prim.GetRelationships();
-                  try{for(let j=0;j<relationships.size();j++){const dependency=relationships.get(j);let linked;
-                    try{if(/^(simready:(mimic|coupled)Of|physxMimicJoint:.*:referenceJoint)$/.test(dependency.GetName())){linked=dependency.GetTargets();if(linked.size())dependent=true;}}
-                    finally{linked?.delete?.();dependency.delete?.();}
-                  }}finally{relationships.delete?.();}
+                  const dependent = (type === 'PhysicsPrismaticJoint' || type === 'PhysicsRevoluteJoint')
+                    && Object.keys(readPhysxMimicTargets(prim, applied)).length > 0;
                   if(!dependent)independentParts.add(body);break;
                 }}
                 finally{targets?.delete?.();rel.delete?.();}

@@ -6,6 +6,7 @@ import {getUsdModule} from '../runtime.mjs';
 import {createThreeHydra} from '../../src/create.three.js';
 import {createUsdMechanism} from '../../src/physics/createMechanism.js';
 import {readUsdPhysics} from '../../src/physics/readPhysics.js';
+import {inspectStageSummary} from '../../src/scene/summary.js';
 
 async function open(name) {
     const USD = await getUsdModule({print() {}, printErr() {}});
@@ -32,6 +33,9 @@ test('dragging a USD tool drives both axes and preserves its authored mimic rati
         mechanism = await createUsdMechanism({handle, dragMode:'point'});
         assert.deepEqual(mechanism.unsupported, []);
         const value = joint => mechanism.getJointValue(`/CrossSlide/${joint}`);
+        const summary = await handle.readStage(stage => inspectStageSummary(stage));
+        assert.equal(summary.movingParts, 3);
+        assert.equal(summary.independentJoints, 2);
         const mimic = mechanism.joints.get('/CrossSlide/Return').data.mimic;
         assert.equal(mimic.joint, '/CrossSlide/Travel');
         assert.equal(mimic.multiplier, -.5);

@@ -195,7 +195,7 @@
       imports["oidn-webgpu"] = "/oidn-webgpu/dist/oidn.js";
       window.__usdViewerEntry = useNeedleLoader ? "/index.needle-loader.js" : "/index.three.js";
       const importMap = document.createElement("script");
-      for (const entry of ["rapier", "kinematics", "three", "gltf", "needle"]) {
+      for (const entry of ["rapier", "kinematics", "three", "gltf", "needle", "usd"]) {
         imports["@needle-tools/simready/" + entry] = "/simready/" + entry + ".js";
       }
       imports["@needle-tools/simready"] = "/simready/index.js";

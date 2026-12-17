@@ -26,9 +26,10 @@ test('Needle USD Test Assets lists the local fixture groups', async ({ page }) =
     }
 });
 
-for (const [label, joint, mode] of [
-    ['Steam Engine', '/SteamEngine/Joints/Crank', 'basic'],
-    ['Harbor Crane', '/HarborCrane/Joints/Slew', 'beauty'],
+for (const {label, joint, goal, mode, follower} of [
+    {label:'Steam Engine', joint:'/SteamEngine/Joints/Crank', goal:40, mode:'basic'},
+    {label:'Harbor Crane', joint:'/HarborCrane/Joints/Hoist', goal:-.4, mode:'beauty',
+        follower:{path:'/HarborCrane/Joints/InnerTravel', expected:-.3}},
 ]) test(`${label} opens from its gallery card and supports interaction`, async ({page}) => {
     await page.goto(`/?viewer=three&render=${mode}`);
     await openSamples(page);
@@ -43,12 +44,13 @@ for (const [label, joint, mode] of [
     const interact = page.locator('#usd-physics-controls').getByRole('button', {name:'Interact', exact:true});
     await interact.click();
     await expect(interact).toHaveAttribute('aria-pressed', 'true');
-    const state = await page.evaluate(jointPath => {
+    const state = await page.evaluate(({joint, goal, follower}) => {
         const mechanism = (window as any).usdPhysics.simulation;
-        const advanced = mechanism.setJointValue(jointPath, 40);
-        return {advanced, unsupported:mechanism.unsupported};
-    }, joint);
-    expect(state).toEqual({advanced:true, unsupported:[]});
+        const advanced = mechanism.setJointValue(joint, goal);
+        return {advanced, unsupported:mechanism.unsupported, follower: follower && mechanism.getJointValue(follower.path)};
+    }, {joint, goal, follower});
+    expect(state).toMatchObject({advanced:true, unsupported:[]});
+    if (follower) expect(state.follower).toBeCloseTo(follower.expected, 5);
 });
 
 test('lighting variants change the authored light rig without a host environment', async ({ page }) => {

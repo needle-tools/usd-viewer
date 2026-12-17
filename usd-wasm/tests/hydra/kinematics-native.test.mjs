@@ -23,16 +23,16 @@ def Xform "World" {
   float physics:lowerLimit=-1
   float physics:upperLimit=1
  }
- def PhysicsPrismaticJoint "RightJoint" {
+ def PhysicsPrismaticJoint "RightJoint" (prepend apiSchemas=["PhysxMimicJointAPI:rotX"]) {
   rel physics:body0=</World/Base>
   rel physics:body1=</World/Right>
   point3f physics:localPos0=(0,1,0)
   uniform token physics:axis="X"
   float physics:lowerLimit=-0.2
   float physics:upperLimit=0.2
-  rel physxMimicJoint:transX:referenceJoint=</World/LeftJoint>
-  float physxMimicJoint:transX:gearing=2
-  float physxMimicJoint:transX:offset=0
+  rel physxMimicJoint:rotX:referenceJoint=</World/LeftJoint>
+  float physxMimicJoint:rotX:gearing=2
+  float physxMimicJoint:rotX:offset=0
  }
 }`;
 test('native USD relationships and typed mimic attributes drive the optional kinematics core',async()=>{

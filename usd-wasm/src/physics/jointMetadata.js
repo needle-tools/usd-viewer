@@ -1,28 +1,54 @@
-/** Read optional authored mimic relationships without interpreting display strings. */
-export async function readJointMetadata(handle,snapshot){
- if(!handle.readStage)return;
- await handle.readStage(async stage=>{
-  const joints=[...(snapshot.joints||[])];
-  for(const [index,joint] of joints.entries()){
-   let data=joint;
-   const prim=stage.GetPrimAtPath(data.path);let attrs,rels;
-   try{
-    const values={},targets={};attrs=prim.GetAttributes();rels=prim.GetRelationships();
-    for(let i=0;i<attrs.size();i++){const a=attrs.get(i);try{const name=a.GetName();if(/^(simready:|physxMimicJoint:)/.test(name))values[name]=await a.Get(handle.getTime?.());}finally{a.delete?.();}}
-    for(let i=0;i<rels.size();i++){const r=rels.get(i);try{const name=r.GetName();if(/^(simready:|physxMimicJoint:)/.test(name)){const paths=r.GetTargets();try{targets[name]=Array.from({length:paths.size()},(_,i)=>String(paths.get(i)));}finally{paths.delete?.();}}}finally{r.delete?.();}}
-    const key=Object.keys(targets).find(name=>/^(simready:(mimic|coupled)Of|physxMimicJoint:.*:referenceJoint)$/.test(name)&&targets[name].length);
-    if(key){const prefix=key.startsWith('simready:')?key.replace(/Of$/,''):key.replace(/referenceJoint$/,'');
-     data={...data}; // Keep the caller's snapshot reusable by another adapter.
-     const gearing=values[prefix+(key.startsWith('simready:')?'Gearing':'gearing')]??1;
-     const offset=values[prefix+(key.startsWith('simready:')?'Offset':'offset')]??0;
-     data.mimic={joint:targets[key][0],multiplier:-gearing,offset:-offset};
+/** Read the reference joint targets from applied PhysX mimic schemas. */
+export function readPhysxMimicTargets(prim, schemas = prim.GetMetadata('apiSchemas') || []) {
+  const targets = {};
+  for (const schema of schemas) {
+    const axis = /^PhysxMimicJointAPI:(rot[XYZ])$/.exec(schema)?.[1];
+    if (!axis) continue;
+    const name = `physxMimicJoint:${axis}:referenceJoint`;
+    const relationship = prim.GetRelationship(name);
+    let paths;
+    try {
+      if (!relationship.IsValid()) continue;
+      paths = relationship.GetTargets();
+      if (paths.size()) targets[name] = Array.from({length: paths.size()}, (_, i) => String(paths.get(i)));
+    } finally {
+      paths?.delete?.();
+      relationship.delete?.();
     }
-    if(data.type==='revolute'&&Number.isFinite(values['simready:referenceAngle'])){
-     data={...data,referenceAngle:values['simready:referenceAngle']};
-    }
-    joints[index]=data;
-   }finally{attrs?.delete?.();rels?.delete?.();prim.delete?.();}
   }
-  snapshot.joints=joints;
- });
+  return targets;
+}
+
+/** Populate the physics snapshot from composed USD values. */
+export async function readJointMetadata(handle, snapshot) {
+  const time = handle.getTime?.();
+  await handle.readStage(async stage => {
+    for (const [index, joint] of (snapshot.joints || []).entries()) {
+      if (joint.type !== 'prismatic' && joint.type !== 'revolute') continue;
+      const prim = stage.GetPrimAtPath(joint.path);
+      try {
+        const targets = readPhysxMimicTargets(prim);
+        const names = Object.keys(targets);
+        if (!names.length) continue;
+
+        const values = {};
+        for (const name of names) {
+          const prefix = name.slice(0, -'referenceJoint'.length);
+          for (const field of ['gearing', 'offset']) {
+            const property = prefix + field;
+            const attribute = prim.GetAttribute(property);
+            try {
+              if (attribute.IsValid()) values[property] = await attribute.Get(time);
+            } finally {
+              attribute.delete?.();
+            }
+          }
+        }
+        const {decodeUsdJointMetadata} = await import('@needle-tools/simready/usd');
+        snapshot.joints[index] = {...joint, mimic: decodeUsdJointMetadata(values, targets)};
+      } finally {
+        prim.delete?.();
+      }
+    }
+  });
 }
