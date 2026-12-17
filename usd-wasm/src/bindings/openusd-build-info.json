@@ -3,7 +3,7 @@
   "openusd": {
     "version": "0.26.11",
     "pxrVersion": 2611,
-    "gitSha": "54ada7bca517302ffadb6c63c689e1d99e2df0de",
+    "gitSha": "0a7a17c018b4dd191fe65c1dc6763e39ec425e3b",
     "gitDirty": false
   },
   "toolchain": {
@@ -34,11 +34,7 @@
     "usdGltf": {
       "gitSha": "eafb01bda5ca743b91508a5dff3ef7c8e9be55f0",
       "gitDirty": false,
-      "draco": true,
-      "materialNetworks": [
-        "UsdPreviewSurface",
-        "AdobeStandardMaterial_4_0"
-      ]
+      "draco": true
     },
     "emsdk": {
       "gitSha": "af78ec5c14c4ae7d14cfef39fc46a6c43ccd844f",

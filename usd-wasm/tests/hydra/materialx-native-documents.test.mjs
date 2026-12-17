@@ -87,3 +87,27 @@ test('native MaterialX serialization works after a preview-only stage and retain
     }
     assert.deepEqual(await documents(USD, 'preview-last.usda', previewOnly), []);
 });
+
+test('an unsupported MDL displacement leaves the selected MaterialX surface intact', async () => {
+    const USD = await getUsdModule({print(){}, printErr(){}});
+    const stage = materialStage(`
+        token outputs:mtlx:surface.connect = </World/Material/OpenPBR.outputs:out>
+        token outputs:surface.connect = </World/Material/Preview.outputs:surface>
+        token outputs:mdl:displacement.connect = </World/Material/Unsupported.outputs:out>
+    `, preview + `
+        def Shader "OpenPBR" {
+            uniform token info:id = "ND_open_pbr_surface_surfaceshader"
+            color3f inputs:base_color = (0.5, 0.5, 0.5)
+            token outputs:out
+        }
+        def Shader "Unsupported" {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:mdl:sourceAsset = @OmniPBR.mdl@
+            uniform token info:mdl:sourceAsset:subIdentifier = "OmniPBR"
+            token outputs:out
+        }
+    `);
+    const result = await documents(USD, 'unsupported-mdl-displacement.usda', stage);
+    assert.deepEqual(result.map(document => document.terminal), ['surface']);
+    assert.match(result[0].xml, /open_pbr_surface/);
+});

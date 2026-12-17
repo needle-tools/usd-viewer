@@ -2,6 +2,31 @@
 
 See the [USD SDK changelog](usd-wasm/CHANGELOG.md) for SDK changes.
 
+## [2.5.1] - 2026-12-17 - MaterialX displacement and SimReady posing
+
+### Added
+
+- Explore constant offsets, texture relief, animated displacement, and collection binding in the new **MaterialX Displacement** group in Needle USD Test Assets.
+- Compare animated MaterialX and USD Preview Surface inputs, shared bindings, and opacity variants in **Animated Materials**.
+
+### Changed
+
+- Switch to Path Traced on any scene. MuTracer renders the scene features it supports.
+- Show **Simulate** for physics assets without the SimReady extension. SimReady assets use **Interact** for posing.
+- Scrub a baked smoke plume as it rises, curls, and spreads from its pedestal in the updated OpenVDB sequence.
+- See how the normals change across a single bicubic surface in the updated **Twisted copper NURBS patch**.
+
+### Fixed
+
+- Fixed MaterialX materials that appeared gray when metallic, roughness, or normal maps used the `raw` color space.
+- Fixed seams and incorrect lighting on MaterialX normal maps, including the Artist Mannequin.
+- Keep the authored surface shader when the displacement shader is unsupported.
+- SimReady robot arms and grippers hold their new pose after you drag them.
+- Restore dragging during physics simulation, including off-center grabs on driven sliders.
+- Fixed black textures on assets that mix sRGB color maps with raw data maps.
+- Scrub and step between whole time codes in low-rate animations, such as imported glTF clips.
+- Keep the Examples folder tree in place when switching categories.
+
 ## [2.5.0] - 2026-12-16
 
 - USD Viewer and the `@needle-tools/usd` package are now open source under the [MIT License](LICENSE.txt). Use, fork, and ship the code in your own projects.

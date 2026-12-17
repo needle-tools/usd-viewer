@@ -2,6 +2,25 @@
 
 See the [viewer changelog](https://github.com/needle-tools/usd-viewer/blob/main/CHANGELOG.md) for application changes.
 
+## [2.5.1] - 2026-12-17 - MaterialX displacement and animation
+
+### Added
+
+- Apply MaterialX displacement alongside either MaterialX or USD Preview Surface in WebGPU.
+
+### Changed
+
+- Update animated MaterialX inputs through uniforms in WebGPU when the shader graph stays the same.
+- Let MuTracer switch to path tracing and render the scene features it supports.
+
+### Fixed
+
+- Preserve a valid Hydra material surface when the displacement terminal uses an unsupported shader.
+- Render MaterialX textures marked `raw` without color conversion.
+- Correct MaterialX normal-map lighting and generate tangents with the authored USD UV handedness.
+- Release replaced MaterialX materials and their textures after shader graph edits.
+- Scrub and step between whole time codes in the stage panel timeline for low-rate animations.
+
 ## [2.5.0] - 2026-12-16
 
 - The `@needle-tools/usd` package is now open source under the [MIT License](LICENSE.txt). Use, fork, and ship the code in your own projects.
