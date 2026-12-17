@@ -1,6 +1,39 @@
 import {test, expect} from './test';
 import {stageReady} from './workbench-menus';
 
+test('Spark can encode equal-sized linear and sRGB textures on one WebGPU device', async ({page}) => {
+  await page.goto('/?viewer=three&render=basic');
+  const result = await page.evaluate(async () => {
+    const {WebGPURenderer} = await import('three/webgpu');
+    const {createViewerTextureCompressor} = await import('/viewer-texture-compression.js');
+    const renderer = new WebGPURenderer();
+    await renderer.init();
+    const device = (renderer.backend as any).isWebGPUBackend && (renderer.backend as any).device as GPUDevice;
+    const compressor = device && createViewerTextureCompressor(renderer);
+    if (!compressor) { renderer.dispose(); return null; }
+    const canvas = new OffscreenCanvas(16, 16);
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#4381fb';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const image = await canvas.convertToBlob();
+    const encoded = [];
+    device.pushErrorScope('validation');
+    try {
+      for (const srgb of [false, true, false]) {
+        encoded.push(await compressor.encode(image, {width:16,height:16,srgb}));
+      }
+      const error = await device.popErrorScope();
+      return {error:error?.message ?? null, ready:encoded.map(Boolean)};
+    } finally {
+      for (const texture of encoded) texture?.dispose();
+      compressor.dispose();
+      renderer.dispose();
+    }
+  });
+  test.skip(result === null, 'WebGPU texture compression is unavailable');
+  expect(result).toEqual({error:null,ready:[true,true,true]});
+});
+
 for (const viewer of ['three','needle']) for (const name of ['ktx2-mosaic','image-formats','exr-neon']) {
   test(`${viewer}: ${name} renders decoded material textures`, async ({page}, info) => {
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||/Error loading USD material texture/.test(m.text()))errors.push(m.text());});

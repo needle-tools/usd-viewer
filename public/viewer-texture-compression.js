@@ -85,9 +85,14 @@ function webglEncoder(gl) {
 }
 
 function webgpuEncoder(device) {
+	let scratchSrgb;
 	return {
 		create: ({Spark}) => Spark.create(device, {cacheTempResources: true}),
 		async encode(spark, image, {srgb}) {
+			// Spark keys its cached staging textures by the base format, which
+			// is RGBA8 for both modes. Only the sRGB allocation has an sRGB view.
+			if (scratchSrgb !== undefined && scratchSrgb !== srgb) spark.freeTempResources();
+			scratchSrgb = srgb;
 			const texture = await spark.encodeTexture(image, {format: 'rgba', srgb, flipY: true, mips: true});
 			return {texture, width: texture.width, height: texture.height, srgb: texture.format.endsWith('-srgb')};
 		},
