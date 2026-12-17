@@ -1,0 +1,57 @@
+{
+  "framesPerSecond": 24,
+  "bounds": [
+    [
+      -2.420833334326744,
+      -2.420833334326744,
+      0.07916666567325592
+    ],
+    [
+      2.329166606068611,
+      2.329166606068611,
+      6.570833250880241
+    ]
+  ],
+  "frames": [
+    "density_0001.vdb",
+    "density_0002.vdb",
+    "density_0003.vdb",
+    "density_0004.vdb",
+    "density_0005.vdb",
+    "density_0006.vdb",
+    "density_0007.vdb",
+    "density_0008.vdb",
+    "density_0009.vdb",
+    "density_0010.vdb",
+    "density_0011.vdb",
+    "density_0012.vdb",
+    "density_0013.vdb",
+    "density_0014.vdb",
+    "density_0015.vdb",
+    "density_0016.vdb",
+    "density_0017.vdb",
+    "density_0018.vdb",
+    "density_0019.vdb",
+    "density_0020.vdb",
+    "density_0021.vdb",
+    "density_0022.vdb",
+    "density_0023.vdb",
+    "density_0024.vdb",
+    "density_0025.vdb",
+    "density_0026.vdb",
+    "density_0027.vdb",
+    "density_0028.vdb",
+    "density_0029.vdb",
+    "density_0030.vdb",
+    "density_0031.vdb",
+    "density_0032.vdb",
+    "density_0033.vdb",
+    "density_0034.vdb",
+    "density_0035.vdb",
+    "density_0036.vdb",
+    "density_0037.vdb",
+    "density_0038.vdb",
+    "density_0039.vdb",
+    "density_0040.vdb"
+  ]
+}

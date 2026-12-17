@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys, os
 import json, math, shutil, wave, struct
-from pxr import Usd, UsdGeom, UsdSkel, UsdPhysics, UsdVol, UsdMedia, UsdRender, Sdf, Gf, Vt
+from pxr import Usd, UsdGeom, UsdLux, UsdShade, UsdSkel, UsdPhysics, UsdVol, UsdMedia, UsdRender, Sdf, Gf, Vt
 import skel_faces
 
 BASE=Path(__file__).resolve().parents[1]/'tests/fixtures'; OUT=BASE/'coverage/advanced'; OUT.mkdir(parents=True,exist_ok=True)
@@ -19,12 +19,29 @@ def setup(name):
 def box(s,p,position=(0,0,0),color=(.25,.65,.8),scale=(1,1,1)):
     g=UsdGeom.Cube.Define(s,p); g.CreateSizeAttr(1); g.AddTranslateOp().Set(Gf.Vec3d(*position)); g.AddScaleOp().Set(Gf.Vec3f(*scale)); g.CreateDisplayColorAttr([Gf.Vec3f(*color)]); return g
 
+def aim(prim, eye, target, up):
+    UsdGeom.Xformable(prim).AddTransformOp().Set(
+        Gf.Matrix4d().SetLookAt(Gf.Vec3d(*eye), Gf.Vec3d(*target), Gf.Vec3d(*up)).GetInverse())
+
+def camera(stage, eye, target, up, focal_length=48):
+    view=UsdGeom.Camera.Define(stage,'/World/Camera')
+    view.CreateFocalLengthAttr(focal_length)
+    view.CreateHorizontalApertureAttr(30)
+    view.CreateVerticalApertureAttr(22.5)
+    aim(view.GetPrim(),eye,target,up)
+
+def rect_light(stage,name,eye,target,color,intensity,size,up):
+    light=UsdLux.RectLight.Define(stage,'/World/'+name)
+    light.CreateColorAttr(color); light.CreateIntensityAttr(intensity)
+    light.CreateWidthAttr(size); light.CreateHeightAttr(size)
+    aim(light.GetPrim(),eye,target,up)
+
 def finish(name,label,group,stage,path,features,checks,files=(),expected='Authored schema data; feature rendering depends on the viewer'):
     # Static stages do not declare a playback range; spatial audio keeps one for its clip.
     if name!='spatial-audio' and not any(a.ValueMightBeTimeVarying() for prim in stage.TraverseAll() for a in prim.GetAttributes()):
         stage.GetRootLayer().ClearStartTimeCode(); stage.GetRootLayer().ClearEndTimeCode()
     stage.GetRootLayer().Save()
-    if name.startswith('physics-'): path.write_text(path.read_text().rstrip()+'\n')
+    if name.startswith('physics-') or name in {'nurbs-patch','volume-sequence'}: path.write_text(path.read_text().rstrip()+'\n')
     reopened=Usd.Stage.Open(str(path),load=Usd.Stage.LoadAll)
     assert reopened, name
     check_results=[]
@@ -181,29 +198,92 @@ for fn in ('densityAndHeat.vdb','smoke_000001.vdb','smoke_000002.vdb'):
     if not target.exists():
         if source is None: raise FileNotFoundError(f'{target} is missing; set OPENUSD_SOURCE to an OpenUSD source checkout')
         shutil.copyfile(source/fn,target)
+def plume_pedestal(stage):
+    profile = [(0,-.55), (1.42,-.55), (1.57,-.43), (1.57,-.23), (1.50,-.15),
+               (1.50,-.10), (1.42,-.03), (.46,-.03), (.39,-.09), (0,-.09)]
+    slate, bevel, copper, inset = (.035,.059,.095), (.07,.15,.23), (.62,.24,.085), (.016,.026,.037)
+    colors = [slate, bevel, slate, bevel, copper, bevel, slate, copper, inset]
+    segments = 48
+    circle = [(math.cos(i*math.tau/segments), math.sin(i*math.tau/segments)) for i in range(segments)]
+    points, rings, indices, counts, normals, face_colors = [], [], [], [], [], []
+    for radius,height in profile:
+        ring = list(range(len(points), len(points)+(segments if radius else 1)))
+        points.extend([(radius*x,radius*y,height) for x,y in circle] if radius else [(0,0,height)])
+        rings.append(ring if radius else ring*segments)
+    for row, (lower, upper) in enumerate(zip(rings, rings[1:])):
+        radius0,z0 = profile[row]
+        radius1,z1 = profile[row+1]
+        radial, vertical = z1-z0, radius0-radius1
+        scale = math.hypot(radial,vertical)
+        for i in range(segments):
+            j = (i+1) % segments
+            face = [(lower[i],i),(lower[j],j),(upper[j],j),(upper[i],i)]
+            if not radius0: del face[1]
+            if not radius1: del face[2]
+            indices.extend(index for index,_ in face)
+            counts.append(len(face))
+            normals.extend((radial*circle[angle][0]/scale,radial*circle[angle][1]/scale,vertical/scale) for _,angle in face)
+            face_colors.append(colors[row])
+    mesh = UsdGeom.Mesh.Define(stage,'/World/Pedestal')
+    mesh.CreatePointsAttr(points)
+    mesh.CreateFaceVertexCountsAttr(counts)
+    mesh.CreateFaceVertexIndicesAttr(indices)
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreateNormalsAttr(normals)
+    mesh.SetNormalsInterpolation('faceVarying')
+    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar('displayColor',Sdf.ValueTypeNames.Color3fArray,'uniform').Set(face_colors)
+
+
 def volume_case(name,label,mode):
     if not wanted(name): return
     s,p=setup(name); vol=UsdVol.Volume.Define(s,'/World/Volume'); files=[]
-    bounds=json.loads((OUT/'vdb-bounds.json').read_text())['smoke_000002.vdb' if mode=='sequence' else 'densityAndHeat.vdb']
-    vol.CreateExtentAttr([tuple(bounds['min']),tuple(bounds['max'])])
+    if mode=='sequence':
+        plume = OUT/'plume'
+        sequence = json.loads((plume/'sequence.json').read_text())
+        samples = [plume/frame for frame in sequence['frames']]
+        vol.CreateExtentAttr(sequence['bounds'])
+        s.SetEndTimeCode(len(samples))
+        s.SetFramesPerSecond(sequence['framesPerSecond'])
+        s.SetTimeCodesPerSecond(sequence['framesPerSecond'])
+    else:
+        bounds=json.loads((OUT/'vdb-bounds.json').read_text())['densityAndHeat.vdb']
+        vol.CreateExtentAttr([tuple(bounds['min']),tuple(bounds['max'])])
     fields=['density','heat'] if mode=='two-fields' else ['density']
     for f in fields:
         field=UsdVol.OpenVDBAsset.Define(s,'/World/'+f.title()); field.CreateFieldNameAttr(f)
-        filename='smoke_000002.vdb' if mode=='sequence' else 'densityAndHeat.vdb'; field.CreateFilePathAttr(Sdf.AssetPath('./'+filename)); files.append(OUT/filename)
         if mode=='sequence':
-            field.GetFilePathAttr().Set(Sdf.AssetPath('./smoke_000002.vdb'),1)
-            field.GetFilePathAttr().Set(Sdf.AssetPath('./smoke_000001.vdb'),24)
-            field.GetFilePathAttr().Set(Sdf.AssetPath('./smoke_000002.vdb'),48)
-            files.append(OUT/'smoke_000001.vdb')
+            path = field.CreateFilePathAttr(Sdf.AssetPath('./'+samples[0].relative_to(OUT).as_posix()))
+            for frame,sample in enumerate(samples,1):
+                path.Set(Sdf.AssetPath('./'+sample.relative_to(OUT).as_posix()),frame)
+            files.extend(samples)
+        else:
+            field.CreateFilePathAttr(Sdf.AssetPath('./densityAndHeat.vdb'))
+            files.append(OUT/'densityAndHeat.vdb')
         vol.CreateFieldRelationship(f,field.GetPath())
+    if mode=='sequence':
+        UsdGeom.SetStageUpAxis(s,'Z')
+        plume_pedestal(s)
+        camera(s,(5,-12,6),(0,0,2.25),(0,0,1),42)
     if mode=='transform': vol.AddTranslateOp().Set(Gf.Vec3d(1,0,0)); vol.AddScaleOp().Set(Gf.Vec3f(.5,1,.5))
     checks=[('Density field relationship resolves',lambda st:bool(UsdVol.Volume(st.GetPrimAtPath('/World/Volume')).GetFieldPath('density'))),('VDB file resolves on disk',lambda st:bool(st.GetPrimAtPath('/World/Density').GetAttribute('filePath').Get().resolvedPath))]
     if mode=='two-fields': checks.append(('Heat field relationship resolves',lambda st:bool(UsdVol.Volume(st.GetPrimAtPath('/World/Volume')).GetFieldPath('heat'))))
-    if mode=='sequence': checks.append(('Nonempty, empty, nonempty field sequence',lambda st:st.GetPrimAtPath('/World/Density').GetAttribute('filePath').GetTimeSamples()==[1.,24.,48.]))
+    if mode=='sequence':
+        def baked_sequence(st):
+            field=st.GetPrimAtPath('/World/Density').GetAttribute('filePath')
+            frames=field.GetTimeSamples()
+            return frames==list(range(1,len(samples)+1)) and [
+                Path(field.Get(frame).resolvedPath).resolve() for frame in frames]==[sample.resolve() for sample in samples]
+        checks.append(('Each authored frame resolves its own baked density grid',baked_sequence))
+        checks.append(('The pedestal surface stays below the density bounds',lambda st:
+            max(point[2] for point in UsdGeom.Mesh(st.GetPrimAtPath('/World/Pedestal')).GetPointsAttr().Get())
+            < UsdVol.Volume(st.GetPrimAtPath('/World/Volume')).GetExtentAttr().Get()[0][2]))
     if mode=='transform': checks.append(('Volume has two ordered transforms',lambda st:len(UsdGeom.Xformable(st.GetPrimAtPath('/World/Volume')).GetOrderedXformOps())==2))
-    finish(name,label,'Volume',s,p,['UsdVol',mode],checks,sorted(set(files)),expected='OpenVDB field dependencies resolve; volume rendering requires a supported delegate and material')
+    finish(name,label,'Volume',s,p,['UsdVol',mode],checks,sorted(set(files)),expected=
+        'Scrub the baked smoke plume as it rises, curls and spreads from the pedestal.' if mode=='sequence'
+        else 'OpenVDB field dependencies resolve; volume rendering requires a supported delegate and material')
     entries[-1]['renderer']='bounded-volume'
-for x in [('volume-density','OpenVDB density field','density'),('volume-density-heat','OpenVDB density and heat','two-fields'),('volume-sequence','Time sampled VDB field','sequence'),('volume-transformed','Transformed VDB volume','transform')]: volume_case(*x)
+    if mode=='sequence': entries[-1]['thumbnailFrame']=30
+for x in [('volume-density','OpenVDB density field','density'),('volume-density-heat','OpenVDB density and heat','two-fields'),('volume-sequence','OpenVDB smoke plume','sequence'),('volume-transformed','Transformed VDB volume','transform')]: volume_case(*x)
 
 def curve_case(name,label,mode):
     if not wanted(name): return
@@ -211,15 +291,40 @@ def curve_case(name,label,mode):
     if mode=='nurbs':
         c=UsdGeom.NurbsCurves.Define(s,'/World/Curve'); c.CreateCurveVertexCountsAttr([4]); c.CreateOrderAttr([4]); c.CreateKnotsAttr([0,0,0,0,1,1,1,1]); c.CreateRangesAttr([(0,1)]); c.CreatePointsAttr([(-2,0,0),(-1,2,0),(1,-2,0),(2,0,0)]); c.CreateWidthsAttr([.12]); c.SetWidthsInterpolation('constant'); check=('NURBS order is four',lambda st:list(st.GetPrimAtPath('/World/Curve').GetAttribute('order').Get())==[4])
     elif mode=='patch':
-        c=UsdGeom.NurbsPatch.Define(s,'/World/Patch'); c.CreateDoubleSidedAttr(True); c.CreateUVertexCountAttr(4); c.CreateVVertexCountAttr(4); c.CreateUOrderAttr(4); c.CreateVOrderAttr(4); c.CreateUKnotsAttr([0,0,0,0,1,1,1,1]); c.CreateVKnotsAttr([0,0,0,0,1,1,1,1]); c.CreateURangeAttr((0,1)); c.CreateVRangeAttr((0,1)); c.CreatePointsAttr([(x-1.5,.5*math.sin(x*math.pi/3)*math.sin(y*math.pi/3),y-1.5) for y in range(4) for x in range(4)]); check=('NURBS patch has sixteen points',lambda st:len(st.GetPrimAtPath('/World/Patch').GetAttribute('points').Get())==16)
+        c=UsdGeom.NurbsPatch.Define(s,'/World/Patch')
+        c.CreateDoubleSidedAttr(True)
+        c.CreateUVertexCountAttr(4); c.CreateVVertexCountAttr(4)
+        c.CreateUOrderAttr(4); c.CreateVOrderAttr(4)
+        knots=[0,0,0,0,1,1,1,1]
+        c.CreateUKnotsAttr(knots); c.CreateVKnotsAttr(knots)
+        c.CreateURangeAttr((0,1)); c.CreateVRangeAttr((0,1))
+        widths=(.82,1.3,1.3,.82)
+        heights=((1.25,1.12,-.42,-.75),(.72,.86,.27,-.28),(-.28,.27,.86,.72),(-.75,-.42,1.12,1.25))
+        c.CreatePointsAttr([((u-1.5)*widths[v],heights[v][u],(v-1.5)*1.25)
+                            for v in range(4) for u in range(4)])
+        coat=UsdShade.Material.Define(s,'/World/Copper')
+        shader=UsdShade.Shader.Define(s,'/World/Copper/Surface')
+        shader.CreateIdAttr('UsdPreviewSurface')
+        shader.CreateInput('diffuseColor',Sdf.ValueTypeNames.Color3f).Set((.66,.25,.085))
+        shader.CreateInput('roughness',Sdf.ValueTypeNames.Float).Set(.31)
+        shader.CreateInput('metallic',Sdf.ValueTypeNames.Float).Set(.45)
+        coat.CreateSurfaceOutput().ConnectToSource(shader.CreateOutput('surface',Sdf.ValueTypeNames.Token))
+        UsdShade.MaterialBindingAPI.Apply(c.GetPrim()).Bind(coat)
+        box(s,'/World/Plinth',(0,-.96,0),(.035,.062,.1),(4.5,.24,4.35))
+        rect_light(s,'WarmKey',(-3,4,1),(0,0,0),(1,.81,.65),18,2.4,(0,1,0))
+        rect_light(s,'CoolRim',(3,2,-3),(0,0,0),(.55,.75,1),15,2,(0,1,0))
+        camera(s,(5,3.6,6),(0,-.1,0),(0,1,0),46)
+        check=('NURBS patch has sixteen points',lambda st:len(st.GetPrimAtPath('/World/Patch').GetAttribute('points').Get())==16)
     elif mode=='periodic':
         c=UsdGeom.BasisCurves.Define(s,'/World/Curve'); c.CreateTypeAttr('cubic'); c.CreateBasisAttr('bspline'); c.CreateWrapAttr('periodic'); c.CreateCurveVertexCountsAttr([8]); c.CreatePointsAttr([(math.cos(i*math.tau/8)*1.5,math.sin(i*math.tau/8)*1.5,0) for i in range(8)]); c.CreateWidthsAttr([.15]); c.SetWidthsInterpolation('constant'); check=('Periodic B-spline curve',V('/World/Curve','wrap','periodic'))
     else:
         c=UsdGeom.Points.Define(s,'/World/Points'); c.CreatePointsAttr([(math.cos(i*math.tau/12),math.sin(i*math.tau/12),0) for i in range(12)]); c.CreateWidthsAttr([.15+i*.02 for i in range(12)]); c.SetWidthsInterpolation('vertex'); c.CreateVelocitiesAttr([(0,.1*i,0) for i in range(12)]); check=('Per point velocities',lambda st:len(st.GetPrimAtPath('/World/Points').GetAttribute('velocities').Get())==12)
     c.CreateDisplayColorAttr([Gf.Vec3f(.9,.45,.2)])
-    finish(name,label,'Curves and points',s,p,[mode], [check],expected='Curve and point schema data is authored; support varies by viewer')
+    finish(name,label,'Curves and points',s,p,['NURBS',mode] if mode=='patch' else [mode], [check],expected=
+        'A single bicubic patch twists from one raised corner to the opposite one. Side lighting reveals the smooth normal transitions.' if mode=='patch'
+        else 'Curve and point schema data is authored; support varies by viewer')
     if mode in ('nurbs','periodic'): entries[-1].update(complexity='high', thumbnailComplexity='high')
-for x in [('nurbs-curve','NURBS curve','nurbs'),('nurbs-patch','NURBS patch','patch'),('periodic-bspline','Periodic B-spline','periodic'),('point-velocities','Points with velocities','points')]: curve_case(*x)
+for x in [('nurbs-curve','NURBS curve','nurbs'),('nurbs-patch','Twisted copper NURBS patch','patch'),('periodic-bspline','Periodic B-spline','periodic'),('point-velocities','Points with velocities','points')]: curve_case(*x)
 
 def scene_case(name,label,mode):
     if not wanted(name): return

@@ -16,11 +16,14 @@ test('real Hydra evaluates NURBS surface and derivative normals, and responds to
  await inspect(source,async(root,handle)=>{
   const mesh=find(root);assert.ok(mesh?.visible);assert.equal(mesh.material.side,DoubleSide);
   assert.equal(mesh.geometry.attributes.position.count,17*17);
-  near(mesh.geometry.attributes.position.getY(8*17+8),.2109375);
+  near(mesh.geometry.attributes.position.getY(8*17+8),.4403125);
   near(mesh.geometry.attributes.normal.getY(8*17+8),-1);
+  near(mesh.geometry.attributes.normal.getX(4*17+4),-.23068981);
+  near(mesh.geometry.attributes.normal.getZ(4*17+4),-.3073154);
+  near(mesh.geometry.attributes.normal.getX(12*17+4),.3924955);
   await handle.setComplexity(1.2);
   assert.equal(mesh.geometry.attributes.position.count,65*65);
-  near(mesh.geometry.attributes.position.getY(32*65+32),.2109375);
+  near(mesh.geometry.attributes.position.getY(32*65+32),.4403125);
   assert.equal(mesh.userData.usdStrokeError,undefined);
  });
 });

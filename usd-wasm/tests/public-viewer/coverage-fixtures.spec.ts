@@ -1,5 +1,5 @@
 import {selectExampleFolder, openAppMenu, openSamples, stageReady} from './workbench-menus';
-import {test, expect, screenshotPixel} from './test';
+import {test, expect, imageDifference, screenshotPixel} from './test';
 import {testAssetLibrary} from '../fixtures/test-asset-library.js';
 
 // Keep these local rendering checks independent of the web-font CDN.
@@ -175,8 +175,9 @@ for (const name of ['volume-density', 'volume-density-heat', 'volume-sequence', 
         const unsafeInvalidations: string[] = [];
         page.on('console', message => { if (message.text().includes('Unsafe scene index invalidation')) unsafeInvalidations.push(message.text()); });
         await page.setViewportSize({width:640,height:480});
-        await page.goto(`/?viewer=needle&background=light&file=/test-fixtures/coverage/advanced/${name}.usda`);
-        await page.waitForURL(url => url.searchParams.get('viewer') === 'three' && url.searchParams.get('render') === 'nodes');
+        const sequence = name === 'volume-sequence';
+        await page.goto(`/?${sequence ? 'viewer=three&render=beauty' : 'viewer=needle'}&background=light&file=/test-fixtures/coverage/advanced/${name}.usda`);
+        await page.waitForURL(url => url.searchParams.get('viewer') === 'three' && url.searchParams.get('render') === (sequence ? 'beauty' : 'nodes'));
         await page.waitForFunction(() => !!(window as any).usdHydra, null, { timeout: 120_000 });
         await page.evaluate(async () => { const w=window as any; w.usdHydra.setPlaying(false); await w.usdHydra.setTime(1); await w.usdHydra.materialsReady(); });
         await page.waitForFunction(() => {let found=false;(window as any).usdRoot.traverse((o:any)=>{if(o.userData?.usdVolumeFields?.length) found=true});return found}, null, {timeout:120_000});
@@ -203,21 +204,28 @@ for (const name of ['volume-density', 'volume-density-heat', 'volume-sequence', 
             } return {count,black};
         },filled.toString('base64'));
         expect(foreground.count).toBeGreaterThan(150);
-        expect(foreground.black).toBeLessThan(20);
-        if(name==='volume-sequence') {
-            await page.evaluate(async()=>{await (window as any).usdHydra.setTime(24)});
-            await page.waitForFunction(()=>{let empty=false;(window as any).usdRoot.traverse((o:any)=>{if(o.userData?.usdVolumeEmpty)empty=true});return empty},null,{timeout:120_000});
-            await page.waitForTimeout(300); const empty=await page.locator('canvas.usd-viewer-three-canvas').screenshot({path:'.cache/coverage-validation/vdb-public/sequence-empty.png'});
-            const changedPixels = async (left: Buffer, right: Buffer) => page.evaluate(async ([a,b]) => {
-                const decode = async (v:string) => { const im=await createImageBitmap(await (await fetch('data:image/png;base64,'+v)).blob()); const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d')!;ctx.drawImage(im,0,0);return {data:ctx.getImageData(0,0,im.width,im.height).data,width:im.width,height:im.height};};
-                const x=await decode(a),y=await decode(b);let count=0;
-                for(let j=Math.floor(x.height*.3);j<x.height*.52;j++)for(let i=Math.floor(x.width*.28);i<x.width*.72;i++){const n=(j*x.width+i)*4;if(Math.abs(x.data[n]-y.data[n])+Math.abs(x.data[n+1]-y.data[n+1])+Math.abs(x.data[n+2]-y.data[n+2])>18)count++;}return count;
-            },[left.toString('base64'),right.toString('base64')]);
-            expect(await changedPixels(filled,empty)).toBeGreaterThan(100);
-            await page.evaluate(async()=>{await (window as any).usdHydra.setTime(48)});
-            await page.waitForFunction(()=>{let found=false;(window as any).usdRoot.traverse((o:any)=>{if(o.userData?.usdVolumeFields?.length)found=true});return found},null,{timeout:120_000});
-            await page.waitForTimeout(300);const restored=await page.locator('canvas.usd-viewer-three-canvas').screenshot({path:'.cache/coverage-validation/vdb-public/sequence-restored.png'});
-            expect(await changedPixels(restored,empty)).toBeGreaterThan(100);
+        if(!sequence) expect(foreground.black).toBeLessThan(20);
+        if(sequence) {
+            const canvas = page.locator('canvas.usd-viewer-three-canvas');
+            const seek = async (time: number, slices: number) => {
+                await page.evaluate(async time => {await (window as any).usdHydra.setTime(time);}, time);
+                await page.waitForFunction(slices => {
+                    let found = false;
+                    (window as any).usdRoot.traverse((object: any) => {
+                        if(object.userData.usdVolumeFields?.[0]?.dimensions[2] === slices) found = true;
+                    });
+                    return found;
+                }, slices);
+                await page.waitForTimeout(300);
+                return canvas.screenshot({path:`.cache/coverage-validation/vdb-public/sequence-${time}.png`});
+            };
+            expect(scene.fields[0].dimensions[2]).toBe(22);
+            const rising = await seek(12, 26);
+            expect(await imageDifference(page,filled,rising)).toBeGreaterThan(150);
+            const curling = await seek(24, 31);
+            expect(await imageDifference(page,rising,curling)).toBeGreaterThan(150);
+            const expanded = await seek(40, 41);
+            expect(await imageDifference(page,curling,expanded)).toBeGreaterThan(150);
         }
         expect(unsafeInvalidations).toEqual([]);
     });

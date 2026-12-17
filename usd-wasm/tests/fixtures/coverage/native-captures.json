@@ -873,10 +873,16 @@
     {
       "id": "advanced-volume-sequence",
       "renderer": "Storm",
-      "camera": "MainCamera",
-      "capture": "bounds-only; native build has no VDB field plugin",
+      "camera": "/World/Camera",
+      "capture": "Native Storm rendering of baked OpenVDB density with a preview backdrop",
+      "timeCode": 30,
+      "openusdVersion": [
+        0,
+        25,
+        8
+      ],
       "image": "thumbnails/advanced-volume-sequence.png",
-      "sha256": "940e06abe6e1263051e66e9d8635c92c1b4c0b96dda0c8ab41b0833511079bb7"
+      "sha256": "53ad46deb98e3e56e9799c6c759deff32ec1b537ddedd8769207295c48498a6d"
     },
     {
       "id": "advanced-volume-transformed",
@@ -897,10 +903,15 @@
     {
       "id": "advanced-nurbs-patch",
       "renderer": "Storm",
-      "camera": "MainCamera",
+      "camera": "/World/Camera",
       "capture": "evaluated NURBS; native Storm rendering of rational mesh/curve proxy",
+      "openusdVersion": [
+        0,
+        25,
+        11
+      ],
       "image": "thumbnails/advanced-nurbs-patch.png",
-      "sha256": "8fed3d90bb22b342bcfd661835f73058880cf94b05634eaafc35e1254b6f5c1c"
+      "sha256": "8864cc09d772c44150649e3ea074c6f8255949f8357903884ca4d980c05d54d3"
     },
     {
       "id": "advanced-periodic-bspline",

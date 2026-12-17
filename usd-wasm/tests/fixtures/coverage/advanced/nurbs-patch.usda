@@ -8,10 +8,13 @@
 
 def Xform "World"
 {
-    def NurbsPatch "Patch"
+    def NurbsPatch "Patch" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
     {
         uniform bool doubleSided = 1
-        point3f[] points = [(-1.5, 0, -1.5), (-0.5, 0, -1.5), (0.5, 0, -1.5), (1.5, 0, -1.5), (-1.5, 0, -0.5), (-0.5, 0.375, -0.5), (0.5, 0.375, -0.5), (1.5, 5.3028762e-17, -0.5), (-1.5, 0, 0.5), (-0.5, 0.375, 0.5), (0.5, 0.375, 0.5), (1.5, 5.3028762e-17, 0.5), (-1.5, 0, 1.5), (-0.5, 5.3028762e-17, 1.5), (0.5, 5.3028762e-17, 1.5), (1.5, 7.498799e-33, 1.5)]
+        rel material:binding = </World/Copper>
+        point3f[] points = [(-1.23, 1.25, -1.875), (-0.41, 1.12, -1.875), (0.41, -0.42, -1.875), (1.23, -0.75, -1.875), (-1.95, 0.72, -0.625), (-0.65, 0.86, -0.625), (0.65, 0.27, -0.625), (1.95, -0.28, -0.625), (-1.95, -0.28, 0.625), (-0.65, 0.27, 0.625), (0.65, 0.86, 0.625), (1.95, 0.72, 0.625), (-1.23, -0.75, 1.875), (-0.41, -0.42, 1.875), (0.41, 1.12, 1.875), (1.23, 1.25, 1.875)]
         color3f[] primvars:displayColor = [(0.9, 0.45, 0.2)]
         double[] uKnots = [0, 0, 0, 0, 1, 1, 1, 1]
         int uOrder = 4
@@ -22,5 +25,56 @@ def Xform "World"
         double2 vRange = (0, 1)
         int vVertexCount = 4
     }
-}
 
+    def Material "Copper"
+    {
+        token outputs:surface.connect = </World/Copper/Surface.outputs:surface>
+
+        def Shader "Surface"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.66, 0.25, 0.085)
+            float inputs:metallic = 0.45
+            float inputs:roughness = 0.31
+            token outputs:surface
+        }
+    }
+
+    def Cube "Plinth"
+    {
+        color3f[] primvars:displayColor = [(0.035, 0.062, 0.1)]
+        double size = 1
+        float3 xformOp:scale = (4.5, 0.24, 4.35)
+        double3 xformOp:translate = (0, -0.96, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def RectLight "WarmKey"
+    {
+        color3f inputs:color = (1, 0.81, 0.65)
+        float inputs:height = 2.4
+        float inputs:intensity = 18
+        float inputs:width = 2.4
+        matrix4d xformOp:transform = ( (0.31622776601683794, 0, 0.9486832980505138, -0), (0.7442084075352506, 0.6201736729460422, -0.24806946917841688, 0), (-0.588348405414552, 0.7844645405527358, 0.196116135138184, 0), (-2.9999999999999996, 3.999999999999999, 1, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def RectLight "CoolRim"
+    {
+        color3f inputs:color = (0.55, 0.75, 1)
+        float inputs:height = 2
+        float inputs:intensity = 15
+        float inputs:width = 2
+        matrix4d xformOp:transform = ( (-0.7071067811865477, 0, -0.7071067811865477, 0), (-0.3015113445777637, 0.9045340337332911, 0.3015113445777637, -0), (0.6396021490668314, 0.42640143271122094, -0.6396021490668314, 0), (3, 2, -3, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Camera "Camera"
+    {
+        float focalLength = 46
+        float horizontalAperture = 30
+        float verticalAperture = 22.5
+        matrix4d xformOp:transform = ( (0.7682212795973761, 0, -0.64018439966448, 0), (-0.2740788864753725, 0.9037195716214985, -0.32889466377044696, 0), (0.5785471714235498, 0.4281249068534269, 0.6942566057082598, -0), (5.000000000000001, 3.6000000000000005, 6, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

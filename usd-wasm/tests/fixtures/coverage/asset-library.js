@@ -412,13 +412,51 @@ export const coverageAssetLibrary = [
   },
   {
     "id": "advanced-volume-sequence",
-    "label": "Time sampled VDB field",
+    "label": "OpenVDB smoke plume",
     "group": "Volume",
     "root": "coverage/advanced/volume-sequence.usda",
     "files": [
       "coverage/advanced/volume-sequence.usda",
-      "coverage/advanced/smoke_000001.vdb",
-      "coverage/advanced/smoke_000002.vdb"
+      "coverage/advanced/plume/density_0001.vdb",
+      "coverage/advanced/plume/density_0002.vdb",
+      "coverage/advanced/plume/density_0003.vdb",
+      "coverage/advanced/plume/density_0004.vdb",
+      "coverage/advanced/plume/density_0005.vdb",
+      "coverage/advanced/plume/density_0006.vdb",
+      "coverage/advanced/plume/density_0007.vdb",
+      "coverage/advanced/plume/density_0008.vdb",
+      "coverage/advanced/plume/density_0009.vdb",
+      "coverage/advanced/plume/density_0010.vdb",
+      "coverage/advanced/plume/density_0011.vdb",
+      "coverage/advanced/plume/density_0012.vdb",
+      "coverage/advanced/plume/density_0013.vdb",
+      "coverage/advanced/plume/density_0014.vdb",
+      "coverage/advanced/plume/density_0015.vdb",
+      "coverage/advanced/plume/density_0016.vdb",
+      "coverage/advanced/plume/density_0017.vdb",
+      "coverage/advanced/plume/density_0018.vdb",
+      "coverage/advanced/plume/density_0019.vdb",
+      "coverage/advanced/plume/density_0020.vdb",
+      "coverage/advanced/plume/density_0021.vdb",
+      "coverage/advanced/plume/density_0022.vdb",
+      "coverage/advanced/plume/density_0023.vdb",
+      "coverage/advanced/plume/density_0024.vdb",
+      "coverage/advanced/plume/density_0025.vdb",
+      "coverage/advanced/plume/density_0026.vdb",
+      "coverage/advanced/plume/density_0027.vdb",
+      "coverage/advanced/plume/density_0028.vdb",
+      "coverage/advanced/plume/density_0029.vdb",
+      "coverage/advanced/plume/density_0030.vdb",
+      "coverage/advanced/plume/density_0031.vdb",
+      "coverage/advanced/plume/density_0032.vdb",
+      "coverage/advanced/plume/density_0033.vdb",
+      "coverage/advanced/plume/density_0034.vdb",
+      "coverage/advanced/plume/density_0035.vdb",
+      "coverage/advanced/plume/density_0036.vdb",
+      "coverage/advanced/plume/density_0037.vdb",
+      "coverage/advanced/plume/density_0038.vdb",
+      "coverage/advanced/plume/density_0039.vdb",
+      "coverage/advanced/plume/density_0040.vdb"
     ],
     "features": [
       "UsdVol",
@@ -426,9 +464,10 @@ export const coverageAssetLibrary = [
     ],
     "expected": {
       "native": "Opens and preserves checked data in OpenUSD 26.05; rendering is feature dependent",
-      "needle": "OpenVDB field dependencies resolve; volume rendering requires a supported delegate and material"
+      "needle": "Scrub the baked smoke plume as it rises, curls and spreads from the pedestal."
     },
     "renderer": "bounded-volume",
+    "thumbnailFrame": 30,
     "thumbnail": "thumbnails/advanced-volume-sequence.png"
   },
   {
@@ -472,18 +511,19 @@ export const coverageAssetLibrary = [
   },
   {
     "id": "advanced-nurbs-patch",
-    "label": "NURBS patch",
+    "label": "Twisted copper NURBS patch",
     "group": "Curves and points",
     "root": "coverage/advanced/nurbs-patch.usda",
     "files": [
       "coverage/advanced/nurbs-patch.usda"
     ],
     "features": [
+      "NURBS",
       "patch"
     ],
     "expected": {
       "native": "Opens and preserves checked data in OpenUSD 26.05; rendering is feature dependent",
-      "needle": "Curve and point schema data is authored; support varies by viewer"
+      "needle": "A single bicubic patch twists from one raised corner to the opposite one. Side lighting reveals the smooth normal transitions."
     },
     "thumbnail": "thumbnails/advanced-nurbs-patch.png"
   },
